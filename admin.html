@@ -19,6 +19,7 @@
       --text-muted: #4b3f54;
       --danger: #b42318;
       --success: #067647;
+      --warning: #b54708;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -50,7 +51,7 @@
       border-radius: 22px;
       padding: 2.25rem;
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       box-shadow: 0 12px 30px rgba(74, 20, 92, 0.08);
     }
     .login-card h1 {
@@ -62,6 +63,19 @@
       font-size: 0.9rem;
       color: var(--text-muted);
       margin-bottom: 1.5rem;
+    }
+    .forgot-link {
+      display: block;
+      text-align: center;
+      margin-top: 1rem;
+      background: none;
+      border: none;
+      color: var(--musa-deep-purple);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      width: 100%;
     }
 
     /* TOPBAR */
@@ -82,18 +96,50 @@
       display: flex;
       align-items: center;
       gap: 0.75rem;
+      flex-wrap: wrap;
     }
     .topbar-brand {
       font-family: 'Anton', sans-serif;
       font-size: 1.35rem;
       color: var(--musa-deep-purple);
     }
-    .user-badge {
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
       background: var(--musa-lilac-soft);
       color: var(--musa-deep-purple);
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 700;
-      padding: 0.25rem 0.7rem;
+      padding: 0.25rem 0.75rem 0.25rem 0.3rem;
+      border-radius: 999px;
+    }
+    .user-avatar-sm {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      overflow: hidden;
+    }
+    .user-avatar-sm img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .role-badge {
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
       border-radius: 999px;
     }
     .topbar-actions {
@@ -105,7 +151,7 @@
 
     /* CONTENEDOR PRINCIPAL */
     .admin-main {
-      max-width: 1040px;
+      max-width: 1060px;
       margin: 2rem auto 4rem;
       padding: 0 1.25rem;
     }
@@ -127,11 +173,20 @@
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      gap: 0.4rem;
     }
     .tab-btn.is-active {
       background: var(--musa-deep-purple);
       color: #ffffff;
       border-color: var(--musa-deep-purple);
+    }
+    .notif-dot {
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
     }
     .panel-section { display: none; }
     .panel-section.is-active { display: block; }
@@ -176,6 +231,11 @@
       font-family: 'Inter', sans-serif;
       font-size: 0.93rem;
       background: var(--musa-cream);
+    }
+    .form-group input:disabled {
+      background: #ece9f0;
+      color: var(--text-muted);
+      cursor: not-allowed;
     }
     .form-group input[type="color"] {
       width: 100%;
@@ -290,6 +350,11 @@
       background: var(--success);
       border-color: var(--success);
       color: #ffffff;
+    }
+    .btn.warning {
+      background: #fffaeb;
+      border-color: var(--warning);
+      color: var(--warning);
     }
     .btn.small {
       padding: 0.42rem 0.9rem;
@@ -409,6 +474,10 @@
       gap: 1rem;
       flex-wrap: wrap;
     }
+    .post-item.is-alert {
+      border-color: var(--warning);
+      background: #fffaeb;
+    }
     .post-item-info { flex: 1; min-width: 220px; }
     .post-item h3 {
       font-size: 1.05rem;
@@ -433,10 +502,12 @@
       vertical-align: middle;
     }
     .pill-tag.qr { background: var(--success); }
+    .pill-tag.member { background: var(--musa-blue); }
     .post-item-actions {
       display: flex;
       gap: 0.45rem;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .table-wrap { overflow-x: auto; }
@@ -463,6 +534,32 @@
       height: 20px;
       accent-color: var(--success);
       cursor: pointer;
+    }
+    .att-checkbox:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    /* PERFIL */
+    .profile-avatar-lg {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      border: 3px solid var(--musa-deep-purple);
+      overflow: hidden;
+      background: var(--musa-lilac-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--musa-deep-purple);
+      margin-bottom: 0.75rem;
+    }
+    .profile-avatar-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     /* MODALES */
@@ -551,11 +648,11 @@
   <div id="login-view" class="login-wrap">
     <div class="login-card">
       <h1 class="display-title">MUSA LA SALLE BAJÍO</h1>
-      <p class="login-sub">Acceso exclusivo para administración editorial de MUSA La Salle Bajío.</p>
+      <p class="login-sub">Acceso exclusivo para líderes, miembros y administración de MUSA La Salle Bajío.</p>
       <form id="login-form">
         <div class="form-group">
-          <label for="login-email">Correo institucional</label>
-          <input type="email" id="login-email" required placeholder="lasallebjx@somosmusa.com.mx" autocomplete="username" />
+          <label for="login-email">Correo registrado</label>
+          <input type="email" id="login-email" required placeholder="tu.correo@ejemplo.com" autocomplete="username" />
         </div>
         <div class="form-group">
           <label for="login-password">Contraseña</label>
@@ -563,6 +660,32 @@
         </div>
         <button type="submit" class="btn" id="login-btn" style="width:100%; justify-content:center;">Iniciar sesión</button>
         <p id="login-status" class="status-msg"></p>
+      </form>
+      <button type="button" id="open-forgot-btn" class="forgot-link">Olvidé / cambiar mi contraseña</button>
+    </div>
+  </div>
+
+  <!-- MODAL SOLICITAR CAMBIO DE CONTRASEÑA -->
+  <div id="forgot-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">SOLICITAR CAMBIO DE CONTRASEÑA</h2>
+        <button type="button" class="modal-close" id="close-forgot-modal">✕</button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
+        Por seguridad, los cambios de contraseña son autorizados manualmente por la administración de MUSA. Ingresa tu correo para notificar al equipo.
+      </p>
+      <form id="forgot-form">
+        <div class="form-group">
+          <label for="forgot-email">Tu correo registrado</label>
+          <input type="email" id="forgot-email" required placeholder="tu.correo@ejemplo.com" />
+        </div>
+        <div class="form-group">
+          <label for="forgot-motivo">Motivo (opcional)</label>
+          <input type="text" id="forgot-motivo" placeholder="Ej. Olvidé mi contraseña / Quiero cambiarla" />
+        </div>
+        <button type="submit" class="btn" id="forgot-submit-btn" style="width:100%; justify-content:center;">Enviar solicitud</button>
+        <p id="forgot-status" class="status-msg"></p>
       </form>
     </div>
   </div>
@@ -572,7 +695,11 @@
     <header class="topbar">
       <div class="topbar-left">
         <span class="topbar-brand">PANEL MUSA</span>
-        <span class="user-badge" id="current-user-email"></span>
+        <span class="user-chip">
+          <span class="user-avatar-sm" id="topbar-avatar">M</span>
+          <span id="topbar-user-name"></span>
+        </span>
+        <span class="role-badge" id="topbar-role-badge"></span>
       </div>
       <div class="topbar-actions">
         <a href="index.html" target="_blank" rel="noopener" class="btn outline small">Ver sitio ↗</a>
@@ -581,15 +708,19 @@
     </header>
 
     <main class="admin-main">
-      <div class="tabs">
-        <button type="button" class="tab-btn is-active" data-tab="imagenes">Imágenes del sitio</button>
-        <button type="button" class="tab-btn" data-tab="blog">Publicaciones del Blog</button>
-        <button type="button" class="tab-btn" data-tab="actividades">Próximas Actividades</button>
-        <a href="https://correo.somosmusa.com.mx" target="_blank" rel="noopener" class="tab-btn">CORREO MUSA ↗</a>
+      <div class="tabs" id="main-tabs">
+        <button type="button" class="tab-btn" data-tab="imagenes" id="tab-btn-imagenes">Imágenes del sitio</button>
+        <button type="button" class="tab-btn" data-tab="blog" id="tab-btn-blog">Publicaciones del Blog</button>
+        <button type="button" class="tab-btn" data-tab="actividades" id="tab-btn-actividades">Próximas Actividades</button>
+        <button type="button" class="tab-btn" data-tab="equipo" id="tab-btn-equipo">
+          Equipo MUSA <span id="equipo-notif-dot" class="notif-dot" style="display:none;">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="perfil" id="tab-btn-perfil">Mi Perfil</button>
+        <a href="https://correo.somosmusa.com.mx" target="_blank" rel="noopener" class="tab-btn" id="tab-btn-correo">CORREO MUSA ↗</a>
       </div>
 
-      <!-- PESTAÑA 1: IMÁGENES -->
-      <section id="tab-imagenes" class="panel-section is-active">
+      <!-- PESTAÑA 1: IMÁGENES (SOLO CUENTA MAESTRA) -->
+      <section id="tab-imagenes" class="panel-section">
         <div class="card">
           <h2 class="display-title">IMÁGENES DEL MICROSITIO</h2>
           <p class="card-desc">Sube una imagen desde tu dispositivo o pega un enlace directo. Al finalizar, presiona <strong>Guardar imágenes</strong>.</p>
@@ -599,7 +730,7 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 2: BLOG -->
+      <!-- PESTAÑA 2: BLOG (CUENTA MAESTRA Y LÍDERES) -->
       <section id="tab-blog" class="panel-section">
         <div class="card">
           <h2 class="display-title" id="post-form-heading">NUEVA PUBLICACIÓN</h2>
@@ -662,16 +793,16 @@
 
         <div class="card">
           <h2 class="display-title">PUBLICACIONES ACTIVAS</h2>
-          <p class="card-desc">Ordenadas de la fecha más reciente a la más antigua. Aquí puedes editar o eliminar las entradas publicadas.</p>
+          <p class="card-desc" id="posts-list-desc">Ordenadas de la fecha más reciente a la más antigua.</p>
           <div id="posts-admin-list">Cargando publicaciones...</div>
         </div>
       </section>
 
-      <!-- PESTAÑA 3: PRÓXIMAS ACTIVIDADES Y CARRUSEL -->
+      <!-- PESTAÑA 3: PRÓXIMAS ACTIVIDADES -->
       <section id="tab-actividades" class="panel-section">
 
-        <!-- CREAR / EDITAR EVENTO -->
-        <div class="card">
+        <!-- CREAR / EDITAR EVENTO (CUENTA MAESTRA Y LÍDERES) -->
+        <div class="card" id="ev-create-card">
           <h2 class="display-title" id="ev-form-heading">NUEVA ACTIVIDAD / EVENTO</h2>
           <p class="card-desc">Crea un evento para la página de Próximas Actividades, elige si se destaca en el carrusel, configura paneles opcionales, programa del evento y código QR de asistencia.</p>
           <form id="ev-form">
@@ -684,7 +815,7 @@
               </label>
               <label class="check-label">
                 <input type="checkbox" id="ev-requiere-qr" />
-                Requiere código QR de asistencia (se enviará en el correo)
+                Requiere código QR de asistencia (asistencia solo por escáner QR)
               </label>
             </div>
 
@@ -791,17 +922,17 @@
           </form>
         </div>
 
-        <!-- LISTA DE ACTIVIDADES PUBLICADAS -->
+        <!-- LISTA DE ACTIVIDADES PUBLICADAS (TODOS LOS ROLES) -->
         <div class="card">
           <h2 class="display-title">ACTIVIDADES PUBLICADAS</h2>
-          <p class="card-desc">Consulta la lista de inscritos, registra asistencias manualmente o escaneando QR, y descarga el Excel (.csv).</p>
+          <p class="card-desc">Consulta la lista de inscritos, registra asistencias o abre el escáner QR.</p>
           <div id="events-admin-list">Cargando actividades...</div>
         </div>
 
-        <!-- ANUNCIOS DEL CARRUSEL -->
-        <div class="card">
+        <!-- ANUNCIOS DEL CARRUSEL (SOLO CUENTA MAESTRA) -->
+        <div class="card" id="anuncios-card">
           <h2 class="display-title" id="anuncio-form-heading">ANUNCIOS DEL CARRUSEL</h2>
-          <p class="card-desc">Publica avisos generales en el carrusel de Próximas Actividades (convocatorias, avisos importantes, etc.). Puedes elegir si llevan botón o no.</p>
+          <p class="card-desc">Publica avisos generales en el carrusel de Próximas Actividades. Puedes elegir si llevan botón o no.</p>
           <form id="anuncio-form">
             <input type="hidden" id="anuncio-id" />
             <div class="form-group">
@@ -854,8 +985,101 @@
           <h3 style="font-size:1rem; color:var(--musa-deep-purple); margin-bottom:0.85rem;">Anuncios activos en el carrusel</h3>
           <div id="anuncios-admin-list">Cargando anuncios...</div>
         </div>
-
       </section>
+
+      <!-- PESTAÑA 4: EQUIPO MUSA (SOLO CUENTA MAESTRA) -->
+      <section id="tab-equipo" class="panel-section">
+
+        <!-- SOLICITUDES PENDIENTES DE CONTRASEÑA -->
+        <div class="card" id="pwd-requests-card" style="display:none; border-color:var(--warning);">
+          <h2 class="display-title" style="color:var(--warning);">SOLICITUDES DE CAMBIO DE CONTRASEÑA</h2>
+          <p class="card-desc">Los siguientes usuarios solicitaron cambiar o recuperar su contraseña. Presiona <strong>Enviar Cambio de Contraseña</strong> para autorizarlo.</p>
+          <div id="pwd-requests-list"></div>
+        </div>
+
+        <!-- REGISTRAR LÍDER O MIEMBRO -->
+        <div class="card">
+          <h2 class="display-title">REGISTRAR LÍDER O MIEMBRO DE MUSA</h2>
+          <p class="card-desc">Se creará su cuenta con una contraseña generada al azar. Sus credenciales <strong>no se envían automáticamente</strong> hasta que presiones el botón correspondiente en la lista.</p>
+          <form id="team-form">
+            <div class="form-row-3">
+              <div class="form-group">
+                <label for="team-nombre">Nombre completo</label>
+                <input type="text" id="team-nombre" required placeholder="Ej. Ana Sofía López" />
+              </div>
+              <div class="form-group">
+                <label for="team-correo">Correo electrónico</label>
+                <input type="email" id="team-correo" required placeholder="correo@ejemplo.com" />
+              </div>
+              <div class="form-group">
+                <label for="team-rol">Rol en el panel</label>
+                <select id="team-rol" required>
+                  <option value="lider">Líder (Publicar blog y eventos + Asistencias y QR)</option>
+                  <option value="miembro">Miembro (Solo lista de asistencia y escáner QR)</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn" id="team-submit-btn">Crear cuenta de acceso</button>
+            <p id="team-status" class="status-msg"></p>
+          </form>
+        </div>
+
+        <!-- LISTA DE EQUIPO REGISTRADO -->
+        <div class="card">
+          <h2 class="display-title">LÍDERES Y MIEMBROS REGISTRADOS</h2>
+          <p class="card-desc">Desde aquí puedes enviar sus credenciales por correo, autorizar un cambio de contraseña o cambiar su rol.</p>
+          <div id="team-admin-list">Cargando equipo...</div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 5: MI PERFIL (TODOS LOS USUARIOS) -->
+      <section id="tab-perfil" class="panel-section">
+        <div class="card" style="max-width:620px;">
+          <h2 class="display-title">MI PERFIL</h2>
+          <p class="card-desc">Puedes personalizar cómo te gusta que te digan y tu foto de perfil. Tu nombre oficial, correo y rol solo pueden ser modificados por la administración de MUSA.</p>
+
+          <form id="profile-form">
+            <div style="display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+              <div class="profile-avatar-lg" id="profile-avatar-preview">M</div>
+              <div>
+                <div class="img-slot-actions">
+                  <label class="btn outline small" style="cursor:pointer;">
+                    Subir foto de perfil
+                    <input type="file" id="profile-photo-file" accept="image/*" style="display:none;" />
+                  </label>
+                  <button type="button" class="btn danger small" id="profile-photo-clear">Quitar foto</button>
+                </div>
+                <p style="font-size:0.78rem; color:var(--text-muted); margin-top:0.4rem;">Formatos JPG o PNG. Se ajustará automáticamente.</p>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="profile-apodo">¿Cómo te gusta que te digan?</label>
+              <input type="text" id="profile-apodo" placeholder="Ej. Sofi, Dani, Caro..." />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Nombre registrado</label>
+                <input type="text" id="profile-nombre-ro" disabled />
+              </div>
+              <div class="form-group">
+                <label>Rol asignado</label>
+                <input type="text" id="profile-rol-ro" disabled />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Correo electrónico</label>
+              <input type="email" id="profile-correo-ro" disabled />
+            </div>
+
+            <button type="submit" class="btn" id="profile-submit-btn">Guardar mi perfil</button>
+            <p id="profile-status" class="status-msg"></p>
+          </form>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -894,8 +1118,27 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      addDoc,
+      collection,
+      getDocs,
+      query,
+      where
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCwvRexIpb_5vCZ-72Hh4qWG-wwPlShY3k",
@@ -907,9 +1150,16 @@
       measurementId: "G-C342LRNRCD"
     };
 
+    const MASTER_EMAIL = "lasallebjx@somosmusa.com.mx";
+    const CREDENTIALS_API_URL = "https://api.somosmusa.com.mx/enviar_credenciales.php";
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    // Instancia secundaria para crear cuentas sin cerrar la sesión de la Cuenta Maestra
+    const secondaryApp = initializeApp(firebaseConfig, "SecondaryApp");
+    const secondaryAuth = getAuth(secondaryApp);
 
     const IMAGE_SLOTS = [
       { key: "logo", label: "Logotipo MUSA (PNG transparente recomendado)", isLogo: true },
@@ -921,6 +1171,10 @@
       { key: "fotoEje3", label: "Foto Eje 3: Brigadas de Arteterapia", isLogo: false }
     ];
 
+    let currentUserRole = "miembro"; // "master" | "lider" | "miembro"
+    let currentUserProfile = null;
+    let currentProfilePhoto = "";
+
     let currentImages = {};
     let currentPostImages = [];
     let postsCache = [];
@@ -928,8 +1182,9 @@
     let eventsCache = [];
     let anunciosCache = [];
     let currentAnuncioImg = "";
+    let teamCache = [];
+    let pwdRequestsCache = [];
 
-    // Estado del modal de inscritos y escáner QR
     let activeModalEvent = null;
     let activeModalRows = [];
     let html5QrCode = null;
@@ -938,8 +1193,18 @@
 
     function setStatus(elId, text, type = "") {
       const el = document.getElementById(elId);
+      if (!el) return;
       el.textContent = text;
       el.className = "status-msg" + (type ? " " + type : "");
+    }
+
+    function generarContrasenaAzar(longitud = 10) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+      let pass = "";
+      for (let i = 0; i < longitud; i++) {
+        pass += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return pass;
     }
 
     function compressImage(file, maxWidth, isLogo = false, quality = 0.72) {
@@ -967,17 +1232,23 @@
       });
     }
 
-    document.querySelectorAll("button.tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll("button.tab-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-        document.querySelectorAll(".panel-section").forEach((s) => s.classList.toggle("is-active", s.id === `tab-${target}`));
+    function activarTab(tabName) {
+      document.querySelectorAll("button.tab-btn").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.tab === tabName);
       });
+      document.querySelectorAll(".panel-section").forEach((s) => {
+        s.classList.toggle("is-active", s.id === `tab-${tabName}`);
+      });
+    }
+
+    document.querySelectorAll("button.tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => activarTab(btn.dataset.tab));
     });
 
+    // ================= LOGIN Y SOLICITUD DE CONTRASEÑA =================
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("login-email").value.trim();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
       const password = document.getElementById("login-password").value;
       const btn = document.getElementById("login-btn");
       btn.disabled = true;
@@ -987,7 +1258,41 @@
         document.getElementById("login-form").reset();
         setStatus("login-status", "");
       } catch (err) {
-        setStatus("login-status", "Correo o contraseña incorrectos. Solicita acceso al administrador de MUSA.", "error");
+        setStatus("login-status", "Correo o contraseña incorrectos. Solicita acceso a la administración de MUSA.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("open-forgot-btn").addEventListener("click", () => {
+      document.getElementById("forgot-form").reset();
+      setStatus("forgot-status", "");
+      document.getElementById("forgot-modal").classList.add("open");
+    });
+
+    document.getElementById("close-forgot-modal").addEventListener("click", () => {
+      document.getElementById("forgot-modal").classList.remove("open");
+    });
+
+    document.getElementById("forgot-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("forgot-email").value.trim().toLowerCase();
+      const motivo = document.getElementById("forgot-motivo").value.trim();
+      const btn = document.getElementById("forgot-submit-btn");
+      btn.disabled = true;
+      setStatus("forgot-status", "Enviando solicitud...");
+      try {
+        await addDoc(collection(db, "solicitudes_password"), {
+          correo: email,
+          motivo: motivo || "Solicitud de cambio o recuperación de contraseña",
+          estado: "pendiente",
+          solicitadoEn: Date.now()
+        });
+        document.getElementById("forgot-form").reset();
+        setStatus("forgot-status", "Solicitud enviada. La administración de MUSA revisará tu petición y te enviará el enlace a tu correo.", "success");
+      } catch (err) {
+        console.error(err);
+        setStatus("forgot-status", "No se pudo enviar la solicitud. Contacta directamente a lasallebjx@somosmusa.com.mx.", "error");
       } finally {
         btn.disabled = false;
       }
@@ -997,22 +1302,411 @@
       await signOut(auth);
     });
 
-    onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        document.getElementById("login-view").style.display = "none";
-        document.getElementById("admin-view").style.display = "block";
-        document.getElementById("current-user-email").textContent = user.email;
-        await Promise.all([
-          loadImagesFromFirestore(),
-          loadPostsFromFirestore(),
-          loadEventsFromFirestore(),
-          loadAnunciosFromFirestore()
-        ]);
+    // ================= APLICAR PERMISOS POR ROL =================
+    function actualizarTopbarPerfil() {
+      const display = currentUserProfile?.apodo || currentUserProfile?.nombre || auth.currentUser?.email || "MUSA";
+      document.getElementById("topbar-user-name").textContent = display;
+
+      const avatarEl = document.getElementById("topbar-avatar");
+      if (currentUserProfile?.foto) {
+        avatarEl.innerHTML = `<img src="${currentUserProfile.foto}" alt="Avatar">`;
       } else {
+        avatarEl.textContent = display.charAt(0).toUpperCase();
+      }
+
+      const roleMap = {
+        master: "Cuenta Maestra",
+        lider: "Líder MUSA",
+        miembro: "Miembro MUSA"
+      };
+      document.getElementById("topbar-role-badge").textContent = roleMap[currentUserRole] || "Miembro";
+    }
+
+    function aplicarPermisosUI() {
+      const isMaster = currentUserRole === "master";
+      const isLider = currentUserRole === "lider";
+
+      // Pestañas visibles
+      document.getElementById("tab-btn-imagenes").style.display = isMaster ? "inline-flex" : "none";
+      document.getElementById("tab-btn-blog").style.display = (isMaster || isLider) ? "inline-flex" : "none";
+      document.getElementById("tab-btn-actividades").style.display = "inline-flex";
+      document.getElementById("tab-btn-equipo").style.display = isMaster ? "inline-flex" : "none";
+      document.getElementById("tab-btn-perfil").style.display = "inline-flex";
+      document.getElementById("tab-btn-correo").style.display = isMaster ? "inline-flex" : "none";
+
+      // Bloques internos de Actividades
+      document.getElementById("ev-create-card").style.display = (isMaster || isLider) ? "block" : "none";
+      document.getElementById("anuncios-card").style.display = isMaster ? "block" : "none";
+
+      // Descripción del listado del blog
+      document.getElementById("posts-list-desc").textContent = isMaster
+        ? "Ordenadas de la fecha más reciente a la más antigua. Aquí puedes editar o eliminar las entradas publicadas."
+        : "Ordenadas de la fecha más reciente a la más antigua. (Solo la Cuenta Maestra puede editar o eliminar entradas).";
+
+      // Pestaña inicial según rol
+      if (isMaster) activarTab("imagenes");
+      else activarTab("actividades");
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
         document.getElementById("admin-view").style.display = "none";
         document.getElementById("login-view").style.display = "flex";
+        return;
+      }
+
+      const emailLower = (user.email || "").toLowerCase();
+      let profileData = null;
+
+      try {
+        const profSnap = await getDoc(doc(db, "usuarios", emailLower));
+        if (profSnap.exists()) {
+          profileData = profSnap.data();
+        }
+      } catch (err) {
+        console.warn("No se pudo leer perfil en 'usuarios':", err);
+      }
+
+      if (emailLower === MASTER_EMAIL) {
+        currentUserRole = "master";
+        currentUserProfile = profileData || {
+          nombre: "Administración MUSA",
+          correo: emailLower,
+          rol: "master",
+          apodo: "MUSA Master",
+          foto: ""
+        };
+      } else {
+        if (!profileData) {
+          // Usuario no registrado en la colección 'usuarios'
+          currentUserRole = "miembro";
+          currentUserProfile = {
+            nombre: emailLower,
+            correo: emailLower,
+            rol: "miembro",
+            apodo: "",
+            foto: ""
+          };
+        } else {
+          currentUserRole = profileData.rol === "lider" ? "lider" : "miembro";
+          currentUserProfile = profileData;
+        }
+      }
+
+      document.getElementById("login-view").style.display = "none";
+      document.getElementById("admin-view").style.display = "block";
+
+      actualizarTopbarPerfil();
+      cargarFormularioPerfil();
+      aplicarPermisosUI();
+
+      const tareas = [loadEventsFromFirestore()];
+      if (currentUserRole === "master" || currentUserRole === "lider") {
+        tareas.push(loadPostsFromFirestore());
+      }
+      if (currentUserRole === "master") {
+        tareas.push(
+          loadImagesFromFirestore(),
+          loadAnunciosFromFirestore(),
+          loadTeamFromFirestore(),
+          loadPwdRequestsFromFirestore()
+        );
+      }
+      await Promise.all(tareas);
+    });
+
+    // ================= MI PERFIL =================
+    function updateProfilePhotoPreview(src) {
+      currentProfilePhoto = src || "";
+      const box = document.getElementById("profile-avatar-preview");
+      if (currentProfilePhoto) {
+        box.innerHTML = `<img src="${currentProfilePhoto}" alt="Foto de perfil">`;
+      } else {
+        const init = (currentUserProfile?.apodo || currentUserProfile?.nombre || "M").charAt(0).toUpperCase();
+        box.textContent = init;
+      }
+    }
+
+    function cargarFormularioPerfil() {
+      document.getElementById("profile-apodo").value = currentUserProfile?.apodo || "";
+      document.getElementById("profile-nombre-ro").value = currentUserProfile?.nombre || "";
+      document.getElementById("profile-correo-ro").value = currentUserProfile?.correo || auth.currentUser?.email || "";
+      const rolLabel = currentUserRole === "master" ? "Cuenta Maestra" : (currentUserRole === "lider" ? "Líder MUSA" : "Miembro MUSA");
+      document.getElementById("profile-rol-ro").value = rolLabel;
+      updateProfilePhotoPreview(currentUserProfile?.foto || "");
+    }
+
+    document.getElementById("profile-photo-file").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImage(file, 360, false, 0.72);
+        updateProfilePhotoPreview(compressed);
+      } catch (err) {
+        setStatus("profile-status", err.message, "error");
       }
     });
+
+    document.getElementById("profile-photo-clear").addEventListener("click", () => {
+      updateProfilePhotoPreview("");
+      document.getElementById("profile-photo-file").value = "";
+    });
+
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("profile-submit-btn");
+      btn.disabled = true;
+      setStatus("profile-status", "Guardando perfil...");
+
+      const emailLower = (auth.currentUser?.email || "").toLowerCase();
+      const apodo = document.getElementById("profile-apodo").value.trim();
+
+      const updatedData = {
+        ...currentUserProfile,
+        correo: emailLower,
+        rol: currentUserRole,
+        apodo,
+        foto: currentProfilePhoto,
+        actualizadoEn: Date.now()
+      };
+
+      try {
+        await setDoc(doc(db, "usuarios", emailLower), updatedData, { merge: true });
+        currentUserProfile = updatedData;
+        actualizarTopbarPerfil();
+        setStatus("profile-status", "Perfil actualizado correctamente.", "success");
+      } catch (err) {
+        console.error(err);
+        setStatus("profile-status", "No se pudo guardar el perfil. Verifica las reglas de Firestore.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ================= EQUIPO MUSA Y SOLICITUDES (SOLO CUENTA MAESTRA) =================
+    document.getElementById("team-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (currentUserRole !== "master") return;
+
+      const btn = document.getElementById("team-submit-btn");
+      btn.disabled = true;
+      setStatus("team-status", "Creando cuenta y generando contraseña...");
+
+      const nombre = document.getElementById("team-nombre").value.trim();
+      const correo = document.getElementById("team-correo").value.trim().toLowerCase();
+      const rol = document.getElementById("team-rol").value;
+      const passwordTemp = generarContrasenaAzar(10);
+
+      try {
+        // 1. Crear usuario en Firebase Auth usando la instancia secundaria
+        await createUserWithEmailAndPassword(secondaryAuth, correo, passwordTemp);
+        await signOut(secondaryAuth);
+
+        // 2. Guardar datos del miembro/líder en Firestore
+        await setDoc(doc(db, "usuarios", correo), {
+          nombre,
+          correo,
+          rol,
+          apodo: "",
+          foto: "",
+          passwordTemporal: passwordTemp,
+          credencialesEnviadas: false,
+          creadoEn: Date.now()
+        });
+
+        document.getElementById("team-form").reset();
+        await loadTeamFromFirestore();
+        setStatus("team-status", `Cuenta creada para ${nombre}. Presiona "Enviar Correo con Credenciales" cuando quieras enviarle su acceso.`, "success");
+      } catch (err) {
+        console.error(err);
+        if (err.code === "auth/email-already-in-use") {
+          setStatus("team-status", "Ese correo ya tiene una cuenta en Firebase. Si deseas actualizar su rol, búscalo en la lista o elimínalo primero.", "error");
+        } else {
+          setStatus("team-status", `Error al crear cuenta: ${err.message}`, "error");
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function enviarCorreoCredenciales(usuario) {
+      if (!usuario.passwordTemporal) {
+        alert("Este usuario ya no tiene contraseña temporal guardada. Usa 'Enviar Cambio de Contraseña' para que cree una nueva.");
+        return;
+      }
+      if (!confirm(`¿Enviar correo con credenciales de acceso a ${usuario.nombre} (${usuario.correo})?`)) return;
+
+      try {
+        const resp = await fetch(CREDENTIALS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nombre: usuario.nombre,
+            correo: usuario.correo,
+            rol: usuario.rol === "lider" ? "Líder MUSA" : "Miembro MUSA",
+            password: usuario.passwordTemporal,
+            panelUrl: window.location.href
+          })
+        });
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.error || "Error en servidor de correo");
+
+        await updateDoc(doc(db, "usuarios", usuario.correo), {
+          credencialesEnviadas: true,
+          credencialesEnviadasEn: Date.now()
+        });
+        await loadTeamFromFirestore();
+        alert(`Credenciales enviadas correctamente a ${usuario.correo}.`);
+      } catch (err) {
+        console.error(err);
+        alert("No se pudo enviar el correo de credenciales. Verifica que 'enviar_credenciales.php' esté subido en tu servidor.");
+      }
+    }
+
+    async function enviarCambioContrasena(correo, solicitudId = null) {
+      if (!confirm(`¿Enviar correo oficial de cambio/restablecimiento de contraseña a ${correo}?`)) return;
+      try {
+        await sendPasswordResetEmail(auth, correo);
+        if (solicitudId) {
+          await updateDoc(doc(db, "solicitudes_password", solicitudId), {
+            estado: "atendida",
+            atendidaEn: Date.now()
+          });
+          await loadPwdRequestsFromFirestore();
+        }
+        alert(`Se envió el enlace para cambiar contraseña a ${correo}.`);
+      } catch (err) {
+        console.error(err);
+        alert(`Error al enviar el correo de cambio de contraseña: ${err.message}`);
+      }
+    }
+
+    async function loadTeamFromFirestore() {
+      const container = document.getElementById("team-admin-list");
+      try {
+        const snap = await getDocs(collection(db, "usuarios"));
+        teamCache = [];
+        snap.forEach((d) => {
+          const data = d.data();
+          if ((data.correo || d.id).toLowerCase() !== MASTER_EMAIL) {
+            teamCache.push({ id: d.id, ...data });
+          }
+        });
+        teamCache.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+
+        if (!teamCache.length) {
+          container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Aún no hay líderes ni miembros registrados.</p>`;
+          return;
+        }
+
+        container.innerHTML = teamCache.map((u) => `
+          <div class="post-item">
+            <div class="post-item-info">
+              <div class="post-meta">
+                ${u.correo}
+                ${u.credencialesEnviadas ? " · Credenciales enviadas ✓" : " · Credenciales pendientes de envío"}
+              </div>
+              <h3>
+                ${u.nombre || "Sin nombre"}
+                ${u.apodo ? `<small style="font-weight:500; color:var(--text-muted);">(${u.apodo})</small>` : ""}
+                <span class="pill-tag ${u.rol === "miembro" ? "member" : ""}">${u.rol === "lider" ? "LÍDER" : "MIEMBRO"}</span>
+              </h3>
+            </div>
+            <div class="post-item-actions">
+              <button type="button" class="btn success small send-cred-btn" data-id="${u.id}">Enviar Correo con Credenciales</button>
+              <button type="button" class="btn warning small send-reset-btn" data-correo="${u.correo}">Enviar Cambio de Contraseña</button>
+              <button type="button" class="btn outline small toggle-role-btn" data-id="${u.id}">
+                Cambiar a ${u.rol === "lider" ? "Miembro" : "Líder"}
+              </button>
+              <button type="button" class="btn danger small del-user-btn" data-id="${u.id}">Quitar</button>
+            </div>
+          </div>
+        `).join("");
+
+        container.querySelectorAll(".send-cred-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const u = teamCache.find((x) => x.id === btn.dataset.id);
+            if (u) enviarCorreoCredenciales(u);
+          });
+        });
+
+        container.querySelectorAll(".send-reset-btn").forEach((btn) => {
+          btn.addEventListener("click", () => enviarCambioContrasena(btn.dataset.correo));
+        });
+
+        container.querySelectorAll(".toggle-role-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const u = teamCache.find((x) => x.id === btn.dataset.id);
+            if (!u) return;
+            const nuevoRol = u.rol === "lider" ? "miembro" : "lider";
+            await updateDoc(doc(db, "usuarios", u.id), { rol: nuevoRol });
+            await loadTeamFromFirestore();
+          });
+        });
+
+        container.querySelectorAll(".del-user-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            if (!confirm("¿Quitar a esta persona de la lista del equipo? (Para bloquear totalmente su acceso, elimínala también en Firebase Authentication).")) return;
+            await deleteDoc(doc(db, "usuarios", btn.dataset.id));
+            await loadTeamFromFirestore();
+          });
+        });
+      } catch (err) {
+        console.error(err);
+        container.innerHTML = `<p style="color:var(--danger);">Error al cargar el equipo.</p>`;
+      }
+    }
+
+    async function loadPwdRequestsFromFirestore() {
+      const card = document.getElementById("pwd-requests-card");
+      const list = document.getElementById("pwd-requests-list");
+      const dot = document.getElementById("equipo-notif-dot");
+
+      try {
+        const q = query(collection(db, "solicitudes_password"), where("estado", "==", "pendiente"));
+        const snap = await getDocs(q);
+        pwdRequestsCache = [];
+        snap.forEach((d) => pwdRequestsCache.push({ id: d.id, ...d.data() }));
+        pwdRequestsCache.sort((a, b) => (b.solicitadoEn || 0) - (a.solicitadoEn || 0));
+
+        if (!pwdRequestsCache.length) {
+          card.style.display = "none";
+          dot.style.display = "none";
+          return;
+        }
+
+        dot.textContent = pwdRequestsCache.length;
+        dot.style.display = "inline-block";
+        card.style.display = "block";
+
+        list.innerHTML = pwdRequestsCache.map((r) => `
+          <div class="post-item is-alert">
+            <div class="post-item-info">
+              <div class="post-meta">${r.solicitadoEn ? new Date(r.solicitadoEn).toLocaleString("es-MX") : ""}</div>
+              <h3>${r.correo}</h3>
+              <p style="font-size:0.86rem; color:var(--text-muted);">${r.motivo || ""}</p>
+            </div>
+            <div class="post-item-actions">
+              <button type="button" class="btn warning small approve-pwd-btn" data-id="${r.id}" data-correo="${r.correo}">Enviar Cambio de Contraseña</button>
+              <button type="button" class="btn danger small dismiss-pwd-btn" data-id="${r.id}">Descartar</button>
+            </div>
+          </div>
+        `).join("");
+
+        list.querySelectorAll(".approve-pwd-btn").forEach((btn) => {
+          btn.addEventListener("click", () => enviarCambioContrasena(btn.dataset.correo, btn.dataset.id));
+        });
+
+        list.querySelectorAll(".dismiss-pwd-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            await updateDoc(doc(db, "solicitudes_password", btn.dataset.id), { estado: "descartada" });
+            await loadPwdRequestsFromFirestore();
+          });
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
 
     // ================= IMÁGENES =================
     async function loadImagesFromFirestore() {
@@ -1090,6 +1784,7 @@
     }
 
     document.getElementById("save-images-btn").addEventListener("click", async () => {
+      if (currentUserRole !== "master") return;
       const btn = document.getElementById("save-images-btn");
       btn.disabled = true;
       setStatus("images-status", "Guardando imágenes...");
@@ -1101,7 +1796,7 @@
         setStatus("images-status", "Imágenes guardadas y publicadas correctamente en el sitio.", "success");
       } catch (err) {
         console.error(err);
-        setStatus("images-status", "Error al guardar. Verifica que tu correo esté autorizado en las reglas de Firestore.", "error");
+        setStatus("images-status", "Error al guardar imágenes.", "error");
       } finally {
         btn.disabled = false;
       }
@@ -1210,11 +1905,18 @@
 
     document.getElementById("post-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+
+      const existingId = document.getElementById("post-id").value;
+      if (existingId && currentUserRole !== "master") {
+        setStatus("post-status", "Solo la Cuenta Maestra puede editar publicaciones.", "error");
+        return;
+      }
+
       const btn = document.getElementById("post-submit-btn");
       btn.disabled = true;
       setStatus("post-status", "Guardando publicación...");
 
-      const existingId = document.getElementById("post-id").value;
       const docId = existingId || `post_${Date.now()}`;
       const tagsRaw = document.getElementById("post-tags").value;
       const tags = tagsRaw.split(",").map((t) => t.trim()).filter(Boolean);
@@ -1230,6 +1932,7 @@
         imagen: currentPostImages[0] || "",
         resumen: document.getElementById("post-resumen").value.trim(),
         contenido: document.getElementById("post-contenido").value.trim(),
+        publicadoPor: auth.currentUser?.email || "",
         creadoEn: existingId
           ? (postsCache.find((p) => p.id === existingId)?.creadoEn || Date.now())
           : Date.now()
@@ -1242,7 +1945,7 @@
         setStatus("post-status", "Publicación guardada correctamente.", "success");
       } catch (err) {
         console.error(err);
-        setStatus("post-status", "No se pudo guardar. Si subiste muchas fotos pesadas, intenta con menos imágenes o enlaces directos.", "error");
+        setStatus("post-status", "No se pudo guardar. Intenta con menos imágenes o enlaces directos.", "error");
       } finally {
         btn.disabled = false;
       }
@@ -1250,6 +1953,7 @@
 
     async function loadPostsFromFirestore() {
       const container = document.getElementById("posts-admin-list");
+      const isMaster = currentUserRole === "master";
       try {
         const snapshot = await getDocs(collection(db, "sitio"));
         postsCache = [];
@@ -1277,48 +1981,50 @@
               </div>
               <div class="post-item-actions">
                 <a href="post.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" class="btn outline small">Ver ↗</a>
-                <button type="button" class="btn outline small edit-post-btn" data-id="${p.id}">Editar</button>
-                <button type="button" class="btn danger small delete-post-btn" data-id="${p.id}">Eliminar</button>
+                ${isMaster ? `<button type="button" class="btn outline small edit-post-btn" data-id="${p.id}">Editar</button>` : ""}
+                ${isMaster ? `<button type="button" class="btn danger small delete-post-btn" data-id="${p.id}">Eliminar</button>` : ""}
               </div>
             </div>
           `;
         }).join("");
 
-        container.querySelectorAll(".edit-post-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const p = postsCache.find((item) => item.id === btn.dataset.id);
-            if (!p) return;
-            document.getElementById("post-id").value = p.id;
-            document.getElementById("post-titulo").value = p.titulo || "";
-            document.getElementById("post-fecha-orden").value = p.fechaOrden || "";
-            document.getElementById("post-fecha").value = p.fecha || "";
-            document.getElementById("post-tags").value = (p.tags || []).join(", ");
-            document.getElementById("post-resumen").value = p.resumen || "";
-            document.getElementById("post-contenido").value = p.contenido || "";
-            currentPostImages = Array.isArray(p.imagenes) && p.imagenes.length
-              ? [...p.imagenes]
-              : (p.imagen ? [p.imagen] : []);
-            renderPostImagesGallery();
-            document.getElementById("post-form-heading").textContent = "EDITAR PUBLICACIÓN";
-            document.getElementById("post-submit-btn").textContent = "Guardar cambios";
-            document.getElementById("post-cancel-btn").style.display = "inline-flex";
-            setStatus("post-status", "");
-            window.scrollTo({ top: 0, behavior: "smooth" });
+        if (isMaster) {
+          container.querySelectorAll(".edit-post-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const p = postsCache.find((item) => item.id === btn.dataset.id);
+              if (!p) return;
+              document.getElementById("post-id").value = p.id;
+              document.getElementById("post-titulo").value = p.titulo || "";
+              document.getElementById("post-fecha-orden").value = p.fechaOrden || "";
+              document.getElementById("post-fecha").value = p.fecha || "";
+              document.getElementById("post-tags").value = (p.tags || []).join(", ");
+              document.getElementById("post-resumen").value = p.resumen || "";
+              document.getElementById("post-contenido").value = p.contenido || "";
+              currentPostImages = Array.isArray(p.imagenes) && p.imagenes.length
+                ? [...p.imagenes]
+                : (p.imagen ? [p.imagen] : []);
+              renderPostImagesGallery();
+              document.getElementById("post-form-heading").textContent = "EDITAR PUBLICACIÓN";
+              document.getElementById("post-submit-btn").textContent = "Guardar cambios";
+              document.getElementById("post-cancel-btn").style.display = "inline-flex";
+              setStatus("post-status", "");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
           });
-        });
 
-        container.querySelectorAll(".delete-post-btn").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            if (!confirm("¿Seguro que deseas eliminar esta publicación del blog?")) return;
-            try {
-              await deleteDoc(doc(db, "sitio", btn.dataset.id));
-              await loadPostsFromFirestore();
-              setStatus("post-status", "Publicación eliminada.", "success");
-            } catch (err) {
-              setStatus("post-status", "Error al eliminar la publicación.", "error");
-            }
+          container.querySelectorAll(".delete-post-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              if (!confirm("¿Seguro que deseas eliminar esta publicación del blog?")) return;
+              try {
+                await deleteDoc(doc(db, "sitio", btn.dataset.id));
+                await loadPostsFromFirestore();
+                setStatus("post-status", "Publicación eliminada.", "success");
+              } catch (err) {
+                setStatus("post-status", "Error al eliminar la publicación.", "error");
+              }
+            });
           });
-        });
+        }
       } catch (err) {
         console.error(err);
         container.innerHTML = `<p style="color:var(--danger);">Error al cargar publicaciones.</p>`;
@@ -1504,11 +2210,18 @@
 
     document.getElementById("ev-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+
+      const existingId = document.getElementById("ev-id").value;
+      if (existingId && currentUserRole !== "master") {
+        setStatus("ev-status", "Solo la Cuenta Maestra puede editar eventos.", "error");
+        return;
+      }
+
       const btn = document.getElementById("ev-submit-btn");
       btn.disabled = true;
       setStatus("ev-status", "Guardando actividad...");
 
-      const existingId = document.getElementById("ev-id").value;
       const docId = existingId || `ev_${Date.now()}`;
       const fechaOrden = document.getElementById("ev-fecha-orden").value;
       const preguntasRaw = document.getElementById("ev-preguntas-extra").value || "";
@@ -1531,6 +2244,7 @@
         panelesInfo: leerPanelesUI(),
         programaEvento: leerProgramaUI(),
         preguntasExtra,
+        publicadoPor: auth.currentUser?.email || "",
         creadoEn: existingId
           ? (eventsCache.find((x) => x.id === existingId)?.creadoEn || Date.now())
           : Date.now()
@@ -1543,7 +2257,7 @@
         setStatus("ev-status", "Actividad guardada correctamente.", "success");
       } catch (err) {
         console.error(err);
-        setStatus("ev-status", "Error al guardar la actividad. Verifica las reglas de Firestore.", "error");
+        setStatus("ev-status", "Error al guardar la actividad.", "error");
       } finally {
         btn.disabled = false;
       }
@@ -1595,6 +2309,10 @@
       const bodyEl = document.getElementById("reg-modal-body");
       const ev = activeModalEvent;
       const rows = activeModalRows;
+      const isMaster = currentUserRole === "master";
+      const soloQR = Boolean(ev?.requiereQR);
+      // Si el evento requiere QR, solo la Cuenta Maestra puede modificar la casilla manualmente; líderes y miembros deben usar el escáner QR.
+      const bloquearManual = soloQR && !isMaster;
 
       if (!rows.length) {
         bodyEl.innerHTML = `<p style="color:var(--text-muted);">Aún no hay personas registradas en esta actividad.</p>`;
@@ -1609,17 +2327,19 @@
       );
 
       bodyEl.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem; background:var(--musa-lilac-soft); padding:0.9rem 1.1rem; border-radius:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; background:var(--musa-lilac-soft); padding:0.9rem 1.1rem; border-radius:12px;">
           <div>
             <strong style="color:var(--musa-deep-purple); font-size:1rem;">Registrados: ${rows.length}</strong>
             <span style="margin-left:0.75rem; font-size:0.9rem; font-weight:700; color:var(--success);">Asistieron: ${totalAsistieron}</span>
           </div>
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
             <button type="button" class="btn success small" id="modal-open-scanner-btn">Escanear QR</button>
-            ${correos.length ? `<a href="mailto:lasallebjx@somosmusa.com.mx?bcc=${encodeURIComponent(correos.join(","))}&subject=${asunto}&body=${cuerpoGeneral}" class="btn outline small">Correo a todos</a>` : ""}
+            ${isMaster && correos.length ? `<a href="mailto:lasallebjx@somosmusa.com.mx?bcc=${encodeURIComponent(correos.join(","))}&subject=${asunto}&body=${cuerpoGeneral}" class="btn outline small">Correo a todos</a>` : ""}
             <button type="button" class="btn small" id="modal-download-csv-btn">Descargar Excel (.csv)</button>
           </div>
         </div>
+
+        ${bloquearManual ? `<p style="font-size:0.82rem; color:var(--warning); background:#fffaeb; border:1px solid var(--warning); padding:0.6rem 0.9rem; border-radius:10px; margin-bottom:1rem; font-weight:600;">🔒 Este evento requiere código QR. La asistencia solo se puede registrar utilizando el botón <strong>Escanear QR</strong>.</p>` : ""}
 
         <div class="table-wrap">
           <table class="musa-table">
@@ -1629,7 +2349,7 @@
                 <th>Nombre y Correo</th>
                 <th>Matrícula</th>
                 <th>Programa / Semestre</th>
-                <th>Confirmación</th>
+                ${isMaster ? "<th>Confirmación</th>" : ""}
               </tr>
             </thead>
             <tbody>
@@ -1640,14 +2360,18 @@
                 return `
                   <tr>
                     <td style="text-align:center;">
-                      <input type="checkbox" class="att-checkbox" data-reg-id="${r._id}" ${r.asistio === true ? "checked" : ""} />
+                      <input
+                        type="checkbox"
+                        class="att-checkbox"
+                        data-reg-id="${r._id}"
+                        ${r.asistio === true ? "checked" : ""}
+                        ${bloquearManual ? 'disabled title="Solo se puede marcar escaneando el QR"' : ""}
+                      />
                     </td>
                     <td><strong>${r.nombre || ""}</strong><br><small style="color:var(--text-muted);">${r.correo || "Sin correo"}</small></td>
                     <td>${r.matricula || ""}</td>
                     <td>${r.programa || ""}<br><small style="color:var(--text-muted);">Semestre ${r.semestre || ""}</small></td>
-                    <td>
-                      ${r.correo ? `<a href="mailto:${r.correo}?subject=${asunto}&body=${cuerpoInd}" class="btn outline small">Correo</a>` : "-"}
-                    </td>
+                    ${isMaster ? `<td>${r.correo ? `<a href="mailto:${r.correo}?subject=${asunto}&body=${cuerpoInd}" class="btn outline small">Correo</a>` : "-"}</td>` : ""}
                   </tr>
                 `;
               }).join("")}
@@ -1656,28 +2380,31 @@
         </div>
       `;
 
-      bodyEl.querySelectorAll(".att-checkbox").forEach((chk) => {
-        chk.addEventListener("change", async () => {
-          const regId = chk.dataset.regId;
-          const nuevoEstado = chk.checked;
-          chk.disabled = true;
-          try {
-            await updateDoc(doc(db, "registros_eventos", regId), {
-              asistio: nuevoEstado,
-              horaAsistencia: nuevoEstado ? Date.now() : null
-            });
-            const item = activeModalRows.find((x) => x._id === regId);
-            if (item) item.asistio = nuevoEstado;
-            renderTablaInscritos();
-          } catch (err) {
-            console.error(err);
-            chk.checked = !nuevoEstado;
-            alert("No se pudo actualizar la asistencia. Verifica las reglas de Firestore para 'registros_eventos'.");
-          } finally {
-            chk.disabled = false;
-          }
+      if (!bloquearManual) {
+        bodyEl.querySelectorAll(".att-checkbox").forEach((chk) => {
+          chk.addEventListener("change", async () => {
+            const regId = chk.dataset.regId;
+            const nuevoEstado = chk.checked;
+            chk.disabled = true;
+            try {
+              await updateDoc(doc(db, "registros_eventos", regId), {
+                asistio: nuevoEstado,
+                horaAsistencia: nuevoEstado ? Date.now() : null,
+                marcadoPor: auth.currentUser?.email || ""
+              });
+              const item = activeModalRows.find((x) => x._id === regId);
+              if (item) item.asistio = nuevoEstado;
+              renderTablaInscritos();
+            } catch (err) {
+              console.error(err);
+              chk.checked = !nuevoEstado;
+              alert("No se pudo actualizar la asistencia.");
+            } finally {
+              chk.disabled = false;
+            }
+          });
         });
-      });
+      }
 
       document.getElementById("modal-download-csv-btn").addEventListener("click", () => {
         generarCSVDescarga(activeModalRows, activeModalEvent);
@@ -1799,7 +2526,8 @@
         try {
           await updateDoc(doc(db, "registros_eventos", regId), {
             asistio: true,
-            horaAsistencia: Date.now()
+            horaAsistencia: Date.now(),
+            marcadoPor: auth.currentUser?.email || ""
           });
           asistente.asistio = true;
           renderTablaInscritos();
@@ -1819,7 +2547,7 @@
         <div><strong>Semestre:</strong><br>${asistente.semestre || "-"}</div>
         <div style="grid-column:1/-1;"><strong>Correo:</strong> ${asistente.correo || "-"}</div>
       `;
-      undoBtn.style.display = "inline-flex";
+      undoBtn.style.display = currentUserRole === "master" ? "inline-flex" : "none";
       resultCard.style.display = "block";
     }
 
@@ -1829,7 +2557,7 @@
     });
 
     document.getElementById("scan-undo-btn").addEventListener("click", async () => {
-      if (!lastScannedRegId) return;
+      if (!lastScannedRegId || currentUserRole !== "master") return;
       try {
         await updateDoc(doc(db, "registros_eventos", lastScannedRegId), {
           asistio: false,
@@ -1849,6 +2577,7 @@
 
     async function loadEventsFromFirestore() {
       const container = document.getElementById("events-admin-list");
+      const isMaster = currentUserRole === "master";
       try {
         const snap = await getDocs(collection(db, "eventos"));
         eventsCache = [];
@@ -1867,15 +2596,15 @@
               <h3>
                 ${ev.titulo || "Sin título"}
                 ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""}
-                ${ev.requiereQR ? `<span class="pill-tag qr">CON QR</span>` : ""}
+                ${ev.requiereQR ? `<span class="pill-tag qr">SOLO QR</span>` : ""}
               </h3>
               <p style="font-size:0.88rem; color:var(--text-muted);">${ev.descripcionRapida || ""}</p>
             </div>
             <div class="post-item-actions">
               <a href="evento.html?id=${encodeURIComponent(ev.id)}" target="_blank" rel="noopener" class="btn outline small">Micrositio ↗</a>
-              <button type="button" class="btn small view-reg-btn" data-id="${ev.id}">Ver inscritos / QR</button>
-              <button type="button" class="btn outline small edit-ev-btn" data-id="${ev.id}">Editar</button>
-              <button type="button" class="btn danger small del-ev-btn" data-id="${ev.id}">Eliminar</button>
+              <button type="button" class="btn small view-reg-btn" data-id="${ev.id}">Asistencia / QR</button>
+              ${isMaster ? `<button type="button" class="btn outline small edit-ev-btn" data-id="${ev.id}">Editar</button>` : ""}
+              ${isMaster ? `<button type="button" class="btn danger small del-ev-btn" data-id="${ev.id}">Eliminar</button>` : ""}
             </div>
           </div>
         `).join("");
@@ -1884,64 +2613,66 @@
           btn.addEventListener("click", () => abrirModalInscritos(btn.dataset.id));
         });
 
-        container.querySelectorAll(".edit-ev-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const ev = eventsCache.find((x) => x.id === btn.dataset.id);
-            if (!ev) return;
-            document.getElementById("ev-id").value = ev.id;
-            document.getElementById("ev-destacar").checked = Boolean(ev.destacar);
-            document.getElementById("ev-requiere-qr").checked = Boolean(ev.requiereQR);
-            document.getElementById("ev-titulo").value = ev.titulo || "";
-            document.getElementById("ev-fecha-orden").value = ev.fechaOrden || "";
-            document.getElementById("ev-fecha").value = ev.fecha || "";
-            document.getElementById("ev-hora").value = ev.hora || "";
-            document.getElementById("ev-lugar").value = ev.lugar || "";
-            document.getElementById("ev-color-fondo").value = ev.colorFondo || "#fcfbf5";
-            document.getElementById("ev-color-acento").value = ev.colorAcento || "#4a145c";
-            document.getElementById("ev-registro").value = ev.habilitarRegistro === false ? "false" : "true";
-            document.getElementById("ev-desc-rapida").value = ev.descripcionRapida || "";
-            document.getElementById("ev-info-completa").value = ev.infoCompleta || "";
-            document.getElementById("ev-preguntas-extra").value = Array.isArray(ev.preguntasExtra) ? ev.preguntasExtra.join("\n") : "";
-            updateEventFlyerPreview(ev.flyer || "");
-            document.getElementById("ev-flyer-url").value = (ev.flyer || "").startsWith("http") ? ev.flyer : "";
+        if (isMaster) {
+          container.querySelectorAll(".edit-ev-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const ev = eventsCache.find((x) => x.id === btn.dataset.id);
+              if (!ev) return;
+              document.getElementById("ev-id").value = ev.id;
+              document.getElementById("ev-destacar").checked = Boolean(ev.destacar);
+              document.getElementById("ev-requiere-qr").checked = Boolean(ev.requiereQR);
+              document.getElementById("ev-titulo").value = ev.titulo || "";
+              document.getElementById("ev-fecha-orden").value = ev.fechaOrden || "";
+              document.getElementById("ev-fecha").value = ev.fecha || "";
+              document.getElementById("ev-hora").value = ev.hora || "";
+              document.getElementById("ev-lugar").value = ev.lugar || "";
+              document.getElementById("ev-color-fondo").value = ev.colorFondo || "#fcfbf5";
+              document.getElementById("ev-color-acento").value = ev.colorAcento || "#4a145c";
+              document.getElementById("ev-registro").value = ev.habilitarRegistro === false ? "false" : "true";
+              document.getElementById("ev-desc-rapida").value = ev.descripcionRapida || "";
+              document.getElementById("ev-info-completa").value = ev.infoCompleta || "";
+              document.getElementById("ev-preguntas-extra").value = Array.isArray(ev.preguntasExtra) ? ev.preguntasExtra.join("\n") : "";
+              updateEventFlyerPreview(ev.flyer || "");
+              document.getElementById("ev-flyer-url").value = (ev.flyer || "").startsWith("http") ? ev.flyer : "";
 
-            panelesListEl.innerHTML = "";
-            if (Array.isArray(ev.panelesInfo)) {
-              ev.panelesInfo.forEach((p) => agregarPanelUI(p.titulo || "", p.contenido || ""));
-            }
+              panelesListEl.innerHTML = "";
+              if (Array.isArray(ev.panelesInfo)) {
+                ev.panelesInfo.forEach((p) => agregarPanelUI(p.titulo || "", p.contenido || ""));
+              }
 
-            programaListEl.innerHTML = "";
-            if (Array.isArray(ev.programaEvento)) {
-              ev.programaEvento.forEach((item) => {
-                if (item.tipo === "descanso") agregarProgramaDescansoUI(item.texto || "Descanso");
-                else agregarProgramaActividadUI(item.hora || "", item.actividad || "", item.imparte || "");
-              });
-            }
-            syncEmptyHints();
+              programaListEl.innerHTML = "";
+              if (Array.isArray(ev.programaEvento)) {
+                ev.programaEvento.forEach((item) => {
+                  if (item.tipo === "descanso") agregarProgramaDescansoUI(item.texto || "Descanso");
+                  else agregarProgramaActividadUI(item.hora || "", item.actividad || "", item.imparte || "");
+                });
+              }
+              syncEmptyHints();
 
-            document.getElementById("ev-form-heading").textContent = "EDITAR ACTIVIDAD";
-            document.getElementById("ev-submit-btn").textContent = "Guardar cambios";
-            document.getElementById("ev-cancel-btn").style.display = "inline-flex";
-            setStatus("ev-status", "");
-            window.scrollTo({ top: 0, behavior: "smooth" });
+              document.getElementById("ev-form-heading").textContent = "EDITAR ACTIVIDAD";
+              document.getElementById("ev-submit-btn").textContent = "Guardar cambios";
+              document.getElementById("ev-cancel-btn").style.display = "inline-flex";
+              setStatus("ev-status", "");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
           });
-        });
 
-        container.querySelectorAll(".del-ev-btn").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            if (!confirm("¿Seguro que deseas eliminar esta actividad?")) return;
-            await deleteDoc(doc(db, "eventos", btn.dataset.id));
-            await loadEventsFromFirestore();
-            setStatus("ev-status", "Actividad eliminada.", "success");
+          container.querySelectorAll(".del-ev-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              if (!confirm("¿Seguro que deseas eliminar esta actividad?")) return;
+              await deleteDoc(doc(db, "eventos", btn.dataset.id));
+              await loadEventsFromFirestore();
+              setStatus("ev-status", "Actividad eliminada.", "success");
+            });
           });
-        });
+        }
       } catch (err) {
         console.error(err);
         container.innerHTML = `<p style="color:var(--danger);">Error al cargar actividades.</p>`;
       }
     }
 
-    // ================= ANUNCIOS DEL CARRUSEL =================
+    // ================= ANUNCIOS DEL CARRUSEL (SOLO CUENTA MAESTRA) =================
     const anuncioMostrarBtn = document.getElementById("anuncio-mostrar-btn");
     const anuncioBtnFields = document.getElementById("anuncio-btn-fields");
 
@@ -2000,6 +2731,8 @@
 
     document.getElementById("anuncio-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (currentUserRole !== "master") return;
+
       const btn = document.getElementById("anuncio-submit-btn");
       btn.disabled = true;
       setStatus("anuncio-status", "Guardando anuncio...");
