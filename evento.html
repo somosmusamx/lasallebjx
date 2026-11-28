@@ -6,12 +6,13 @@
   <title>Evento | MUSA La Salle Bajío</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
       --ev-bg: #fcfbf5;
       --ev-accent: #4a145c;
+      --ev-lilac: #df9ef0;
       --text-dark: #1f1627;
       --text-muted: #4b3f54;
     }
@@ -21,57 +22,62 @@
       font-family: 'Inter', sans-serif;
       background-color: var(--ev-bg);
       color: var(--text-dark);
-      line-height: 1.65;
+      line-height: 1.6;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       transition: background-color 0.25s ease;
     }
 
+    /* ENCABEZADO */
     .topbar {
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(8px);
-      border-bottom: 2px solid rgba(0, 0, 0, 0.08);
-      padding: 0.85rem 1.25rem;
+      background: var(--ev-bg);
+      padding: 1rem 1.25rem 0;
       position: sticky;
       top: 0;
       z-index: 20;
     }
     .topbar-inner {
-      max-width: 720px;
+      max-width: 780px;
       margin: 0 auto;
+      padding-bottom: 0.9rem;
+      border-bottom: 2px dotted #8a7b94;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
     }
     .brand {
-      font-family: 'Anton', sans-serif;
-      font-size: 1.25rem;
+      font-weight: 900;
+      font-size: 1.05rem;
       color: var(--ev-accent);
       text-decoration: none;
-      letter-spacing: 0.03em;
     }
 
     .ev-btn {
       background-color: var(--ev-accent);
       color: #ffffff;
-      border: none;
-      padding: 0.65rem 1.4rem;
+      border: 2px solid var(--ev-accent);
+      padding: 0.6rem 1.6rem;
       border-radius: 999px;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 0.88rem;
       cursor: pointer;
       text-decoration: none;
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.02em;
+      transition: opacity 0.15s ease, transform 0.15s ease;
     }
-    .ev-btn:hover { opacity: 0.9; }
-    .ev-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .ev-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .ev-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
+    /* CONTENEDOR */
     .ev-main {
-      max-width: 720px;
+      max-width: 780px;
       width: 100%;
-      margin: 2rem auto 3.5rem;
+      margin: 1.75rem auto 2.5rem;
       padding: 0 1.25rem;
       flex: 1;
       display: flex;
@@ -80,13 +86,13 @@
     }
 
     .flyer-wrap {
-      max-width: 460px;
+      max-width: 420px;
       width: 100%;
       margin: 0 auto;
-      border-radius: 22px;
+      border-radius: 26px;
       overflow: hidden;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
-      background: #ffffff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
+      background: #cfd7df;
     }
     .flyer-wrap img {
       width: 100%;
@@ -95,56 +101,202 @@
     }
 
     .ev-card {
-      background: rgba(255, 255, 255, 0.95);
-      border-radius: 22px;
-      padding: 2rem;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.8px solid var(--ev-accent);
+      border-radius: 26px;
+      padding: 1.85rem;
     }
     @media (max-width: 600px) {
-      .ev-card { padding: 1.4rem; }
+      .ev-card { padding: 1.35rem; }
     }
 
     .ev-title {
-      font-family: 'Anton', Impact, sans-serif;
-      font-size: clamp(1.8rem, 4.5vw, 2.4rem);
+      font-weight: 900;
+      font-size: clamp(1.75rem, 4.5vw, 2.35rem);
       color: var(--ev-accent);
       line-height: 1.1;
-      margin-bottom: 0.85rem;
-      text-transform: uppercase;
+      text-align: center;
+      margin-bottom: 1.1rem;
+      letter-spacing: -0.02em;
     }
+
     .ev-meta-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1.25rem;
+      justify-content: center;
+      gap: 0.65rem;
+      margin-bottom: 1.35rem;
     }
     .ev-pill {
-      background: rgba(0, 0, 0, 0.06);
-      color: var(--text-dark);
+      background: var(--ev-accent);
+      color: #ffffff;
       font-size: 0.84rem;
-      font-weight: 700;
-      padding: 0.35rem 0.85rem;
+      font-weight: 800;
+      padding: 0.5rem 1.35rem;
       border-radius: 999px;
+      text-align: center;
     }
 
+    #ev-info-body {
+      font-size: 0.96rem;
+      color: var(--text-dark);
+    }
     #ev-info-body h1, #ev-info-body h2, #ev-info-body h3 {
       color: var(--ev-accent);
       margin: 1rem 0 0.45rem;
     }
-    #ev-info-body p { margin-bottom: 0.9rem; }
+    #ev-info-body p { margin-bottom: 0.85rem; }
     #ev-info-body ul, #ev-info-body ol { margin: 0.5rem 0 1rem 1.4rem; }
 
-    .form-title {
-      font-family: 'Anton', sans-serif;
-      font-size: 1.5rem;
+    .ev-cta-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 1.5rem;
+    }
+
+    /* MÁS INFORMACIÓN (PANELES + PROGRAMA) */
+    .more-info-heading {
+      font-weight: 900;
+      font-size: clamp(1.55rem, 4vw, 2.1rem);
       color: var(--ev-accent);
-      margin-bottom: 0.35rem;
+      text-align: center;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      letter-spacing: -0.01em;
+    }
+    .more-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.4rem;
+    }
+    .more-tab-btn {
+      background: var(--ev-lilac);
+      color: #ffffff;
+      border: none;
+      padding: 0.55rem 1.35rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .more-tab-btn:hover { transform: translateY(-1px); }
+    .more-tab-btn.is-active {
+      background: var(--ev-accent);
+      color: #ffffff;
+    }
+    .more-panel-title {
+      font-weight: 900;
+      font-size: 1.4rem;
+      color: var(--ev-accent);
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    .more-panel-text {
+      font-size: 0.95rem;
+      color: var(--text-dark);
+    }
+    .more-panel-text p { margin-bottom: 0.8rem; }
+    .more-panel-text ul, .more-panel-text ol { margin: 0.45rem 0 0.9rem 1.4rem; }
+
+    /* CUADRÍCULA DE PROGRAMA */
+    .program-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .program-row {
+      display: grid;
+      grid-template-columns: 1fr 2fr 1.15fr;
+      gap: 0.55rem;
+    }
+    .program-cell {
+      background: var(--ev-accent);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 0.62rem 1rem;
+      font-weight: 700;
+      font-size: 0.86rem;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.25;
+    }
+    .program-break {
+      background: var(--ev-accent);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 0.62rem 1.1rem;
+      font-weight: 800;
+      font-size: 0.88rem;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    @media (max-width: 600px) {
+      .program-row {
+        grid-template-columns: 1fr;
+        background: rgba(74, 20, 92, 0.06);
+        padding: 0.55rem;
+        border-radius: 18px;
+      }
+      .program-cell { border-radius: 12px; }
+    }
+
+    /* POP-UP DE REGISTRO */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 22, 39, 0.58);
+      backdrop-filter: blur(3px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      border: 2.5px solid var(--ev-accent);
+      border-radius: 28px;
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.85rem;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+    }
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(74, 20, 92, 0.1);
+      color: var(--ev-accent);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .form-title {
+      font-weight: 900;
+      font-size: 1.55rem;
+      color: var(--ev-accent);
+      margin-bottom: 0.3rem;
       text-transform: uppercase;
     }
-    .form-group { margin-bottom: 1rem; }
+    .form-group { margin-bottom: 0.95rem; }
     .form-group label {
       display: block;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 700;
       color: var(--text-dark);
       margin-bottom: 0.3rem;
@@ -152,44 +304,84 @@
     .form-group input,
     .form-group select {
       width: 100%;
-      padding: 0.72rem 0.95rem;
-      border: 1.5px solid rgba(0, 0, 0, 0.16);
-      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+      border: 1.5px solid rgba(0, 0, 0, 0.18);
+      border-radius: 12px;
       font-family: 'Inter', sans-serif;
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       background: #ffffff;
     }
     .form-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 1rem;
+      gap: 0.9rem;
     }
-    @media (max-width: 600px) {
+    @media (max-width: 560px) {
       .form-row { grid-template-columns: 1fr; }
     }
     .status-msg {
-      margin-top: 0.85rem;
+      margin-top: 0.75rem;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      text-align: center;
     }
     .status-msg.err { color: #b42318; }
 
+    /* ÉXITO EN POP-UP */
     .success-box {
       display: none;
       text-align: center;
-      padding: 1.5rem 1rem;
+      padding: 2rem 0.75rem 1.25rem;
     }
     .success-box h3 {
-      font-family: 'Anton', sans-serif;
-      font-size: 2rem;
-      color: #067647;
-      letter-spacing: 0.03em;
-      margin-bottom: 0.5rem;
+      font-weight: 900;
+      font-size: 1.85rem;
+      color: #417526;
+      letter-spacing: -0.01em;
+      margin-bottom: 0.65rem;
     }
     .success-box p {
+      color: var(--text-dark);
+      margin-bottom: 1.25rem;
+      font-size: 0.96rem;
+      max-width: 420px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .success-qr-wrap {
+      display: none;
+      margin: 0 auto 1.35rem;
+      padding: 1rem;
+      border: 1.5px dashed var(--ev-accent);
+      border-radius: 18px;
+      max-width: 260px;
+      background: #fcfbf5;
+    }
+    .success-qr-wrap img {
+      width: 190px;
+      height: 190px;
+      display: block;
+      margin: 0 auto 0.5rem;
+    }
+    .success-qr-wrap small {
+      display: block;
+      font-size: 0.78rem;
       color: var(--text-muted);
-      margin-bottom: 1.5rem;
-      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.25rem 1rem 2rem;
+      font-size: 0.82rem;
+      color: var(--ev-accent);
+      margin-top: auto;
+      line-height: 1.45;
+    }
+    footer a {
+      color: var(--ev-accent);
+      font-weight: 800;
+      text-decoration: none;
     }
   </style>
 </head>
@@ -197,8 +389,8 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="actividades.html" class="brand">MUSA · ACTIVIDADES</a>
-      <a href="actividades.html" class="ev-btn">← Ver todas</a>
+      <a href="index.html" class="brand">MUSA – La Salle Bajío</a>
+      <a href="actividades.html" class="ev-btn">Actividades</a>
     </div>
   </header>
 
@@ -210,117 +402,143 @@
         <img id="ev-flyer-img" alt="Flyer del evento" />
       </div>
 
+      <!-- TARJETA PRINCIPAL DEL EVENTO -->
       <section class="ev-card">
         <h1 id="ev-title" class="ev-title"></h1>
         <div id="ev-pills" class="ev-meta-pills"></div>
         <div id="ev-info-body"></div>
+        <div id="ev-cta-wrap" class="ev-cta-wrap" style="display:none;">
+          <button type="button" id="open-reg-modal-btn" class="ev-btn">REGISTRARME</button>
+        </div>
       </section>
 
-      <section id="ev-form-section" class="ev-card">
-        <div id="ev-form-header">
-          <h2 class="form-title">REGISTRO AL EVENTO</h2>
-          <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.25rem;">
-            Completa tus datos para confirmar tu asistencia.
-          </p>
-        </div>
-
-        <form id="ev-reg-form">
-          <div class="form-row">
-            <div class="form-group">
-              <label for="reg-nombre">Nombre completo</label>
-              <input type="text" id="reg-nombre" required placeholder="Ej. Sofía Martínez López" />
-            </div>
-            <div class="form-group">
-              <label for="reg-correo">Correo electrónico</label>
-              <input type="email" id="reg-correo" required placeholder="nombre@ejemplo.com" />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="reg-matricula">Matrícula</label>
-              <input type="text" id="reg-matricula" required placeholder="Ej. 123456" />
-            </div>
-            <div class="form-group">
-              <label for="reg-semestre">Semestre</label>
-              <select id="reg-semestre" required>
-                <option value="" disabled selected>Selecciona tu semestre...</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-                <option value="6">6</option>
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9">9</option>
-                <option value="10">10</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="reg-programa">Programa académico</label>
-            <select id="reg-programa" required>
-              <option value="" disabled selected>Selecciona tu carrera...</option>
-              <option value="Actuaría">Actuaría</option>
-              <option value="Administración de Negocios">Administración de Negocios</option>
-              <option value="Arquitectura">Arquitectura</option>
-              <option value="Ciencias de la Comunicación">Ciencias de la Comunicación</option>
-              <option value="Contaduría Pública">Contaduría Pública</option>
-              <option value="Criminología y Criminalística">Criminología y Criminalística</option>
-              <option value="Derecho">Derecho</option>
-              <option value="Diseño Ambiental y de Espacios">Diseño Ambiental y de Espacios</option>
-              <option value="Diseño de Modas e Imagen">Diseño de Modas e Imagen</option>
-              <option value="Enfermería">Enfermería</option>
-              <option value="Finanzas">Finanzas</option>
-              <option value="Gastronomía y Negocios">Gastronomía y Negocios</option>
-              <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
-              <option value="Ingeniería Civil">Ingeniería Civil</option>
-              <option value="Ingeniería de Software y Sistemas Computacionales">Ingeniería de Software y Sistemas Computacionales</option>
-              <option value="Ingeniería Electromecánica">Ingeniería Electromecánica</option>
-              <option value="Ingeniería en Alimentos">Ingeniería en Alimentos</option>
-              <option value="Ingeniería en Animación Digital">Ingeniería en Animación Digital</option>
-              <option value="Ingeniería en Inteligencia Artificial y Desarrollo de Software">Ingeniería en Inteligencia Artificial y Desarrollo de Software</option>
-              <option value="Ingeniería en Robótica">Ingeniería en Robótica</option>
-              <option value="Ingeniería en Tecnologías y Soluciones de Negocio">Ingeniería en Tecnologías y Soluciones de Negocio</option>
-              <option value="Ingeniería Industrial">Ingeniería Industrial</option>
-              <option value="Ingeniero Agrónomo en Producción">Ingeniero Agrónomo en Producción</option>
-              <option value="Lenguas Modernas e Interculturalidad">Lenguas Modernas e Interculturalidad</option>
-              <option value="Medicina Veterinaria y Zootecnia">Medicina Veterinaria y Zootecnia</option>
-              <option value="Médico Cirujano">Médico Cirujano</option>
-              <option value="Mercadotecnia Estratégica">Mercadotecnia Estratégica</option>
-              <option value="Negocios Digitales">Negocios Digitales</option>
-              <option value="Negocios Internacionales">Negocios Internacionales</option>
-              <option value="Negocios Turísticos">Negocios Turísticos</option>
-              <option value="Odontología">Odontología</option>
-              <option value="Pedagogía">Pedagogía</option>
-              <option value="Políticas Públicas y Gobernanza">Políticas Públicas y Gobernanza</option>
-              <option value="Psicología">Psicología</option>
-              <option value="Recursos Humanos">Recursos Humanos</option>
-              <option value="__OTRO__">No Encuentro Mi Programa</option>
-            </select>
-          </div>
-
-          <div class="form-group" id="reg-programa-otro-wrap" style="display:none;">
-            <label for="reg-programa-otro">Escribe tu programa académico</label>
-            <input type="text" id="reg-programa-otro" placeholder="Ej. Posgrado, Maestría o Licenciatura..." />
-          </div>
-
-          <div id="ev-extra-questions"></div>
-
-          <button type="submit" class="ev-btn" id="reg-submit-btn" style="width:100%;">Registrarme</button>
-          <p id="reg-status" class="status-msg"></p>
-        </form>
-
-        <div id="ev-success-box" class="success-box">
-          <h3>¡HAS SIDO REGISTRADO!</h3>
-          <p>Tu inscripción se ha guardado correctamente y hemos enviado un correo de confirmación. Te esperamos en la actividad.</p>
-          <button type="button" id="ev-another-btn" class="ev-btn">Enviar otro registro</button>
-        </div>
+      <!-- TARJETA OPCIONAL: MÁS INFORMACIÓN -->
+      <section id="ev-more-info-card" class="ev-card" style="display:none;">
+        <h2 class="more-info-heading">MÁS INFORMACIÓN</h2>
+        <div id="more-tabs-bar" class="more-tabs"></div>
+        <div id="more-tabs-content"></div>
       </section>
     </div>
   </main>
+
+  <!-- POP-UP DE REGISTRO -->
+  <div id="reg-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <button type="button" class="modal-close" id="close-reg-modal-btn" aria-label="Cerrar">✕</button>
+
+      <div id="ev-form-header">
+        <h2 class="form-title">REGISTRO AL EVENTO</h2>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.15rem;">
+          Completa tus datos para confirmar tu inscripción.
+        </p>
+      </div>
+
+      <form id="ev-reg-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reg-nombre">Nombre completo</label>
+            <input type="text" id="reg-nombre" required placeholder="Ej. Sofía Martínez López" />
+          </div>
+          <div class="form-group">
+            <label for="reg-correo">Correo electrónico</label>
+            <input type="email" id="reg-correo" required placeholder="nombre@ejemplo.com" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reg-matricula">Matrícula</label>
+            <input type="text" id="reg-matricula" required placeholder="Ej. 123456" />
+          </div>
+          <div class="form-group">
+            <label for="reg-semestre">Semestre</label>
+            <select id="reg-semestre" required>
+              <option value="" disabled selected>Selecciona tu semestre...</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-programa">Programa académico</label>
+          <select id="reg-programa" required>
+            <option value="" disabled selected>Selecciona tu carrera...</option>
+            <option value="Actuaría">Actuaría</option>
+            <option value="Administración de Negocios">Administración de Negocios</option>
+            <option value="Arquitectura">Arquitectura</option>
+            <option value="Ciencias de la Comunicación">Ciencias de la Comunicación</option>
+            <option value="Contaduría Pública">Contaduría Pública</option>
+            <option value="Criminología y Criminalística">Criminología y Criminalística</option>
+            <option value="Derecho">Derecho</option>
+            <option value="Diseño Ambiental y de Espacios">Diseño Ambiental y de Espacios</option>
+            <option value="Diseño de Modas e Imagen">Diseño de Modas e Imagen</option>
+            <option value="Enfermería">Enfermería</option>
+            <option value="Finanzas">Finanzas</option>
+            <option value="Gastronomía y Negocios">Gastronomía y Negocios</option>
+            <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
+            <option value="Ingeniería Civil">Ingeniería Civil</option>
+            <option value="Ingeniería de Software y Sistemas Computacionales">Ingeniería de Software y Sistemas Computacionales</option>
+            <option value="Ingeniería Electromecánica">Ingeniería Electromecánica</option>
+            <option value="Ingeniería en Alimentos">Ingeniería en Alimentos</option>
+            <option value="Ingeniería en Animación Digital">Ingeniería en Animación Digital</option>
+            <option value="Ingeniería en Inteligencia Artificial y Desarrollo de Software">Ingeniería en Inteligencia Artificial y Desarrollo de Software</option>
+            <option value="Ingeniería en Robótica">Ingeniería en Robótica</option>
+            <option value="Ingeniería en Tecnologías y Soluciones de Negocio">Ingeniería en Tecnologías y Soluciones de Negocio</option>
+            <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+            <option value="Ingeniero Agrónomo en Producción">Ingeniero Agrónomo en Producción</option>
+            <option value="Lenguas Modernas e Interculturalidad">Lenguas Modernas e Interculturalidad</option>
+            <option value="Medicina Veterinaria y Zootecnia">Medicina Veterinaria y Zootecnia</option>
+            <option value="Médico Cirujano">Médico Cirujano</option>
+            <option value="Mercadotecnia Estratégica">Mercadotecnia Estratégica</option>
+            <option value="Negocios Digitales">Negocios Digitales</option>
+            <option value="Negocios Internacionales">Negocios Internacionales</option>
+            <option value="Negocios Turísticos">Negocios Turísticos</option>
+            <option value="Odontología">Odontología</option>
+            <option value="Pedagogía">Pedagogía</option>
+            <option value="Políticas Públicas y Gobernanza">Políticas Públicas y Gobernanza</option>
+            <option value="Psicología">Psicología</option>
+            <option value="Recursos Humanos">Recursos Humanos</option>
+            <option value="__OTRO__">No Encuentro Mi Programa</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="reg-programa-otro-wrap" style="display:none;">
+          <label for="reg-programa-otro">Escribe tu programa académico</label>
+          <input type="text" id="reg-programa-otro" placeholder="Ej. Posgrado, Maestría o Licenciatura..." />
+        </div>
+
+        <div id="ev-extra-questions"></div>
+
+        <button type="submit" class="ev-btn" id="reg-submit-btn" style="width:100%;">Registrarme</button>
+        <p id="reg-status" class="status-msg"></p>
+      </form>
+
+      <div id="ev-success-box" class="success-box">
+        <h3>¡HAS SIDO REGISTRADO!</h3>
+        <p>Tu inscripción se ha guardado correctamente y hemos enviado un correo de confirmación. Te esperamos en la actividad.</p>
+        <div id="success-qr-wrap" class="success-qr-wrap">
+          <img id="success-qr-img" alt="Código QR de asistencia" />
+          <small>Guarda este QR (también lo enviamos a tu correo) para registrar tu asistencia el día del evento.</small>
+        </div>
+        <button type="button" id="ev-back-btn" class="ev-btn">Regresar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>Más información:</div>
+    <div><a href="https://instagram.com/musa.lasallebjx" target="_blank" rel="noopener">@musa.lasallebjx</a></div>
+    <div><a href="mailto:lasallebjx@somosmusa.com.mx">lasallebjx@somosmusa.com.mx</a></div>
+  </footer>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -339,15 +557,35 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // URL del script PHP en tu servidor Webuzo
     const MAIL_API_URL = "https://api.somosmusa.com.mx/enviar_confirmacion.php";
 
     let currentEvent = null;
     let currentEventId = "";
 
+    const regModal = document.getElementById("reg-modal");
     const progSelect = document.getElementById("reg-programa");
     const progOtroWrap = document.getElementById("reg-programa-otro-wrap");
     const progOtroInput = document.getElementById("reg-programa-otro");
+
+    function abrirModalRegistro() {
+      document.getElementById("ev-success-box").style.display = "none";
+      document.getElementById("success-qr-wrap").style.display = "none";
+      document.getElementById("ev-form-header").style.display = "block";
+      document.getElementById("ev-reg-form").style.display = "block";
+      document.getElementById("reg-status").textContent = "";
+      regModal.classList.add("open");
+    }
+
+    function cerrarModalRegistro() {
+      regModal.classList.remove("open");
+    }
+
+    document.getElementById("open-reg-modal-btn").addEventListener("click", abrirModalRegistro);
+    document.getElementById("close-reg-modal-btn").addEventListener("click", cerrarModalRegistro);
+    document.getElementById("ev-back-btn").addEventListener("click", cerrarModalRegistro);
+    regModal.addEventListener("click", (e) => {
+      if (e.target === regModal) cerrarModalRegistro();
+    });
 
     progSelect.addEventListener("change", () => {
       const esOtro = progSelect.value === "__OTRO__";
@@ -355,6 +593,88 @@
       progOtroInput.required = esOtro;
       if (!esOtro) progOtroInput.value = "";
     });
+
+    function renderMasInformacion(ev) {
+      const card = document.getElementById("ev-more-info-card");
+      const tabsBar = document.getElementById("more-tabs-bar");
+      const tabsContent = document.getElementById("more-tabs-content");
+
+      const paneles = Array.isArray(ev.panelesInfo)
+        ? ev.panelesInfo.filter((p) => p && (p.titulo || p.contenido))
+        : [];
+      const programa = Array.isArray(ev.programaEvento)
+        ? ev.programaEvento.filter((item) => item && (item.actividad || item.texto))
+        : [];
+
+      const tabs = [];
+      paneles.forEach((p, idx) => {
+        tabs.push({
+          id: `panel_${idx}`,
+          label: p.titulo || `Información ${idx + 1}`,
+          tipo: "texto",
+          titulo: p.titulo || "",
+          contenido: p.contenido || ""
+        });
+      });
+
+      if (programa.length) {
+        tabs.push({
+          id: "programa",
+          label: "Programa",
+          tipo: "programa",
+          titulo: "Programa del Evento",
+          items: programa
+        });
+      }
+
+      if (!tabs.length) {
+        card.style.display = "none";
+        return;
+      }
+
+      card.style.display = "block";
+
+      function activarTab(tabId) {
+        tabsBar.querySelectorAll(".more-tab-btn").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.tab === tabId);
+        });
+        const tab = tabs.find((t) => t.id === tabId) || tabs[0];
+        if (tab.tipo === "programa") {
+          tabsContent.innerHTML = `
+            <h3 class="more-panel-title">${tab.titulo}</h3>
+            <div class="program-grid">
+              ${tab.items.map((row) => {
+                if (row.tipo === "descanso") {
+                  return `<div class="program-break">${row.texto || "Descanso"}</div>`;
+                }
+                return `
+                  <div class="program-row">
+                    <div class="program-cell">${row.hora || "-"}</div>
+                    <div class="program-cell">${row.actividad || "-"}</div>
+                    <div class="program-cell">${row.imparte || "-"}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        } else {
+          tabsContent.innerHTML = `
+            <h3 class="more-panel-title">${tab.titulo}</h3>
+            <div class="more-panel-text">${marked.parse(tab.contenido || "")}</div>
+          `;
+        }
+      }
+
+      tabsBar.innerHTML = tabs.map((t) => `
+        <button type="button" class="more-tab-btn" data-tab="${t.id}">${t.label}</button>
+      `).join("");
+
+      tabsBar.querySelectorAll(".more-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => activarTab(btn.dataset.tab));
+      });
+
+      activarTab(tabs[0].id);
+    }
 
     async function cargarEvento() {
       const params = new URLSearchParams(window.location.search);
@@ -387,9 +707,9 @@
         }
 
         const pills = [];
-        if (currentEvent.fecha) pills.push(`📅 ${currentEvent.fecha}`);
-        if (currentEvent.hora) pills.push(`⏰ ${currentEvent.hora}`);
-        if (currentEvent.lugar) pills.push(`📍 ${currentEvent.lugar}`);
+        if (currentEvent.fecha) pills.push(currentEvent.fecha);
+        if (currentEvent.hora) pills.push(currentEvent.hora);
+        if (currentEvent.lugar) pills.push(currentEvent.lugar);
         document.getElementById("ev-pills").innerHTML = pills.map((p) => `<span class="ev-pill">${p}</span>`).join("");
 
         document.getElementById("ev-info-body").innerHTML = marked.parse(
@@ -407,9 +727,11 @@
           `).join("");
         }
 
-        if (currentEvent.habilitarRegistro === false) {
-          document.getElementById("ev-form-section").style.display = "none";
+        if (currentEvent.habilitarRegistro !== false) {
+          document.getElementById("ev-cta-wrap").style.display = "flex";
         }
+
+        renderMasInformacion(currentEvent);
 
         loading.style.display = "none";
         document.getElementById("ev-content").style.display = "flex";
@@ -441,7 +763,7 @@
       });
 
       try {
-        await addDoc(collection(db, "registros_eventos"), {
+        const docRef = await addDoc(collection(db, "registros_eventos"), {
           eventoId: currentEventId,
           eventoTitulo: currentEvent?.titulo || "",
           nombre,
@@ -450,8 +772,15 @@
           programa: programaFinal,
           semestre,
           respuestasExtra,
+          asistio: false,
           registradoEn: Date.now()
         });
+
+        const requiereQR = Boolean(currentEvent?.requiereQR);
+        const qrData = `MUSA|${currentEventId}|${docRef.id}`;
+        const qrUrl = requiereQR
+          ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(qrData)}`
+          : "";
 
         // Enviar correo automático de confirmación en segundo plano
         fetch(MAIL_API_URL, {
@@ -463,7 +792,11 @@
             eventoTitulo: currentEvent?.titulo || "",
             fecha: currentEvent?.fecha || "",
             hora: currentEvent?.hora || "",
-            lugar: currentEvent?.lugar || ""
+            lugar: currentEvent?.lugar || "",
+            requiereQR,
+            registroId: docRef.id,
+            qrData,
+            qrUrl
           })
         }).catch((mailErr) => console.warn("Registro guardado, pero falló el envío de correo:", mailErr));
 
@@ -474,6 +807,11 @@
 
         document.getElementById("ev-form-header").style.display = "none";
         document.getElementById("ev-reg-form").style.display = "none";
+
+        if (requiereQR) {
+          document.getElementById("success-qr-img").src = qrUrl;
+          document.getElementById("success-qr-wrap").style.display = "block";
+        }
         document.getElementById("ev-success-box").style.display = "block";
       } catch (err) {
         console.error(err);
@@ -482,12 +820,6 @@
       } finally {
         btn.disabled = false;
       }
-    });
-
-    document.getElementById("ev-another-btn").addEventListener("click", () => {
-      document.getElementById("ev-success-box").style.display = "none";
-      document.getElementById("ev-form-header").style.display = "block";
-      document.getElementById("ev-reg-form").style.display = "block";
     });
 
     cargarEvento();
