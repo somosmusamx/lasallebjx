@@ -18,7 +18,10 @@
       --text-dark: #1f1627;
       --text-muted: #4b3f54;
       --danger: #b42318;
+      --rejected-red: #8a1228;
       --success: #067647;
+      --step-green: #3b6928;
+      --step-gray: #cbd4dc;
       --warning: #b54708;
     }
 
@@ -209,6 +212,132 @@
       margin-bottom: 1.25rem;
     }
 
+    /* PORTAL DE AVISOS Y NOTIFICACIONES */
+    .aviso-card {
+      border: 1.8px solid var(--musa-lilac);
+      border-radius: 16px;
+      padding: 1.35rem;
+      background: var(--musa-cream);
+      margin-bottom: 1.1rem;
+    }
+    .aviso-card.is-importante {
+      border: 2px solid var(--rejected-red);
+      background: #fff5f6;
+    }
+    .aviso-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.65rem;
+    }
+    .aviso-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      margin-right: 0.45rem;
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+    }
+    .aviso-badge.importante {
+      background: var(--rejected-red);
+    }
+    .aviso-title {
+      font-size: 1.15rem;
+      color: var(--musa-deep-purple);
+      font-weight: 800;
+      margin-top: 0.35rem;
+    }
+    .aviso-card.is-importante .aviso-title {
+      color: var(--rejected-red);
+    }
+    .aviso-body {
+      font-size: 0.94rem;
+      color: var(--text-dark);
+      white-space: pre-wrap;
+      margin-bottom: 1rem;
+    }
+    .aviso-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(74, 20, 92, 0.14);
+    }
+    .enterado-btn {
+      background: #ffffff;
+      color: var(--musa-deep-purple);
+      border: 1.8px solid var(--musa-deep-purple);
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .enterado-btn.is-checked {
+      background: var(--step-green);
+      border-color: var(--step-green);
+      color: #ffffff;
+    }
+    .enterados-names {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .aviso-comments {
+      margin-top: 0.9rem;
+      padding-top: 0.8rem;
+      border-top: 1px dashed var(--musa-lilac);
+    }
+    .aviso-comment-item {
+      background: #ffffff;
+      border: 1px solid var(--musa-lilac-soft);
+      border-radius: 10px;
+      padding: 0.55rem 0.8rem;
+      margin-bottom: 0.45rem;
+      font-size: 0.85rem;
+    }
+    .aviso-comment-meta {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--musa-deep-purple);
+      margin-bottom: 0.15rem;
+    }
+    .aviso-comment-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+    }
+    .aviso-comment-form input {
+      flex: 1;
+      padding: 0.52rem 0.8rem;
+      border: 1.5px solid var(--musa-lilac);
+      border-radius: 999px;
+      font-size: 0.85rem;
+      background: #ffffff;
+      font-family: inherit;
+    }
+
+    .form-section-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--musa-deep-purple);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-bottom: 2px solid var(--musa-lilac-soft);
+      padding-bottom: 0.35rem;
+      margin: 1.4rem 0 0.9rem;
+    }
+
     .form-group { margin-bottom: 1rem; }
     .form-group label {
       display: block;
@@ -222,6 +351,8 @@
     .form-group input[type="password"],
     .form-group input[type="url"],
     .form-group input[type="date"],
+    .form-group input[type="tel"],
+    .form-group input[type="number"],
     .form-group select,
     .form-group textarea {
       width: 100%;
@@ -346,6 +477,11 @@
       color: var(--danger);
       border-color: var(--danger);
     }
+    .btn.danger-solid {
+      background: var(--rejected-red);
+      border-color: var(--rejected-red);
+      color: #ffffff;
+    }
     .btn.success {
       background: var(--success);
       border-color: var(--success);
@@ -372,6 +508,152 @@
     }
     .status-msg.error { color: var(--danger); }
     .status-msg.success { color: var(--success); }
+
+    /* RASTREADOR VISUAL DE PROPUESTAS (5 PASOS) */
+    .prop-card {
+      border: 1.8px solid var(--musa-lilac);
+      border-radius: 18px;
+      padding: 1.35rem;
+      background: var(--musa-cream);
+      margin-bottom: 1.15rem;
+    }
+    .prop-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.1rem;
+    }
+    .prop-stepper {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      position: relative;
+      margin: 1rem 0 0.5rem;
+      gap: 0.35rem;
+    }
+    .prop-stepper::before {
+      content: "";
+      position: absolute;
+      top: 24px;
+      left: 8%;
+      right: 8%;
+      border-top: 3px dotted var(--step-gray);
+      z-index: 0;
+    }
+    .prop-step {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+    .prop-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--step-gray);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.1rem;
+      transition: background-color 0.2s ease;
+    }
+    .prop-step.is-done .prop-circle {
+      background: var(--step-green);
+    }
+    .prop-step-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #9aa7b4;
+      line-height: 1.25;
+      max-width: 115px;
+    }
+    .prop-step.is-done .prop-step-label {
+      color: var(--step-green);
+    }
+    @media (max-width: 640px) {
+      .prop-circle { width: 34px; height: 34px; font-size: 0.9rem; }
+      .prop-stepper::before { top: 17px; }
+      .prop-step-label { font-size: 0.66rem; }
+    }
+
+    /* VISTA DE PROPUESTA RECHAZADA */
+    .prop-rejected-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0.5rem 0 0.25rem;
+    }
+    .prop-rejected-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--rejected-red);
+      color: #ffffff;
+      font-size: 1.5rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.45rem;
+    }
+    .prop-rejected-title {
+      color: var(--rejected-red);
+      font-weight: 800;
+      font-size: 0.95rem;
+      line-height: 1.2;
+      margin-bottom: 0.85rem;
+    }
+    .prop-rejected-box {
+      background: var(--step-gray);
+      border-radius: 22px;
+      padding: 1.25rem 1.5rem;
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+    .prop-rejected-motivo {
+      font-size: 0.95rem;
+      color: var(--text-dark);
+      font-weight: 600;
+      margin-bottom: 1rem;
+      white-space: pre-wrap;
+    }
+
+    /* DETALLE COMPLETO DE PROPUESTA */
+    .prop-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem 1rem;
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+    }
+    .prop-detail-block {
+      background: var(--musa-cream);
+      border: 1px solid var(--musa-lilac);
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.88rem;
+    }
+    .prop-detail-block strong {
+      display: block;
+      color: var(--musa-deep-purple);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      margin-bottom: 0.2rem;
+    }
+    @media (max-width: 600px) {
+      .prop-detail-grid { grid-template-columns: 1fr; }
+    }
 
     /* IMÁGENES */
     .images-grid {
@@ -503,6 +785,7 @@
     }
     .pill-tag.qr { background: var(--success); }
     .pill-tag.member { background: var(--musa-blue); }
+    .pill-tag.rejected { background: var(--rejected-red); }
     .post-item-actions {
       display: flex;
       gap: 0.45rem;
@@ -709,15 +992,58 @@
 
     <main class="admin-main">
       <div class="tabs" id="main-tabs">
+        <button type="button" class="tab-btn" data-tab="avisos" id="tab-btn-avisos">Avisos</button>
         <button type="button" class="tab-btn" data-tab="imagenes" id="tab-btn-imagenes">Imágenes del sitio</button>
         <button type="button" class="tab-btn" data-tab="blog" id="tab-btn-blog">Publicaciones del Blog</button>
         <button type="button" class="tab-btn" data-tab="actividades" id="tab-btn-actividades">Próximas Actividades</button>
+        <button type="button" class="tab-btn" data-tab="propuestas" id="tab-btn-propuestas">
+          <span id="tab-propuestas-label">Propuestas</span>
+          <span id="prop-notif-dot" class="notif-dot" style="display:none;">0</span>
+        </button>
         <button type="button" class="tab-btn" data-tab="equipo" id="tab-btn-equipo">
           Equipo MUSA <span id="equipo-notif-dot" class="notif-dot" style="display:none;">0</span>
         </button>
         <button type="button" class="tab-btn" data-tab="perfil" id="tab-btn-perfil">Mi Perfil</button>
         <a href="https://correo.somosmusa.com.mx" target="_blank" rel="noopener" class="tab-btn" id="tab-btn-correo">CORREO MUSA ↗</a>
       </div>
+
+      <!-- PESTAÑA 0: PORTAL DE AVISOS Y NOTIFICACIONES (PANTALLA DE INICIO) -->
+      <section id="tab-avisos" class="panel-section">
+
+        <!-- PUBLICAR AVISO (SOLO CUENTA MAESTRA) -->
+        <div class="card" id="avisos-create-card" style="display:none;">
+          <h2 class="display-title">PUBLICAR AVISO INTERNO</h2>
+          <p class="card-desc">Comunica indicaciones, juntas o recordatorios al equipo de MUSA. Los miembros podrán confirmar de <strong>Enterado</strong> y dejar comentarios breves.</p>
+          <form id="aviso-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="aviso-titulo">Título del aviso</label>
+                <input type="text" id="aviso-titulo" required placeholder="Ej. Junta general de planeación este jueves" />
+              </div>
+              <div class="form-group">
+                <label for="aviso-prioridad">Tipo de aviso</label>
+                <select id="aviso-prioridad" required>
+                  <option value="normal">Aviso normal</option>
+                  <option value="importante">Importante (fijado y resaltado)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="aviso-contenido">Mensaje</label>
+              <textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado para el equipo..."></textarea>
+            </div>
+            <button type="submit" class="btn" id="aviso-submit-btn">Publicar aviso</button>
+            <p id="aviso-status" class="status-msg"></p>
+          </form>
+        </div>
+
+        <!-- TABLERO DE AVISOS -->
+        <div class="card">
+          <h2 class="display-title">PORTAL DE AVISOS Y NOTIFICACIONES</h2>
+          <p class="card-desc">Comunicados oficiales de la coordinación de MUSA La Salle Bajío. Marca <strong>Enterado</strong> en cada aviso leído.</p>
+          <div id="avisos-list">Cargando avisos...</div>
+        </div>
+      </section>
 
       <!-- PESTAÑA 1: IMÁGENES (SOLO CUENTA MAESTRA) -->
       <section id="tab-imagenes" class="panel-section">
@@ -801,7 +1127,7 @@
       <!-- PESTAÑA 3: PRÓXIMAS ACTIVIDADES -->
       <section id="tab-actividades" class="panel-section">
 
-        <!-- CREAR / EDITAR EVENTO (CUENTA MAESTRA Y LÍDERES) -->
+        <!-- CREAR / EDITAR EVENTO (SOLO CUENTA MAESTRA) -->
         <div class="card" id="ev-create-card">
           <h2 class="display-title" id="ev-form-heading">NUEVA ACTIVIDAD / EVENTO</h2>
           <p class="card-desc">Crea un evento para la página de Próximas Actividades, elige si se destaca en el carrusel, configura paneles opcionales, programa del evento y código QR de asistencia.</p>
@@ -886,7 +1212,6 @@
               <textarea id="ev-info-completa" rows="4" required placeholder="Descripción general del evento. Puedes usar **negritas**."></textarea>
             </div>
 
-            <!-- CONSTRUCTOR OPCIONAL: PANELES DE MÁS INFORMACIÓN -->
             <div class="sub-builder">
               <div class="sub-builder-head">
                 <span class="sub-builder-title">Paneles de "Más Información" (Opcional — ej. Materiales, Consideraciones)</span>
@@ -896,7 +1221,6 @@
               <p id="ev-paneles-empty" style="font-size:0.8rem; color:var(--text-muted);">Sin paneles adicionales. Si no agregas paneles ni programa, la sección "Más Información" no aparecerá en el evento.</p>
             </div>
 
-            <!-- CONSTRUCTOR OPCIONAL: PROGRAMA DEL EVENTO -->
             <div class="sub-builder">
               <div class="sub-builder-head">
                 <span class="sub-builder-title">Cuadrícula de "Programa del Evento" (Opcional)</span>
@@ -922,14 +1246,12 @@
           </form>
         </div>
 
-        <!-- LISTA DE ACTIVIDADES PUBLICADAS (TODOS LOS ROLES) -->
         <div class="card">
           <h2 class="display-title">ACTIVIDADES PUBLICADAS</h2>
           <p class="card-desc">Consulta la lista de inscritos, registra asistencias o abre el escáner QR.</p>
           <div id="events-admin-list">Cargando actividades...</div>
         </div>
 
-        <!-- ANUNCIOS DEL CARRUSEL (SOLO CUENTA MAESTRA) -->
         <div class="card" id="anuncios-card">
           <h2 class="display-title" id="anuncio-form-heading">ANUNCIOS DEL CARRUSEL</h2>
           <p class="card-desc">Publica avisos generales en el carrusel de Próximas Actividades. Puedes elegir si llevan botón o no.</p>
@@ -987,17 +1309,179 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 4: EQUIPO MUSA (SOLO CUENTA MAESTRA) -->
-      <section id="tab-equipo" class="panel-section">
+      <!-- PESTAÑA 4: PROPUESTAS -->
+      <section id="tab-propuestas" class="panel-section">
 
-        <!-- SOLICITUDES PENDIENTES DE CONTRASEÑA -->
+        <!-- VISTA PARA LÍDERES Y MIEMBROS -->
+        <div id="propuestas-member-view" style="display:none;">
+          <div class="card">
+            <h2 class="display-title" id="prop-form-heading">PROPONER UN EVENTO / ACTIVIDAD</h2>
+            <p class="card-desc">Completa el formato oficial de propuesta de MUSA. Podrás dar seguimiento en tiempo real al estatus de tu solicitud en la sección inferior.</p>
+
+            <form id="prop-form">
+              <input type="hidden" id="prop-edit-id" />
+
+              <div class="form-section-title">1. Datos del proponente</div>
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label>Nombre completo</label>
+                  <input type="text" id="prop-proponente-nombre" disabled />
+                </div>
+                <div class="form-group">
+                  <label>Correo electrónico</label>
+                  <input type="email" id="prop-proponente-correo" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="prop-telefono">Contacto (Teléfono)</label>
+                  <input type="tel" id="prop-telefono" required placeholder="Ej. 477 123 4567" />
+                </div>
+              </div>
+
+              <div class="form-section-title">2. Datos generales de la propuesta</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prop-nombre">Nombre descriptivo de la propuesta</label>
+                  <input type="text" id="prop-nombre" required placeholder="Ej. Taller de Arteterapia: Colores de Calma" />
+                </div>
+                <div class="form-group">
+                  <label for="prop-tipo">Tipo de actividad</label>
+                  <select id="prop-tipo" required>
+                    <option value="" disabled selected>Selecciona un tipo...</option>
+                    <option value="Proyecto">Proyecto</option>
+                    <option value="Programa">Programa</option>
+                    <option value="Capacitación / Taller">Capacitación / Taller</option>
+                    <option value="Conferencia / Ponencia">Conferencia / Ponencia</option>
+                    <option value="Evento Único (Foros, exposición, etc.)">Evento Único (Foros, exposición, etc.)</option>
+                    <option value="Otro">Otro</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Créditos que aplica (opción múltiple)</label>
+                <div class="check-row" style="margin-bottom:0;">
+                  <label class="check-label">
+                    <input type="checkbox" class="prop-credito-chk" value="Solidarios" />
+                    Solidarios
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" class="prop-credito-chk" value="Culturales" />
+                    Culturales
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" class="prop-credito-chk" value="Deportivos" />
+                    Deportivos
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prop-fechas">Fechas propuestas (tentativas)</label>
+                  <input type="text" id="prop-fechas" required placeholder="Ej. 15 o 17 de febrero de 2027 (sujeto a disponibilidad)" />
+                </div>
+                <div class="form-group">
+                  <label for="prop-lugar">Lugar requerido (tentativo)</label>
+                  <input type="text" id="prop-lugar" required placeholder="Ej. Aula Magna, Salón de los Cristales, Universum..." />
+                </div>
+              </div>
+
+              <div class="form-section-title">3. Justificación y objetivos</div>
+              <div class="form-group">
+                <label for="prop-pilar">Pilar de MUSA al que pertenece</label>
+                <select id="prop-pilar" required>
+                  <option value="" disabled selected>Selecciona un pilar...</option>
+                  <option value="Intervención creativa">Intervención creativa</option>
+                  <option value="Educación para la salud">Educación para la salud</option>
+                  <option value="Brigada de arteterapia">Brigada de arteterapia</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="prop-objetivo">Objetivo general de la propuesta</label>
+                <textarea id="prop-objetivo" rows="2" required placeholder="¿Qué se busca lograr? Debe ser claro, medible y conciso."></textarea>
+              </div>
+              <div class="form-group">
+                <label for="prop-justificacion">Justificación</label>
+                <textarea id="prop-justificacion" rows="3" required placeholder="¿Por qué es importante o necesaria esta actividad y cómo se alinea con el pilar seleccionado?"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prop-poblacion">Población objetivo</label>
+                  <input type="text" id="prop-poblacion" required placeholder="Ej. Miembros de MUSA, Estudiantes en general, Asilos, Hospitales..." />
+                </div>
+                <div class="form-group">
+                  <label for="prop-asistentes">Número de asistentes esperados (estimación)</label>
+                  <input type="text" id="prop-asistentes" required placeholder="Ej. 40 a 50 estudiantes" />
+                </div>
+              </div>
+
+              <div class="form-section-title">4. Metodología y recursos</div>
+              <div class="form-group">
+                <label for="prop-descripcion">Descripción detallada de la actividad</label>
+                <textarea id="prop-descripcion" rows="4" required placeholder="Explica la estructura del evento, las fases, los temas a tratar y las metodologías a emplear."></textarea>
+              </div>
+              <div class="form-group">
+                <label for="prop-cronograma">Cronograma de organización</label>
+                <textarea id="prop-cronograma" rows="3" required placeholder="Resumen de fechas clave para la planeación y ejecución."></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prop-rec-humanos">Recursos humanos</label>
+                  <textarea id="prop-rec-humanos" rows="2" required placeholder="Ej. 1 ponente, 2 voluntarios de staff, 1 moderador"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="prop-rec-materiales">Recursos materiales / técnicos</label>
+                  <textarea id="prop-rec-materiales" rows="2" required placeholder="Ej. Proyector, sistema de audio, 30 sillas, material de arte"></textarea>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="prop-presupuesto">Presupuesto (si aplica)</label>
+                <input type="text" id="prop-presupuesto" placeholder="Ej. $500 MXN para material (o escribe 'No aplica')" />
+              </div>
+
+              <div class="form-section-title">5. Indicadores de evaluación y anexos</div>
+              <div class="form-group">
+                <label for="prop-indicadores">Indicadores de evaluación</label>
+                <textarea id="prop-indicadores" rows="2" required placeholder="¿Cómo se medirá el éxito de la actividad? Ej. Encuesta de satisfacción, lista de asistencia, evaluación pre/post..."></textarea>
+              </div>
+              <div class="form-group">
+                <label for="prop-anexos">Anexos (opcional: enlaces a documentos, imágenes, presentaciones, etc.)</label>
+                <textarea id="prop-anexos" rows="2" placeholder="Pega aquí enlaces de Google Drive, Canva o referencias..."></textarea>
+              </div>
+
+              <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                <button type="submit" class="btn" id="prop-submit-btn">Enviar propuesta</button>
+                <button type="button" class="btn outline" id="prop-cancel-edit-btn" style="display:none;">Cancelar edición</button>
+              </div>
+              <p id="prop-status" class="status-msg"></p>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2 class="display-title">MIS PROPUESTAS ENVIADAS</h2>
+            <p class="card-desc">Consulta el avance de tus propuestas. Si alguna requiere correcciones, podrás editarla y reenviarla desde aquí.</p>
+            <div id="my-propuestas-list">Cargando tus propuestas...</div>
+          </div>
+        </div>
+
+        <!-- VISTA PARA CUENTA MAESTRA -->
+        <div id="propuestas-master-view" style="display:none;">
+          <div class="card">
+            <h2 class="display-title">PROPUESTAS RECIBIDAS DEL EQUIPO</h2>
+            <p class="card-desc">Revisa las propuestas enviadas por líderes y miembros de MUSA, consulta toda su información y avanza su estatus paso a paso.</p>
+            <div id="master-propuestas-list">Cargando propuestas...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 5: EQUIPO MUSA (SOLO CUENTA MAESTRA) -->
+      <section id="tab-equipo" class="panel-section">
         <div class="card" id="pwd-requests-card" style="display:none; border-color:var(--warning);">
           <h2 class="display-title" style="color:var(--warning);">SOLICITUDES DE CAMBIO DE CONTRASEÑA</h2>
           <p class="card-desc">Los siguientes usuarios solicitaron cambiar o recuperar su contraseña. Presiona <strong>Enviar Cambio de Contraseña</strong> para autorizarlo.</p>
           <div id="pwd-requests-list"></div>
         </div>
 
-        <!-- REGISTRAR LÍDER O MIEMBRO -->
         <div class="card">
           <h2 class="display-title">REGISTRAR LÍDER O MIEMBRO DE MUSA</h2>
           <p class="card-desc">Se creará su cuenta con una contraseña generada al azar. Sus credenciales <strong>no se envían automáticamente</strong> hasta que presiones el botón correspondiente en la lista.</p>
@@ -1014,8 +1498,8 @@
               <div class="form-group">
                 <label for="team-rol">Rol en el panel</label>
                 <select id="team-rol" required>
-                  <option value="lider">Líder (Publicar blog y eventos + Asistencias y QR)</option>
-                  <option value="miembro">Miembro (Solo lista de asistencia y escáner QR)</option>
+                  <option value="lider">Líder (Publicar blog + Proponer eventos + Asistencias y QR)</option>
+                  <option value="miembro">Miembro (Proponer eventos + Asistencias y QR)</option>
                 </select>
               </div>
             </div>
@@ -1024,7 +1508,6 @@
           </form>
         </div>
 
-        <!-- LISTA DE EQUIPO REGISTRADO -->
         <div class="card">
           <h2 class="display-title">LÍDERES Y MIEMBROS REGISTRADOS</h2>
           <p class="card-desc">Desde aquí puedes enviar sus credenciales por correo, autorizar un cambio de contraseña o cambiar su rol.</p>
@@ -1032,7 +1515,7 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 5: MI PERFIL (TODOS LOS USUARIOS) -->
+      <!-- PESTAÑA 6: MI PERFIL -->
       <section id="tab-perfil" class="panel-section">
         <div class="card" style="max-width:620px;">
           <h2 class="display-title">MI PERFIL</h2>
@@ -1081,6 +1564,17 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- MODAL DETALLE DE PROPUESTA -->
+  <div id="prop-detail-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="display-title" style="font-size:1.35rem; color:var(--musa-deep-purple);" id="prop-modal-title">DETALLE DE PROPUESTA</h2>
+        <button type="button" class="modal-close" id="close-prop-modal">✕</button>
+      </div>
+      <div id="prop-modal-body"></div>
+    </div>
   </div>
 
   <!-- MODAL VER INSCRITOS Y ASISTENCIA -->
@@ -1157,7 +1651,6 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // Instancia secundaria para crear cuentas sin cerrar la sesión de la Cuenta Maestra
     const secondaryApp = initializeApp(firebaseConfig, "SecondaryApp");
     const secondaryAuth = getAuth(secondaryApp);
 
@@ -1171,10 +1664,19 @@
       { key: "fotoEje3", label: "Foto Eje 3: Brigadas de Arteterapia", isLogo: false }
     ];
 
-    let currentUserRole = "miembro"; // "master" | "lider" | "miembro"
+    const PROP_STEPS = [
+      { key: "recibida", label: "Propuesta recibida" },
+      { key: "aceptada_musa", label: "Propuesta aceptada por MUSA" },
+      { key: "enviada_jefatura", label: "Propuesta enviada a Jefatura" },
+      { key: "aceptada_jefatura", label: "Propuesta aceptada en Jefatura" },
+      { key: "publicada", label: "Propuesta publicada" }
+    ];
+
+    let currentUserRole = "miembro";
     let currentUserProfile = null;
     let currentProfilePhoto = "";
 
+    let avisosCache = [];
     let currentImages = {};
     let currentPostImages = [];
     let postsCache = [];
@@ -1184,6 +1686,7 @@
     let currentAnuncioImg = "";
     let teamCache = [];
     let pwdRequestsCache = [];
+    let propuestasCache = [];
 
     let activeModalEvent = null;
     let activeModalRows = [];
@@ -1196,6 +1699,14 @@
       if (!el) return;
       el.textContent = text;
       el.className = "status-msg" + (type ? " " + type : "");
+    }
+
+    function escHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function generarContrasenaAzar(longitud = 10) {
@@ -1302,7 +1813,7 @@
       await signOut(auth);
     });
 
-    // ================= APLICAR PERMISOS POR ROL =================
+    // ================= PERMISOS POR ROL =================
     function actualizarTopbarPerfil() {
       const display = currentUserProfile?.apodo || currentUserProfile?.nombre || auth.currentUser?.email || "MUSA";
       document.getElementById("topbar-user-name").textContent = display;
@@ -1326,26 +1837,35 @@
       const isMaster = currentUserRole === "master";
       const isLider = currentUserRole === "lider";
 
-      // Pestañas visibles
+      document.getElementById("tab-btn-avisos").style.display = "inline-flex";
+      document.getElementById("avisos-create-card").style.display = isMaster ? "block" : "none";
+
       document.getElementById("tab-btn-imagenes").style.display = isMaster ? "inline-flex" : "none";
       document.getElementById("tab-btn-blog").style.display = (isMaster || isLider) ? "inline-flex" : "none";
       document.getElementById("tab-btn-actividades").style.display = "inline-flex";
+      document.getElementById("tab-btn-propuestas").style.display = "inline-flex";
+      document.getElementById("tab-propuestas-label").textContent = isMaster ? "Propuestas" : "Proponer Evento";
       document.getElementById("tab-btn-equipo").style.display = isMaster ? "inline-flex" : "none";
       document.getElementById("tab-btn-perfil").style.display = "inline-flex";
       document.getElementById("tab-btn-correo").style.display = isMaster ? "inline-flex" : "none";
 
-      // Bloques internos de Actividades
-      document.getElementById("ev-create-card").style.display = (isMaster || isLider) ? "block" : "none";
+      document.getElementById("ev-create-card").style.display = isMaster ? "block" : "none";
       document.getElementById("anuncios-card").style.display = isMaster ? "block" : "none";
 
-      // Descripción del listado del blog
+      document.getElementById("propuestas-master-view").style.display = isMaster ? "block" : "none";
+      document.getElementById("propuestas-member-view").style.display = isMaster ? "none" : "block";
+
+      if (!isMaster) {
+        document.getElementById("prop-proponente-nombre").value = currentUserProfile?.nombre || "";
+        document.getElementById("prop-proponente-correo").value = currentUserProfile?.correo || auth.currentUser?.email || "";
+      }
+
       document.getElementById("posts-list-desc").textContent = isMaster
         ? "Ordenadas de la fecha más reciente a la más antigua. Aquí puedes editar o eliminar las entradas publicadas."
         : "Ordenadas de la fecha más reciente a la más antigua. (Solo la Cuenta Maestra puede editar o eliminar entradas).";
 
-      // Pestaña inicial según rol
-      if (isMaster) activarTab("imagenes");
-      else activarTab("actividades");
+      // Pantalla de inicio al entrar: Portal de Avisos
+      activarTab("avisos");
     }
 
     onAuthStateChanged(auth, async (user) => {
@@ -1360,9 +1880,7 @@
 
       try {
         const profSnap = await getDoc(doc(db, "usuarios", emailLower));
-        if (profSnap.exists()) {
-          profileData = profSnap.data();
-        }
+        if (profSnap.exists()) profileData = profSnap.data();
       } catch (err) {
         console.warn("No se pudo leer perfil en 'usuarios':", err);
       }
@@ -1376,21 +1894,12 @@
           apodo: "MUSA Master",
           foto: ""
         };
+      } else if (!profileData) {
+        currentUserRole = "miembro";
+        currentUserProfile = { nombre: emailLower, correo: emailLower, rol: "miembro", apodo: "", foto: "" };
       } else {
-        if (!profileData) {
-          // Usuario no registrado en la colección 'usuarios'
-          currentUserRole = "miembro";
-          currentUserProfile = {
-            nombre: emailLower,
-            correo: emailLower,
-            rol: "miembro",
-            apodo: "",
-            foto: ""
-          };
-        } else {
-          currentUserRole = profileData.rol === "lider" ? "lider" : "miembro";
-          currentUserProfile = profileData;
-        }
+        currentUserRole = profileData.rol === "lider" ? "lider" : "miembro";
+        currentUserProfile = profileData;
       }
 
       document.getElementById("login-view").style.display = "none";
@@ -1400,7 +1909,11 @@
       cargarFormularioPerfil();
       aplicarPermisosUI();
 
-      const tareas = [loadEventsFromFirestore()];
+      const tareas = [
+        loadAvisosFromFirestore(),
+        loadEventsFromFirestore(),
+        loadPropuestasFromFirestore()
+      ];
       if (currentUserRole === "master" || currentUserRole === "lider") {
         tareas.push(loadPostsFromFirestore());
       }
@@ -1414,6 +1927,538 @@
       }
       await Promise.all(tareas);
     });
+
+    // ================= PORTAL DE AVISOS Y NOTIFICACIONES =================
+    document.getElementById("aviso-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (currentUserRole !== "master") return;
+
+      const btn = document.getElementById("aviso-submit-btn");
+      btn.disabled = true;
+      setStatus("aviso-status", "Publicando aviso...");
+
+      try {
+        await addDoc(collection(db, "avisos"), {
+          titulo: document.getElementById("aviso-titulo").value.trim(),
+          prioridad: document.getElementById("aviso-prioridad").value,
+          contenido: document.getElementById("aviso-contenido").value.trim(),
+          creadoPor: auth.currentUser?.email || MASTER_EMAIL,
+          creadoEn: Date.now(),
+          enterados: [],
+          comentarios: []
+        });
+        document.getElementById("aviso-form").reset();
+        await loadAvisosFromFirestore();
+        setStatus("aviso-status", "Aviso publicado correctamente.", "success");
+      } catch (err) {
+        console.error(err);
+        setStatus("aviso-status", "No se pudo publicar el aviso. Verifica las reglas de Firestore.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function loadAvisosFromFirestore() {
+      const container = document.getElementById("avisos-list");
+      const isMaster = currentUserRole === "master";
+      const myEmail = (auth.currentUser?.email || "").toLowerCase();
+      const myName = currentUserProfile?.apodo || currentUserProfile?.nombre || myEmail;
+
+      try {
+        const snap = await getDocs(collection(db, "avisos"));
+        avisosCache = [];
+        snap.forEach((d) => avisosCache.push({ id: d.id, ...d.data() }));
+
+        // Importantes primero, luego del más reciente al más antiguo
+        avisosCache.sort((a, b) => {
+          const pa = a.prioridad === "importante" ? 1 : 0;
+          const pb = b.prioridad === "importante" ? 1 : 0;
+          if (pa !== pb) return pb - pa;
+          return (b.creadoEn || 0) - (a.creadoEn || 0);
+        });
+
+        if (!avisosCache.length) {
+          container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">No hay avisos publicados por el momento.</p>`;
+          return;
+        }
+
+        container.innerHTML = avisosCache.map((av) => {
+          const isImp = av.prioridad === "importante";
+          const enterados = Array.isArray(av.enterados) ? av.enterados : [];
+          const comentarios = Array.isArray(av.comentarios) ? av.comentarios : [];
+          const yaEnterado = enterados.some((e) => (e.correo || "").toLowerCase() === myEmail);
+          const fechaTxt = av.creadoEn ? new Date(av.creadoEn).toLocaleString("es-MX") : "";
+          const listaNombres = enterados.map((e) => e.nombre || e.correo).join(", ");
+
+          return `
+            <article class="aviso-card ${isImp ? "is-importante" : ""}">
+              <div class="aviso-head">
+                <div>
+                  <span class="aviso-badge ${isImp ? "importante" : ""}">${isImp ? "IMPORTANTE" : "AVISO"}</span>
+                  <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">${fechaTxt}</span>
+                  <h3 class="aviso-title">${escHtml(av.titulo)}</h3>
+                </div>
+                ${isMaster ? `<button type="button" class="btn danger small del-aviso-btn" data-id="${av.id}">Eliminar</button>` : ""}
+              </div>
+
+              <div class="aviso-body">${escHtml(av.contenido)}</div>
+
+              <div class="aviso-footer">
+                <button type="button" class="enterado-btn ${yaEnterado ? "is-checked" : ""}" data-id="${av.id}">
+                  ${yaEnterado ? "✓ Enterado" : "Marcar Enterado"} (${enterados.length})
+                </button>
+                <div class="enterados-names">
+                  ${enterados.length ? `<strong>Enterados:</strong> ${escHtml(listaNombres)}` : "Nadie ha marcado enterado aún."}
+                </div>
+              </div>
+
+              <div class="aviso-comments">
+                ${comentarios.map((c) => `
+                  <div class="aviso-comment-item">
+                    <div class="aviso-comment-meta">${escHtml(c.nombre)} · <span style="font-weight:500; color:var(--text-muted);">${c.fecha ? new Date(c.fecha).toLocaleString("es-MX") : ""}</span></div>
+                    <div>${escHtml(c.texto)}</div>
+                  </div>
+                `).join("")}
+
+                <form class="aviso-comment-form" data-id="${av.id}">
+                  <input type="text" class="aviso-comment-input" required maxlength="300" placeholder="Escribe un comentario breve o duda..." />
+                  <button type="submit" class="btn outline small">Comentar</button>
+                </form>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        // Botón Enterado
+        container.querySelectorAll(".enterado-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const av = avisosCache.find((x) => x.id === btn.dataset.id);
+            if (!av) return;
+            const list = Array.isArray(av.enterados) ? [...av.enterados] : [];
+            const idx = list.findIndex((e) => (e.correo || "").toLowerCase() === myEmail);
+            if (idx >= 0) {
+              list.splice(idx, 1);
+            } else {
+              list.push({ correo: myEmail, nombre: myName, fecha: Date.now() });
+            }
+            btn.disabled = true;
+            try {
+              await updateDoc(doc(db, "avisos", av.id), { enterados: list });
+              await loadAvisosFromFirestore();
+            } catch (err) {
+              console.error(err);
+              alert("No se pudo registrar tu confirmación.");
+              btn.disabled = false;
+            }
+          });
+        });
+
+        // Comentarios
+        container.querySelectorAll(".aviso-comment-form").forEach((form) => {
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const av = avisosCache.find((x) => x.id === form.dataset.id);
+            const inp = form.querySelector(".aviso-comment-input");
+            const texto = inp.value.trim();
+            if (!av || !texto) return;
+
+            const comments = Array.isArray(av.comentarios) ? [...av.comentarios] : [];
+            comments.push({
+              correo: myEmail,
+              nombre: myName,
+              texto,
+              fecha: Date.now()
+            });
+
+            try {
+              await updateDoc(doc(db, "avisos", av.id), { comentarios: comments });
+              await loadAvisosFromFirestore();
+            } catch (err) {
+              console.error(err);
+              alert("No se pudo enviar el comentario.");
+            }
+          });
+        });
+
+        // Eliminar (solo Master)
+        if (isMaster) {
+          container.querySelectorAll(".del-aviso-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              if (!confirm("¿Eliminar este aviso del portal?")) return;
+              await deleteDoc(doc(db, "avisos", btn.dataset.id));
+              await loadAvisosFromFirestore();
+            });
+          });
+        }
+      } catch (err) {
+        console.error(err);
+        container.innerHTML = `<p style="color:var(--danger);">Error al cargar avisos.</p>`;
+      }
+    }
+
+    // ================= PROPUESTAS DE EVENTOS =================
+    function renderStepperHTML(prop) {
+      if (prop.estado === "rechazada") {
+        return `
+          <div class="prop-rejected-wrap">
+            <div class="prop-rejected-circle">✕</div>
+            <div class="prop-rejected-title">Propuesta<br>rechazada</div>
+            <div class="prop-rejected-box">
+              <div class="prop-rejected-motivo">${escHtml(prop.motivoRechazo || "Sin motivo especificado.")}</div>
+              ${currentUserRole !== "master" ? `<button type="button" class="btn edit-prop-btn" data-id="${prop.id}">EDITAR</button>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      const activeIdx = PROP_STEPS.findIndex((s) => s.key === prop.estado);
+      const currentIdx = activeIdx === -1 ? 0 : activeIdx;
+
+      return `
+        <div class="prop-stepper">
+          ${PROP_STEPS.map((s, idx) => `
+            <div class="prop-step ${idx <= currentIdx ? "is-done" : ""}">
+              <div class="prop-circle">${idx <= currentIdx ? "✓" : ""}</div>
+              <div class="prop-step-label">${s.label}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function resetPropForm() {
+      document.getElementById("prop-form").reset();
+      document.getElementById("prop-edit-id").value = "";
+      document.getElementById("prop-proponente-nombre").value = currentUserProfile?.nombre || "";
+      document.getElementById("prop-proponente-correo").value = currentUserProfile?.correo || auth.currentUser?.email || "";
+      document.querySelectorAll(".prop-credito-chk").forEach((c) => (c.checked = false));
+      document.getElementById("prop-form-heading").textContent = "PROPONER UN EVENTO / ACTIVIDAD";
+      document.getElementById("prop-submit-btn").textContent = "Enviar propuesta";
+      document.getElementById("prop-cancel-edit-btn").style.display = "none";
+    }
+
+    document.getElementById("prop-cancel-edit-btn").addEventListener("click", () => {
+      resetPropForm();
+      setStatus("prop-status", "");
+    });
+
+    document.getElementById("prop-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (currentUserRole === "master") return;
+
+      const btn = document.getElementById("prop-submit-btn");
+      btn.disabled = true;
+      setStatus("prop-status", "Enviando propuesta...");
+
+      const editId = document.getElementById("prop-edit-id").value;
+      const creditos = Array.from(document.querySelectorAll(".prop-credito-chk:checked")).map((c) => c.value);
+      const emailLower = (auth.currentUser?.email || "").toLowerCase();
+
+      const data = {
+        proponenteNombre: currentUserProfile?.nombre || emailLower,
+        proponenteCorreo: emailLower,
+        telefono: document.getElementById("prop-telefono").value.trim(),
+        nombreDescriptivo: document.getElementById("prop-nombre").value.trim(),
+        tipoActividad: document.getElementById("prop-tipo").value,
+        creditos,
+        fechasPropuestas: document.getElementById("prop-fechas").value.trim(),
+        lugarRequerido: document.getElementById("prop-lugar").value.trim(),
+        pilar: document.getElementById("prop-pilar").value,
+        objetivoGeneral: document.getElementById("prop-objetivo").value.trim(),
+        justificacion: document.getElementById("prop-justificacion").value.trim(),
+        poblacionObjetivo: document.getElementById("prop-poblacion").value.trim(),
+        asistentesEsperados: document.getElementById("prop-asistentes").value.trim(),
+        descripcionDetallada: document.getElementById("prop-descripcion").value.trim(),
+        cronograma: document.getElementById("prop-cronograma").value.trim(),
+        recursosHumanos: document.getElementById("prop-rec-humanos").value.trim(),
+        recursosMateriales: document.getElementById("prop-rec-materiales").value.trim(),
+        presupuesto: document.getElementById("prop-presupuesto").value.trim() || "No aplica",
+        indicadores: document.getElementById("prop-indicadores").value.trim(),
+        anexos: document.getElementById("prop-anexos").value.trim(),
+        estado: "recibida",
+        motivoRechazo: "",
+        actualizadoEn: Date.now()
+      };
+
+      try {
+        if (editId) {
+          await updateDoc(doc(db, "propuestas", editId), data);
+        } else {
+          data.creadoEn = Date.now();
+          data.observaciones = "";
+          await addDoc(collection(db, "propuestas"), data);
+        }
+        resetPropForm();
+        await loadPropuestasFromFirestore();
+        setStatus("prop-status", "Tu propuesta ha sido enviada correctamente y ya fue marcada como recibida.", "success");
+      } catch (err) {
+        console.error(err);
+        setStatus("prop-status", "No se pudo enviar la propuesta. Verifica las reglas de Firestore.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function cargarPropuestaParaEditar(prop) {
+      document.getElementById("prop-edit-id").value = prop.id;
+      document.getElementById("prop-telefono").value = prop.telefono || "";
+      document.getElementById("prop-nombre").value = prop.nombreDescriptivo || "";
+      document.getElementById("prop-tipo").value = prop.tipoActividad || "";
+      document.querySelectorAll(".prop-credito-chk").forEach((c) => {
+        c.checked = Array.isArray(prop.creditos) && prop.creditos.includes(c.value);
+      });
+      document.getElementById("prop-fechas").value = prop.fechasPropuestas || "";
+      document.getElementById("prop-lugar").value = prop.lugarRequerido || "";
+      document.getElementById("prop-pilar").value = prop.pilar || "";
+      document.getElementById("prop-objetivo").value = prop.objetivoGeneral || "";
+      document.getElementById("prop-justificacion").value = prop.justificacion || "";
+      document.getElementById("prop-poblacion").value = prop.poblacionObjetivo || "";
+      document.getElementById("prop-asistentes").value = prop.asistentesEsperados || "";
+      document.getElementById("prop-descripcion").value = prop.descripcionDetallada || "";
+      document.getElementById("prop-cronograma").value = prop.cronograma || "";
+      document.getElementById("prop-rec-humanos").value = prop.recursosHumanos || "";
+      document.getElementById("prop-rec-materiales").value = prop.recursosMateriales || "";
+      document.getElementById("prop-presupuesto").value = prop.presupuesto || "";
+      document.getElementById("prop-indicadores").value = prop.indicadores || "";
+      document.getElementById("prop-anexos").value = prop.anexos || "";
+
+      document.getElementById("prop-form-heading").textContent = "EDITAR Y REENVIAR PROPUESTA";
+      document.getElementById("prop-submit-btn").textContent = "Guardar y reenviar propuesta";
+      document.getElementById("prop-cancel-edit-btn").style.display = "inline-flex";
+      setStatus("prop-status", "Realiza las correcciones indicadas y presiona 'Guardar y reenviar propuesta'.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function obtenerBotonesAccionMaster(prop) {
+      const botones = [];
+      if (prop.estado === "recibida") {
+        botones.push(`<button type="button" class="btn success small master-step-btn" data-id="${prop.id}" data-next="aceptada_musa">✓ Aceptar por MUSA</button>`);
+      } else if (prop.estado === "aceptada_musa") {
+        botones.push(`<button type="button" class="btn success small master-step-btn" data-id="${prop.id}" data-next="enviada_jefatura">→ Marcar Enviada a Jefatura</button>`);
+      } else if (prop.estado === "enviada_jefatura") {
+        botones.push(`<button type="button" class="btn success small master-step-btn" data-id="${prop.id}" data-next="aceptada_jefatura">✓ Aceptada en Jefatura</button>`);
+      } else if (prop.estado === "aceptada_jefatura") {
+        botones.push(`<button type="button" class="btn small master-step-btn" data-id="${prop.id}" data-next="publicada">★ Marcar como Publicada</button>`);
+      }
+
+      if (prop.estado !== "publicada" && prop.estado !== "rechazada") {
+        botones.push(`<button type="button" class="btn danger-solid small master-reject-btn" data-id="${prop.id}">✕ Rechazar propuesta</button>`);
+      }
+      return botones.join("");
+    }
+
+    async function actualizarEstadoPropuesta(propId, nuevoEstado, motivoRechazo = "") {
+      try {
+        await updateDoc(doc(db, "propuestas", propId), {
+          estado: nuevoEstado,
+          motivoRechazo,
+          actualizadoEn: Date.now()
+        });
+        await loadPropuestasFromFirestore();
+        if (document.getElementById("prop-detail-modal").classList.contains("open")) {
+          const updated = propuestasCache.find((p) => p.id === propId);
+          if (updated) abrirModalDetallePropuesta(updated);
+        }
+      } catch (err) {
+        console.error(err);
+        alert("No se pudo actualizar el estatus de la propuesta.");
+      }
+    }
+
+    function abrirModalDetallePropuesta(p) {
+      document.getElementById("prop-modal-title").textContent = p.nombreDescriptivo || "PROPUESTA";
+      const body = document.getElementById("prop-modal-body");
+
+      body.innerHTML = `
+        <div style="margin-bottom:1.15rem;">
+          ${renderStepperHTML(p)}
+        </div>
+
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1.25rem; padding:0.9rem; background:var(--musa-lilac-soft); border-radius:12px;">
+          ${obtenerBotonesAccionMaster(p)}
+          <button type="button" class="btn danger small" id="modal-del-prop-btn">Eliminar propuesta</button>
+        </div>
+
+        <div class="prop-detail-grid">
+          <div class="prop-detail-block"><strong>Proponente</strong>${escHtml(p.proponenteNombre)}<br><small>${escHtml(p.proponenteCorreo)}</small></div>
+          <div class="prop-detail-block"><strong>Teléfono</strong>${escHtml(p.telefono || "-")}</div>
+          <div class="prop-detail-block"><strong>Tipo de actividad</strong>${escHtml(p.tipoActividad)}</div>
+          <div class="prop-detail-block"><strong>Pilar MUSA</strong>${escHtml(p.pilar)}</div>
+          <div class="prop-detail-block"><strong>Créditos</strong>${Array.isArray(p.creditos) && p.creditos.length ? escHtml(p.creditos.join(", ")) : "Ninguno especificado"}</div>
+          <div class="prop-detail-block"><strong>Asistentes esperados</strong>${escHtml(p.asistentesEsperados)}</div>
+          <div class="prop-detail-block"><strong>Fechas propuestas</strong>${escHtml(p.fechasPropuestas)}</div>
+          <div class="prop-detail-block"><strong>Lugar requerido</strong>${escHtml(p.lugarRequerido)}</div>
+        </div>
+
+        <div class="prop-detail-block"><strong>Objetivo general</strong>${escHtml(p.objetivoGeneral)}</div>
+        <div class="prop-detail-block"><strong>Justificación</strong>${escHtml(p.justificacion)}</div>
+        <div class="prop-detail-block"><strong>Población objetivo</strong>${escHtml(p.poblacionObjetivo)}</div>
+        <div class="prop-detail-block"><strong>Descripción detallada</strong><div style="white-space:pre-wrap;">${escHtml(p.descripcionDetallada)}</div></div>
+        <div class="prop-detail-block"><strong>Cronograma de organización</strong><div style="white-space:pre-wrap;">${escHtml(p.cronograma)}</div></div>
+        <div class="prop-detail-grid">
+          <div class="prop-detail-block"><strong>Recursos humanos</strong>${escHtml(p.recursosHumanos)}</div>
+          <div class="prop-detail-block"><strong>Recursos materiales / técnicos</strong>${escHtml(p.recursosMateriales)}</div>
+        </div>
+        <div class="prop-detail-block"><strong>Presupuesto</strong>${escHtml(p.presupuesto || "No aplica")}</div>
+        <div class="prop-detail-block"><strong>Indicadores de evaluación</strong>${escHtml(p.indicadores)}</div>
+        ${p.anexos ? `<div class="prop-detail-block"><strong>Anexos</strong><div style="white-space:pre-wrap;">${escHtml(p.anexos)}</div></div>` : ""}
+
+        <div class="prop-detail-block" style="background:#fff; border-color:var(--musa-deep-purple);">
+          <strong>Observaciones internas (solo administración)</strong>
+          <textarea id="master-prop-obs" rows="3" style="width:100%; margin-top:0.4rem; padding:0.6rem; border:1px solid var(--musa-lilac); border-radius:8px; font-family:inherit;">${escHtml(p.observaciones || "")}</textarea>
+          <button type="button" class="btn outline small" id="save-prop-obs-btn" style="margin-top:0.5rem;">Guardar observaciones</button>
+        </div>
+      `;
+
+      body.querySelectorAll(".master-step-btn").forEach((btn) => {
+        btn.addEventListener("click", () => actualizarEstadoPropuesta(btn.dataset.id, btn.dataset.next));
+      });
+
+      body.querySelectorAll(".master-reject-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const motivo = prompt("Escribe el motivo del rechazo o las correcciones necesarias (lo verá el proponente):");
+          if (motivo === null) return;
+          if (!motivo.trim()) {
+            alert("Debes escribir un motivo para rechazar la propuesta.");
+            return;
+          }
+          actualizarEstadoPropuesta(btn.dataset.id, "rechazada", motivo.trim());
+        });
+      });
+
+      document.getElementById("save-prop-obs-btn").addEventListener("click", async () => {
+        const obs = document.getElementById("master-prop-obs").value.trim();
+        await updateDoc(doc(db, "propuestas", p.id), { observaciones: obs });
+        p.observaciones = obs;
+        alert("Observaciones guardadas.");
+      });
+
+      document.getElementById("modal-del-prop-btn").addEventListener("click", async () => {
+        if (!confirm("¿Seguro que deseas eliminar esta propuesta permanentemente?")) return;
+        await deleteDoc(doc(db, "propuestas", p.id));
+        document.getElementById("prop-detail-modal").classList.remove("open");
+        await loadPropuestasFromFirestore();
+      });
+
+      document.getElementById("prop-detail-modal").classList.add("open");
+    }
+
+    document.getElementById("close-prop-modal").addEventListener("click", () => {
+      document.getElementById("prop-detail-modal").classList.remove("open");
+    });
+
+    async function loadPropuestasFromFirestore() {
+      const isMaster = currentUserRole === "master";
+      const emailLower = (auth.currentUser?.email || "").toLowerCase();
+      const dot = document.getElementById("prop-notif-dot");
+
+      try {
+        let snap;
+        if (isMaster) {
+          snap = await getDocs(collection(db, "propuestas"));
+        } else {
+          const q = query(collection(db, "propuestas"), where("proponenteCorreo", "==", emailLower));
+          snap = await getDocs(q);
+        }
+
+        propuestasCache = [];
+        snap.forEach((d) => propuestasCache.push({ id: d.id, ...d.data() }));
+        propuestasCache.sort((a, b) => (b.actualizadoEn || b.creadoEn || 0) - (a.actualizadoEn || a.creadoEn || 0));
+
+        if (isMaster) {
+          const pendientes = propuestasCache.filter((p) => p.estado === "recibida").length;
+          if (pendientes > 0) {
+            dot.textContent = pendientes;
+            dot.style.display = "inline-block";
+          } else {
+            dot.style.display = "none";
+          }
+
+          const container = document.getElementById("master-propuestas-list");
+          if (!propuestasCache.length) {
+            container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Aún no se han recibido propuestas de eventos.</p>`;
+            return;
+          }
+
+          container.innerHTML = propuestasCache.map((p) => {
+            const stepObj = PROP_STEPS.find((s) => s.key === p.estado);
+            const badgeTxt = p.estado === "rechazada" ? "RECHAZADA" : (stepObj ? stepObj.label.toUpperCase() : "RECIBIDA");
+            return `
+              <div class="prop-card">
+                <div class="prop-card-header">
+                  <div>
+                    <div class="post-meta">${escHtml(p.proponenteNombre)} (${escHtml(p.proponenteCorreo)}) · ${escHtml(p.pilar || "")}</div>
+                    <h3 style="color:var(--musa-deep-purple); font-size:1.1rem;">
+                      ${escHtml(p.nombreDescriptivo)}
+                      <span class="pill-tag ${p.estado === "rechazada" ? "rejected" : (p.estado === "publicada" ? "qr" : "")}">${badgeTxt}</span>
+                    </h3>
+                    <p style="font-size:0.84rem; color:var(--text-muted); margin-top:0.2rem;">
+                      <strong>Tipo:</strong> ${escHtml(p.tipoActividad)} · <strong>Fechas:</strong> ${escHtml(p.fechasPropuestas)} · <strong>Créditos:</strong> ${Array.isArray(p.creditos) && p.creditos.length ? escHtml(p.creditos.join(", ")) : "Ninguno"}
+                    </p>
+                  </div>
+                  <div class="post-item-actions">
+                    <button type="button" class="btn outline small view-prop-btn" data-id="${p.id}">Ver propuesta completa</button>
+                    ${obtenerBotonesAccionMaster(p)}
+                  </div>
+                </div>
+                ${renderStepperHTML(p)}
+              </div>
+            `;
+          }).join("");
+
+          container.querySelectorAll(".view-prop-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const p = propuestasCache.find((x) => x.id === btn.dataset.id);
+              if (p) abrirModalDetallePropuesta(p);
+            });
+          });
+
+          container.querySelectorAll(".master-step-btn").forEach((btn) => {
+            btn.addEventListener("click", () => actualizarEstadoPropuesta(btn.dataset.id, btn.dataset.next));
+          });
+
+          container.querySelectorAll(".master-reject-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const motivo = prompt("Escribe el motivo del rechazo o las correcciones necesarias:");
+              if (motivo === null) return;
+              if (!motivo.trim()) {
+                alert("Debes escribir un motivo para rechazar la propuesta.");
+                return;
+              }
+              actualizarEstadoPropuesta(btn.dataset.id, "rechazada", motivo.trim());
+            });
+          });
+        } else {
+          dot.style.display = "none";
+          const container = document.getElementById("my-propuestas-list");
+          if (!propuestasCache.length) {
+            container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Aún no has enviado ninguna propuesta de evento.</p>`;
+            return;
+          }
+
+          container.innerHTML = propuestasCache.map((p) => `
+            <div class="prop-card">
+              <div class="prop-card-header">
+                <div>
+                  <div class="post-meta">${escHtml(p.tipoActividad)} · ${escHtml(p.pilar)} · ${escHtml(p.fechasPropuestas)}</div>
+                  <h3 style="color:var(--musa-deep-purple); font-size:1.1rem;">${escHtml(p.nombreDescriptivo)}</h3>
+                </div>
+              </div>
+              ${renderStepperHTML(p)}
+            </div>
+          `).join("");
+
+          container.querySelectorAll(".edit-prop-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const p = propuestasCache.find((x) => x.id === btn.dataset.id);
+              if (p) cargarPropuestaParaEditar(p);
+            });
+          });
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
 
     // ================= MI PERFIL =================
     function updateProfilePhotoPreview(src) {
@@ -1461,29 +2506,24 @@
       const emailLower = (auth.currentUser?.email || "").toLowerCase();
       const apodo = document.getElementById("profile-apodo").value.trim();
 
-      const updatedData = {
-        ...currentUserProfile,
-        correo: emailLower,
-        rol: currentUserRole,
-        apodo,
-        foto: currentProfilePhoto,
-        actualizadoEn: Date.now()
-      };
-
       try {
-        await setDoc(doc(db, "usuarios", emailLower), updatedData, { merge: true });
-        currentUserProfile = updatedData;
+        await updateDoc(doc(db, "usuarios", emailLower), {
+          apodo,
+          foto: currentProfilePhoto,
+          actualizadoEn: Date.now()
+        });
+        currentUserProfile = { ...currentUserProfile, apodo, foto: currentProfilePhoto };
         actualizarTopbarPerfil();
         setStatus("profile-status", "Perfil actualizado correctamente.", "success");
       } catch (err) {
         console.error(err);
-        setStatus("profile-status", "No se pudo guardar el perfil. Verifica las reglas de Firestore.", "error");
+        setStatus("profile-status", "No se pudo guardar el perfil.", "error");
       } finally {
         btn.disabled = false;
       }
     });
 
-    // ================= EQUIPO MUSA Y SOLICITUDES (SOLO CUENTA MAESTRA) =================
+    // ================= EQUIPO MUSA Y SOLICITUDES =================
     document.getElementById("team-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (currentUserRole !== "master") return;
@@ -1498,11 +2538,9 @@
       const passwordTemp = generarContrasenaAzar(10);
 
       try {
-        // 1. Crear usuario en Firebase Auth usando la instancia secundaria
         await createUserWithEmailAndPassword(secondaryAuth, correo, passwordTemp);
         await signOut(secondaryAuth);
 
-        // 2. Guardar datos del miembro/líder en Firestore
         await setDoc(doc(db, "usuarios", correo), {
           nombre,
           correo,
@@ -1520,7 +2558,7 @@
       } catch (err) {
         console.error(err);
         if (err.code === "auth/email-already-in-use") {
-          setStatus("team-status", "Ese correo ya tiene una cuenta en Firebase. Si deseas actualizar su rol, búscalo en la lista o elimínalo primero.", "error");
+          setStatus("team-status", "Ese correo ya tiene una cuenta en Firebase.", "error");
         } else {
           setStatus("team-status", `Error al crear cuenta: ${err.message}`, "error");
         }
@@ -1531,7 +2569,7 @@
 
     async function enviarCorreoCredenciales(usuario) {
       if (!usuario.passwordTemporal) {
-        alert("Este usuario ya no tiene contraseña temporal guardada. Usa 'Enviar Cambio de Contraseña' para que cree una nueva.");
+        alert("Este usuario ya no tiene contraseña temporal guardada. Usa 'Enviar Cambio de Contraseña'.");
         return;
       }
       if (!confirm(`¿Enviar correo con credenciales de acceso a ${usuario.nombre} (${usuario.correo})?`)) return;
@@ -1559,7 +2597,7 @@
         alert(`Credenciales enviadas correctamente a ${usuario.correo}.`);
       } catch (err) {
         console.error(err);
-        alert("No se pudo enviar el correo de credenciales. Verifica que 'enviar_credenciales.php' esté subido en tu servidor.");
+        alert("No se pudo enviar el correo de credenciales.");
       }
     }
 
@@ -1646,7 +2684,7 @@
 
         container.querySelectorAll(".del-user-btn").forEach((btn) => {
           btn.addEventListener("click", async () => {
-            if (!confirm("¿Quitar a esta persona de la lista del equipo? (Para bloquear totalmente su acceso, elimínala también en Firebase Authentication).")) return;
+            if (!confirm("¿Quitar a esta persona de la lista del equipo?")) return;
             await deleteDoc(doc(db, "usuarios", btn.dataset.id));
             await loadTeamFromFirestore();
           });
@@ -2210,14 +3248,9 @@
 
     document.getElementById("ev-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+      if (currentUserRole !== "master") return;
 
       const existingId = document.getElementById("ev-id").value;
-      if (existingId && currentUserRole !== "master") {
-        setStatus("ev-status", "Solo la Cuenta Maestra puede editar eventos.", "error");
-        return;
-      }
-
       const btn = document.getElementById("ev-submit-btn");
       btn.disabled = true;
       setStatus("ev-status", "Guardando actividad...");
@@ -2311,7 +3344,6 @@
       const rows = activeModalRows;
       const isMaster = currentUserRole === "master";
       const soloQR = Boolean(ev?.requiereQR);
-      // Si el evento requiere QR, solo la Cuenta Maestra puede modificar la casilla manualmente; líderes y miembros deben usar el escáner QR.
       const bloquearManual = soloQR && !isMaster;
 
       if (!rows.length) {
@@ -2672,7 +3704,7 @@
       }
     }
 
-    // ================= ANUNCIOS DEL CARRUSEL (SOLO CUENTA MAESTRA) =================
+    // ================= ANUNCIOS DEL CARRUSEL =================
     const anuncioMostrarBtn = document.getElementById("anuncio-mostrar-btn");
     const anuncioBtnFields = document.getElementById("anuncio-btn-fields");
 
