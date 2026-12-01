@@ -29,23 +29,35 @@
       flex-direction: column;
     }
 
-    /* ENCABEZADO */
+    /* ENCABEZADO FIJO */
     .topbar {
       background: var(--musa-cream);
-      padding: 1rem 1.25rem 0;
-      position: sticky;
+      padding: 0.75rem 1.25rem 0;
+      position: relative;
       top: 0;
-      z-index: 30;
+      z-index: 40;
     }
     .topbar-inner {
       max-width: 960px;
       margin: 0 auto;
-      padding-bottom: 0.9rem;
+      padding-bottom: 0.75rem;
       border-bottom: 2px dotted #8a7b94;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
+    }
+    .header-logos {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-decoration: none;
+    }
+    .header-logos img {
+      height: 38px;
+      width: auto;
+      object-fit: contain;
+      display: block;
     }
     .brand {
       font-weight: 900;
@@ -54,15 +66,65 @@
       text-decoration: none;
       letter-spacing: -0.01em;
     }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    /* DESPLEGABLE COMUNIDAD */
+    .comunidad-dropdown { position: relative; }
+    .comunidad-trigger {
+      background-color: #ffffff;
+      color: var(--musa-deep-purple);
+      border: 2px solid var(--musa-deep-purple);
+      padding: 0.5rem 1.2rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .comunidad-menu {
+      position: absolute;
+      top: calc(100% + 0.45rem);
+      right: 0;
+      display: none;
+      flex-direction: column;
+      gap: 0.4rem;
+      min-width: 155px;
+      z-index: 60;
+    }
+    .comunidad-dropdown.open .comunidad-menu { display: flex; }
+    .comunidad-item {
+      text-align: center;
+      text-decoration: none;
+      padding: 0.5rem 1.15rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(74, 20, 92, 0.14);
+    }
+    .comunidad-item.outline {
+      background-color: #ffffff;
+      color: var(--musa-deep-purple);
+      border: 2px solid var(--musa-deep-purple);
+    }
+    .comunidad-item.solid {
+      background-color: var(--musa-deep-purple);
+      color: #ffffff;
+      border: 2px solid var(--musa-deep-purple);
+    }
 
     .musa-btn {
       background-color: var(--musa-deep-purple);
       color: #ffffff;
       border: 2px solid var(--musa-deep-purple);
-      padding: 0.55rem 1.45rem;
+      padding: 0.52rem 1.35rem;
       border-radius: 999px;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
@@ -323,6 +385,44 @@
       color: var(--text-muted);
     }
 
+    /* POP-UP MENSUAL (DÍAS 1 AL 5) */
+    .promo-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 22, 39, 0.62);
+      backdrop-filter: blur(3px);
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .promo-backdrop.open { display: flex; }
+    .promo-box {
+      background: var(--musa-cream);
+      border: 2.5px solid var(--musa-deep-purple);
+      border-radius: 26px;
+      max-width: 460px;
+      width: 100%;
+      padding: 2rem 1.75rem;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(74, 20, 92, 0.25);
+    }
+    .promo-close {
+      position: absolute;
+      top: 0.9rem;
+      right: 0.9rem;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--musa-lilac-soft);
+      color: var(--musa-deep-purple);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
     footer {
       text-align: center;
       padding: 1.5rem 1rem 2.25rem;
@@ -342,8 +442,21 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="index.html" class="brand">MUSA – La Salle Bajío</a>
-      <a href="index.html" class="musa-btn">Inicio</a>
+      <a href="index.html" class="header-logos">
+        <img id="header-logo-musa" alt="MUSA" style="display:none;" />
+        <img id="header-logo-grupos" alt="Grupos Estudiantiles La Salle Bajío" style="display:none;" />
+        <span id="header-brand-fallback" class="brand">MUSA – La Salle Bajío</span>
+      </a>
+      <div class="topbar-right">
+        <a href="index.html" class="musa-btn">Inicio</a>
+        <div class="comunidad-dropdown" id="comunidad-dropdown">
+          <button type="button" class="comunidad-trigger" id="comunidad-trigger">Comunidad</button>
+          <div class="comunidad-menu">
+            <a href="admin.html" class="comunidad-item outline">Soy Miembro</a>
+            <a href="index.html?unirme=1" class="comunidad-item solid">Quiero Unirme</a>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -367,6 +480,21 @@
     </div>
   </main>
 
+  <!-- POP-UP AUTOMÁTICO DEL 1 AL 5 DE CADA MES -->
+  <div id="monthly-join-popup" class="promo-backdrop">
+    <div class="promo-box">
+      <button type="button" class="promo-close" id="close-promo-btn" aria-label="Cerrar">✕</button>
+      <span class="carousel-badge" style="margin-bottom:0.75rem; display:inline-block;">Convocatoria MUSA</span>
+      <h2 style="font-family:'Anton', sans-serif; font-size:1.9rem; color:var(--musa-deep-purple); line-height:1.1; margin-bottom:0.75rem;">
+        ¡SÉ PARTE DE MUSA!
+      </h2>
+      <p style="font-size:0.94rem; color:var(--text-muted); margin-bottom:1.4rem;">
+        ¿Te gustaría participar en nuestras intervenciones creativas, brigadas de arteterapia y proyectos de promoción de la salud? ¡Súmate a nuestra comunidad estudiantil!
+      </p>
+      <a href="index.html?unirme=1" class="musa-btn" style="width:100%;">Quiero Unirme</a>
+    </div>
+  </div>
+
   <footer>
     <div>Más información:</div>
     <div><a href="https://instagram.com/musa.lasallebjx" target="_blank" rel="noopener">@musa.lasallebjx</a></div>
@@ -389,6 +517,34 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+
+    // Menú desplegable Comunidad
+    const comunidadDropdown = document.getElementById("comunidad-dropdown");
+    document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
+      e.stopPropagation();
+      comunidadDropdown.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
+    });
+
+    // Pop-up automático del día 1 al 5 de cada mes
+    const hoy = new Date();
+    const diaDelMes = hoy.getDate();
+    const promoPopup = document.getElementById("monthly-join-popup");
+    if (diaDelMes >= 1 && diaDelMes <= 5 && !sessionStorage.getItem("musa_promo_cerrado")) {
+      promoPopup.classList.add("open");
+    }
+    document.getElementById("close-promo-btn").addEventListener("click", () => {
+      promoPopup.classList.remove("open");
+      sessionStorage.setItem("musa_promo_cerrado", "1");
+    });
+    promoPopup.addEventListener("click", (e) => {
+      if (e.target === promoPopup) {
+        promoPopup.classList.remove("open");
+        sessionStorage.setItem("musa_promo_cerrado", "1");
+      }
+    });
 
     let carouselItems = [];
     let currentSlide = 0;
@@ -494,15 +650,37 @@
         eventosSnap.forEach((docSnap) => eventos.push({ id: docSnap.id, ...docSnap.data() }));
         eventos.sort((a, b) => (a.fechaOrden || "9999-99-99").localeCompare(b.fechaOrden || "9999-99-99"));
 
-        // 1. Armar carrusel: Anuncios + Eventos marcados como destacados
         const anuncios = [];
+        let fsImages = {};
         sitioSnap.forEach((docSnap) => {
           const d = docSnap.data();
-          if (docSnap.id.startsWith("anuncio_") || d.tipo === "anuncio") {
+          if (docSnap.id === "imagenes") {
+            fsImages = d || {};
+          } else if (docSnap.id.startsWith("anuncio_") || d.tipo === "anuncio") {
             anuncios.push({ id: docSnap.id, ...d });
           }
         });
         anuncios.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+
+        // Cargar logos en el header
+        const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
+        const logoGrupos = fsImages.logoGrupos || "";
+        let hasAnyLogo = false;
+        if (logoMusa) {
+          const imgM = document.getElementById("header-logo-musa");
+          imgM.src = logoMusa;
+          imgM.style.display = "block";
+          hasAnyLogo = true;
+        }
+        if (logoGrupos) {
+          const imgG = document.getElementById("header-logo-grupos");
+          imgG.src = logoGrupos;
+          imgG.style.display = "block";
+          hasAnyLogo = true;
+        }
+        if (hasAnyLogo) {
+          document.getElementById("header-brand-fallback").style.display = "none";
+        }
 
         carouselItems = [
           ...anuncios.map((a) => ({
@@ -531,7 +709,6 @@
         renderCarousel();
         reiniciarAutoplay();
 
-        // 2. Renderizar listado agrupado por mes
         if (!eventos.length) {
           container.innerHTML = `<div class="empty-card">Por el momento no hay actividades programadas. Visita <strong>@musa.lasallebjx</strong> en Instagram para mantenerte actualizado.</div>`;
           return;
