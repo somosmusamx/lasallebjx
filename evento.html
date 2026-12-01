@@ -29,23 +29,35 @@
       transition: background-color 0.25s ease;
     }
 
-    /* ENCABEZADO */
+    /* ENCABEZADO FIJO */
     .topbar {
       background: var(--ev-bg);
-      padding: 1rem 1.25rem 0;
-      position: sticky;
+      padding: 0.75rem 1.25rem 0;
+      position: relative;
       top: 0;
-      z-index: 20;
+      z-index: 40;
     }
     .topbar-inner {
       max-width: 780px;
       margin: 0 auto;
-      padding-bottom: 0.9rem;
+      padding-bottom: 0.75rem;
       border-bottom: 2px dotted #8a7b94;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
+    }
+    .header-logos {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+    }
+    .header-logos img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      display: block;
     }
     .brand {
       font-weight: 900;
@@ -53,15 +65,65 @@
       color: var(--ev-accent);
       text-decoration: none;
     }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    /* DESPLEGABLE COMUNIDAD */
+    .comunidad-dropdown { position: relative; }
+    .comunidad-trigger {
+      background-color: #ffffff;
+      color: var(--ev-accent);
+      border: 2px solid var(--ev-accent);
+      padding: 0.5rem 1.2rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .comunidad-menu {
+      position: absolute;
+      top: calc(100% + 0.45rem);
+      right: 0;
+      display: none;
+      flex-direction: column;
+      gap: 0.4rem;
+      min-width: 155px;
+      z-index: 60;
+    }
+    .comunidad-dropdown.open .comunidad-menu { display: flex; }
+    .comunidad-item {
+      text-align: center;
+      text-decoration: none;
+      padding: 0.5rem 1.15rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    }
+    .comunidad-item.outline {
+      background-color: #ffffff;
+      color: var(--ev-accent);
+      border: 2px solid var(--ev-accent);
+    }
+    .comunidad-item.solid {
+      background-color: var(--ev-accent);
+      color: #ffffff;
+      border: 2px solid var(--ev-accent);
+    }
 
     .ev-btn {
       background-color: var(--ev-accent);
       color: #ffffff;
       border: 2px solid var(--ev-accent);
-      padding: 0.6rem 1.6rem;
+      padding: 0.55rem 1.45rem;
       border-radius: 999px;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
@@ -389,8 +451,21 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="index.html" class="brand">MUSA – La Salle Bajío</a>
-      <a href="actividades.html" class="ev-btn">Actividades</a>
+      <a href="index.html" class="header-logos">
+        <img id="header-logo-musa" alt="MUSA" style="display:none;" />
+        <img id="header-logo-grupos" alt="Grupos Estudiantiles La Salle Bajío" style="display:none;" />
+        <span id="header-brand-fallback" class="brand">MUSA – La Salle Bajío</span>
+      </a>
+      <div class="topbar-right">
+        <a href="actividades.html" class="ev-btn">Actividades</a>
+        <div class="comunidad-dropdown" id="comunidad-dropdown">
+          <button type="button" class="comunidad-trigger" id="comunidad-trigger">Comunidad</button>
+          <div class="comunidad-menu">
+            <a href="admin.html" class="comunidad-item outline">Soy Miembro</a>
+            <a href="index.html?unirme=1" class="comunidad-item solid">Quiero Unirme</a>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -558,6 +633,40 @@
     const db = getFirestore(app);
 
     const MAIL_API_URL = "https://api.somosmusa.com.mx/enviar_confirmacion.php";
+
+    // Menú desplegable Comunidad
+    const comunidadDropdown = document.getElementById("comunidad-dropdown");
+    document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
+      e.stopPropagation();
+      comunidadDropdown.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
+    });
+
+    // Cargar logos del header desde Firestore
+    getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
+      if (!snap.exists()) return;
+      const fsImages = snap.data() || {};
+      const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
+      const logoGrupos = fsImages.logoGrupos || "";
+      let hasAnyLogo = false;
+      if (logoMusa) {
+        const imgM = document.getElementById("header-logo-musa");
+        imgM.src = logoMusa;
+        imgM.style.display = "block";
+        hasAnyLogo = true;
+      }
+      if (logoGrupos) {
+        const imgG = document.getElementById("header-logo-grupos");
+        imgG.src = logoGrupos;
+        imgG.style.display = "block";
+        hasAnyLogo = true;
+      }
+      if (hasAnyLogo) {
+        document.getElementById("header-brand-fallback").style.display = "none";
+      }
+    }).catch(() => {});
 
     let currentEvent = null;
     let currentEventId = "";
@@ -782,7 +891,6 @@
           ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(qrData)}`
           : "";
 
-        // Enviar correo automático de confirmación en segundo plano
         fetch(MAIL_API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
