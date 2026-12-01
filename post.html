@@ -30,13 +30,13 @@
       flex-direction: column;
     }
 
+    /* ENCABEZADO ESTÁTICO */
     .post-topbar {
       background: #ffffff;
       border-bottom: 3px solid var(--musa-lilac);
-      padding: 0.9rem 1.25rem;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      padding: 0.75rem 1.25rem;
+      position: relative;
+      z-index: 40;
     }
     .post-topbar-inner {
       max-width: 880px;
@@ -46,6 +46,18 @@
       align-items: center;
       gap: 1rem;
     }
+    .header-logos {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-decoration: none;
+    }
+    .header-logos img {
+      height: 38px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
     .post-brand {
       font-family: 'Anton', sans-serif;
       font-size: 1.35rem;
@@ -53,6 +65,57 @@
       text-decoration: none;
       letter-spacing: 0.03em;
     }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    /* DESPLEGABLE COMUNIDAD */
+    .comunidad-dropdown { position: relative; }
+    .comunidad-trigger {
+      background-color: #ffffff;
+      color: var(--musa-deep-purple);
+      border: 2px solid var(--musa-deep-purple);
+      padding: 0.48rem 1.2rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .comunidad-menu {
+      position: absolute;
+      top: calc(100% + 0.45rem);
+      right: 0;
+      display: none;
+      flex-direction: column;
+      gap: 0.4rem;
+      min-width: 155px;
+      z-index: 60;
+    }
+    .comunidad-dropdown.open .comunidad-menu { display: flex; }
+    .comunidad-item {
+      text-align: center;
+      text-decoration: none;
+      padding: 0.5rem 1.15rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(74, 20, 92, 0.14);
+    }
+    .comunidad-item.outline {
+      background-color: #ffffff;
+      color: var(--musa-deep-purple);
+      border: 2px solid var(--musa-deep-purple);
+    }
+    .comunidad-item.solid {
+      background-color: var(--musa-deep-purple);
+      color: #ffffff;
+      border: 2px solid var(--musa-deep-purple);
+    }
+
     .musa-btn {
       background-color: var(--musa-deep-purple);
       color: #ffffff;
@@ -197,8 +260,21 @@
 
   <header class="post-topbar">
     <div class="post-topbar-inner">
-      <a href="index.html" class="post-brand">MUSA · LA SALLE BAJÍO</a>
-      <a href="index.html#blog" class="musa-btn">← Volver al blog</a>
+      <a href="index.html" class="header-logos">
+        <img id="header-logo-musa" alt="MUSA" style="display:none;" />
+        <img id="header-logo-grupos" alt="Grupos Estudiantiles La Salle Bajío" style="display:none;" />
+        <span id="header-brand-fallback" class="post-brand">MUSA · LA SALLE BAJÍO</span>
+      </a>
+      <div class="topbar-right">
+        <a href="index.html#blog" class="musa-btn">← Volver al blog</a>
+        <div class="comunidad-dropdown" id="comunidad-dropdown">
+          <button type="button" class="comunidad-trigger" id="comunidad-trigger">Comunidad</button>
+          <div class="comunidad-menu">
+            <a href="admin.html" class="comunidad-item outline">Soy Miembro</a>
+            <a href="index.html?unirme=1" class="comunidad-item solid">Quiero Unirme</a>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -242,6 +318,40 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+
+    // Menú desplegable Comunidad
+    const comunidadDropdown = document.getElementById("comunidad-dropdown");
+    document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
+      e.stopPropagation();
+      comunidadDropdown.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
+    });
+
+    // Cargar logos del header desde Firestore
+    getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
+      if (!snap.exists()) return;
+      const fsImages = snap.data() || {};
+      const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
+      const logoGrupos = fsImages.logoGrupos || "";
+      let hasAnyLogo = false;
+      if (logoMusa) {
+        const imgM = document.getElementById("header-logo-musa");
+        imgM.src = logoMusa;
+        imgM.style.display = "block";
+        hasAnyLogo = true;
+      }
+      if (logoGrupos) {
+        const imgG = document.getElementById("header-logo-grupos");
+        imgG.src = logoGrupos;
+        imgG.style.display = "block";
+        hasAnyLogo = true;
+      }
+      if (hasAnyLogo) {
+        document.getElementById("header-brand-fallback").style.display = "none";
+      }
+    }).catch(() => {});
 
     let carouselImgs = [];
     let carouselIdx = 0;
