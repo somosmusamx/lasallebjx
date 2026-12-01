@@ -29,12 +29,11 @@
       flex-direction: column;
     }
 
-    /* ENCABEZADO FIJO */
+    /* ENCABEZADO ESTÁTICO */
     .topbar {
       background: var(--musa-cream);
       padding: 0.75rem 1.25rem 0;
       position: relative;
-      top: 0;
       z-index: 40;
     }
     .topbar-inner {
@@ -47,395 +46,115 @@
       align-items: center;
       gap: 1rem;
     }
-    .header-logos {
-      display: flex;
-      align-items: center;
-      gap: 0.7rem;
-      text-decoration: none;
-    }
-    .header-logos img {
-      height: 38px;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-    .brand {
-      font-weight: 900;
-      font-size: 1.05rem;
-      color: var(--musa-deep-purple);
-      text-decoration: none;
-      letter-spacing: -0.01em;
-    }
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-    }
+    .header-logos { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; }
+    .header-logos img { height: 38px; width: auto; object-fit: contain; display: block; }
+    .brand { font-weight: 900; font-size: 1.05rem; color: var(--musa-deep-purple); text-decoration: none; letter-spacing: -0.01em; }
+    .topbar-right { display: flex; align-items: center; gap: 0.55rem; }
 
-    /* DESPLEGABLE COMUNIDAD */
     .comunidad-dropdown { position: relative; }
     .comunidad-trigger {
-      background-color: #ffffff;
-      color: var(--musa-deep-purple);
-      border: 2px solid var(--musa-deep-purple);
-      padding: 0.5rem 1.2rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.85rem;
-      cursor: pointer;
-      font-family: inherit;
+      background-color: #ffffff; color: var(--musa-deep-purple); border: 2px solid var(--musa-deep-purple);
+      padding: 0.5rem 1.2rem; border-radius: 999px; font-weight: 800; font-size: 0.85rem; cursor: pointer; font-family: inherit;
     }
     .comunidad-menu {
-      position: absolute;
-      top: calc(100% + 0.45rem);
-      right: 0;
-      display: none;
-      flex-direction: column;
-      gap: 0.4rem;
-      min-width: 155px;
-      z-index: 60;
+      position: absolute; top: calc(100% + 0.45rem); right: 0; display: none;
+      flex-direction: column; gap: 0.4rem; min-width: 155px; z-index: 60;
     }
     .comunidad-dropdown.open .comunidad-menu { display: flex; }
     .comunidad-item {
-      text-align: center;
-      text-decoration: none;
-      padding: 0.5rem 1.15rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.84rem;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(74, 20, 92, 0.14);
+      text-align: center; text-decoration: none; padding: 0.5rem 1.15rem; border-radius: 999px;
+      font-weight: 800; font-size: 0.84rem; cursor: pointer; box-shadow: 0 4px 12px rgba(74, 20, 92, 0.14);
     }
-    .comunidad-item.outline {
-      background-color: #ffffff;
-      color: var(--musa-deep-purple);
-      border: 2px solid var(--musa-deep-purple);
-    }
-    .comunidad-item.solid {
-      background-color: var(--musa-deep-purple);
-      color: #ffffff;
-      border: 2px solid var(--musa-deep-purple);
-    }
+    .comunidad-item.outline { background-color: #ffffff; color: var(--musa-deep-purple); border: 2px solid var(--musa-deep-purple); }
+    .comunidad-item.solid { background-color: var(--musa-deep-purple); color: #ffffff; border: 2px solid var(--musa-deep-purple); }
 
     .musa-btn {
-      background-color: var(--musa-deep-purple);
-      color: #ffffff;
-      border: 2px solid var(--musa-deep-purple);
-      padding: 0.52rem 1.35rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.86rem;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      background-color: var(--musa-deep-purple); color: #ffffff; border: 2px solid var(--musa-deep-purple);
+      padding: 0.52rem 1.35rem; border-radius: 999px; font-weight: 800; font-size: 0.86rem; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
       transition: transform 0.15s ease, opacity 0.15s ease;
     }
     .musa-btn:hover { opacity: 0.92; transform: translateY(-1px); }
 
-    /* TÍTULO PRINCIPAL */
-    .page-header {
-      max-width: 960px;
-      width: 100%;
-      margin: 1.75rem auto 1.25rem;
-      padding: 0 1.25rem;
-      text-align: center;
-    }
-    .page-header h1 {
-      font-family: 'Inter', sans-serif;
-      font-weight: 900;
-      font-size: clamp(2.1rem, 5.5vw, 3.2rem);
-      color: var(--musa-blue-pastel);
-      letter-spacing: -0.02em;
-      line-height: 1.08;
-    }
+    .page-header { max-width: 960px; width: 100%; margin: 1.75rem auto 1.25rem; padding: 0 1.25rem; text-align: center; }
+    .page-header h1 { font-weight: 900; font-size: clamp(2.1rem, 5.5vw, 3.2rem); color: var(--musa-blue-pastel); letter-spacing: -0.02em; line-height: 1.08; }
 
-    /* CARRUSEL DESTACADO */
-    .carousel-band {
-      width: 100%;
-      background-color: var(--musa-lilac);
-      padding: 1.75rem 1rem;
-      margin-bottom: 2.25rem;
-      display: none;
-    }
+    .carousel-band { width: 100%; background-color: var(--musa-lilac); padding: 1.75rem 1rem; margin-bottom: 2.25rem; display: none; }
     .carousel-band.has-items { display: block; }
-    .carousel-shell {
-      max-width: 960px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 44px 1fr 44px;
-      align-items: center;
-      gap: 1rem;
-    }
+    .carousel-shell { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 1rem; }
     .carousel-arrow {
-      background: var(--musa-deep-purple);
-      color: #ffffff;
-      border: none;
-      width: 44px;
-      height: 76px;
-      border-radius: 999px;
-      font-size: 1.4rem;
-      font-weight: 900;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 0.15s ease, transform 0.15s ease;
+      background: var(--musa-deep-purple); color: #ffffff; border: none; width: 44px; height: 76px;
+      border-radius: 999px; font-size: 1.4rem; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: opacity 0.15s ease, transform 0.15s ease;
     }
     .carousel-arrow:hover { opacity: 0.9; transform: scale(1.03); }
     .carousel-arrow.is-hidden { visibility: hidden; pointer-events: none; }
-
-    .carousel-slide {
-      display: grid;
-      grid-template-columns: 220px 1fr;
-      gap: 1.75rem;
-      align-items: center;
-    }
+    .carousel-slide { display: grid; grid-template-columns: 220px 1fr; gap: 1.75rem; align-items: center; }
     .carousel-flyer {
-      width: 100%;
-      aspect-ratio: 4 / 5;
-      border-radius: 22px;
-      overflow: hidden;
-      background: #cfd7df;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-dark);
-      font-weight: 700;
-      font-size: 0.9rem;
-      text-align: center;
-      padding: 0.75rem;
-      box-shadow: 0 8px 20px rgba(74, 20, 92, 0.12);
+      width: 100%; aspect-ratio: 4 / 5; border-radius: 22px; overflow: hidden; background: #cfd7df;
+      display: flex; align-items: center; justify-content: center; color: var(--text-dark);
+      font-weight: 700; font-size: 0.9rem; text-align: center; padding: 0.75rem; box-shadow: 0 8px 20px rgba(74, 20, 92, 0.12);
     }
-    .carousel-flyer img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .carousel-body {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.75rem;
-    }
+    .carousel-flyer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .carousel-body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
     .carousel-badge {
-      background: rgba(74, 20, 92, 0.14);
-      color: var(--musa-deep-purple);
-      font-size: 0.75rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 0.25rem 0.75rem;
-      border-radius: 999px;
+      background: rgba(74, 20, 92, 0.14); color: var(--musa-deep-purple); font-size: 0.75rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0.75rem; border-radius: 999px;
     }
-    .carousel-title {
-      font-weight: 900;
-      font-size: clamp(1.65rem, 4vw, 2.55rem);
-      color: var(--musa-deep-purple);
-      line-height: 1.05;
-      letter-spacing: -0.02em;
-    }
-    .carousel-desc {
-      font-size: 0.98rem;
-      color: var(--text-dark);
-      max-width: 520px;
-    }
-    .carousel-dots {
-      display: flex;
-      justify-content: center;
-      gap: 0.45rem;
-      margin-top: 1.15rem;
-    }
-    .carousel-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(74, 20, 92, 0.3);
-      cursor: pointer;
-    }
-    .carousel-dot.is-active {
-      background: var(--musa-deep-purple);
-      width: 24px;
-      border-radius: 999px;
-    }
+    .carousel-title { font-weight: 900; font-size: clamp(1.65rem, 4vw, 2.55rem); color: var(--musa-deep-purple); line-height: 1.05; letter-spacing: -0.02em; }
+    .carousel-desc { font-size: 0.98rem; color: var(--text-dark); max-width: 520px; }
+    .carousel-dots { display: flex; justify-content: center; gap: 0.45rem; margin-top: 1.15rem; }
+    .carousel-dot { width: 9px; height: 9px; border-radius: 50%; border: none; background: rgba(74, 20, 92, 0.3); cursor: pointer; }
+    .carousel-dot.is-active { background: var(--musa-deep-purple); width: 24px; border-radius: 999px; }
 
     @media (max-width: 720px) {
-      .carousel-shell {
-        grid-template-columns: 34px 1fr 34px;
-        gap: 0.55rem;
-      }
-      .carousel-arrow {
-        width: 34px;
-        height: 60px;
-        font-size: 1.15rem;
-      }
-      .carousel-slide {
-        grid-template-columns: 1fr;
-        text-align: center;
-        gap: 1rem;
-      }
-      .carousel-flyer {
-        max-width: 210px;
-        margin: 0 auto;
-      }
-      .carousel-body {
-        align-items: center;
-      }
+      .carousel-shell { grid-template-columns: 34px 1fr 34px; gap: 0.55rem; }
+      .carousel-arrow { width: 34px; height: 60px; font-size: 1.15rem; }
+      .carousel-slide { grid-template-columns: 1fr; text-align: center; gap: 1rem; }
+      .carousel-flyer { max-width: 210px; margin: 0 auto; }
+      .carousel-body { align-items: center; }
     }
 
-    /* LISTADO DE ACTIVIDADES */
-    .main-wrap {
-      max-width: 920px;
-      width: 100%;
-      margin: 0 auto 3.5rem;
-      padding: 0 1.25rem;
-      flex: 1;
-    }
-
-    .month-group {
-      margin-bottom: 2.5rem;
-    }
-    .month-heading {
-      font-weight: 900;
-      font-size: 1.85rem;
-      color: var(--musa-deep-purple);
-      margin-bottom: 0.9rem;
-      text-transform: uppercase;
-      letter-spacing: -0.01em;
-    }
-
+    .main-wrap { max-width: 920px; width: 100%; margin: 0 auto 3.5rem; padding: 0 1.25rem; flex: 1; }
+    .month-group { margin-bottom: 2.5rem; }
+    .month-heading { font-weight: 900; font-size: 1.85rem; color: var(--musa-deep-purple); margin-bottom: 0.9rem; text-transform: uppercase; letter-spacing: -0.01em; }
     .event-card {
-      background: var(--musa-cream);
-      border: 1.8px solid var(--musa-deep-purple);
-      border-radius: 26px;
-      padding: 1.4rem;
-      margin-bottom: 1.25rem;
-      display: grid;
-      grid-template-columns: 210px 1fr;
-      gap: 1.5rem;
-      align-items: stretch;
+      background: var(--musa-cream); border: 1.8px solid var(--musa-deep-purple); border-radius: 26px;
+      padding: 1.4rem; margin-bottom: 1.25rem; display: grid; grid-template-columns: 210px 1fr; gap: 1.5rem; align-items: stretch;
     }
-    @media (max-width: 660px) {
-      .event-card {
-        grid-template-columns: 1fr;
-      }
-    }
+    @media (max-width: 660px) { .event-card { grid-template-columns: 1fr; } }
     .event-flyer {
-      width: 100%;
-      aspect-ratio: 4 / 5;
-      border-radius: 20px;
-      overflow: hidden;
-      background: #cfd7df;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-dark);
-      font-weight: 700;
-      font-size: 0.85rem;
-      text-align: center;
-      padding: 0.75rem;
+      width: 100%; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: #cfd7df;
+      display: flex; align-items: center; justify-content: center; color: var(--text-dark);
+      font-weight: 700; font-size: 0.85rem; text-align: center; padding: 0.75rem;
     }
-    .event-flyer img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .event-info {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.2rem 0;
-    }
-    .event-title {
-      font-weight: 900;
-      font-size: 1.65rem;
-      color: var(--musa-deep-purple);
-      margin-bottom: 0.55rem;
-      line-height: 1.1;
-      letter-spacing: -0.015em;
-    }
-    .event-meta {
-      font-size: 0.92rem;
-      color: var(--text-dark);
-      margin-bottom: 0.65rem;
-    }
+    .event-flyer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .event-info { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; }
+    .event-title { font-weight: 900; font-size: 1.65rem; color: var(--musa-deep-purple); margin-bottom: 0.55rem; line-height: 1.1; letter-spacing: -0.015em; }
+    .event-meta { font-size: 0.92rem; color: var(--text-dark); margin-bottom: 0.65rem; }
     .event-meta div { margin-bottom: 0.15rem; }
     .event-meta strong { font-weight: 700; }
-    .event-desc {
-      font-size: 0.93rem;
-      color: var(--text-muted);
-    }
-    .event-actions {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 0.35rem;
-    }
+    .event-desc { font-size: 0.93rem; color: var(--text-muted); }
+    .event-actions { display: flex; justify-content: flex-end; margin-top: 0.35rem; }
+    .empty-card { background: #ffffff; border: 1.8px solid var(--musa-deep-purple); border-radius: 22px; padding: 2.5rem 1.5rem; text-align: center; color: var(--text-muted); }
 
-    .empty-card {
-      background: #ffffff;
-      border: 1.8px solid var(--musa-deep-purple);
-      border-radius: 22px;
-      padding: 2.5rem 1.5rem;
-      text-align: center;
-      color: var(--text-muted);
-    }
-
-    /* POP-UP MENSUAL (DÍAS 1 AL 5) */
     .promo-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(31, 22, 39, 0.62);
-      backdrop-filter: blur(3px);
-      z-index: 120;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
+      position: fixed; inset: 0; background: rgba(31, 22, 39, 0.62); backdrop-filter: blur(3px);
+      z-index: 120; display: none; align-items: center; justify-content: center; padding: 1rem;
     }
     .promo-backdrop.open { display: flex; }
     .promo-box {
-      background: var(--musa-cream);
-      border: 2.5px solid var(--musa-deep-purple);
-      border-radius: 26px;
-      max-width: 460px;
-      width: 100%;
-      padding: 2rem 1.75rem;
-      text-align: center;
-      position: relative;
+      background: var(--musa-cream); border: 2.5px solid var(--musa-deep-purple); border-radius: 26px;
+      max-width: 460px; width: 100%; padding: 2rem 1.75rem; text-align: center; position: relative;
       box-shadow: 0 20px 50px rgba(74, 20, 92, 0.25);
     }
     .promo-close {
-      position: absolute;
-      top: 0.9rem;
-      right: 0.9rem;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: none;
-      background: var(--musa-lilac-soft);
-      color: var(--musa-deep-purple);
-      font-weight: 900;
-      cursor: pointer;
+      position: absolute; top: 0.9rem; right: 0.9rem; width: 32px; height: 32px; border-radius: 50%;
+      border: none; background: var(--musa-lilac-soft); color: var(--musa-deep-purple); font-weight: 900; cursor: pointer;
     }
 
-    footer {
-      text-align: center;
-      padding: 1.5rem 1rem 2.25rem;
-      font-size: 0.82rem;
-      color: var(--musa-deep-purple);
-      margin-top: auto;
-      line-height: 1.45;
-    }
-    footer a {
-      color: var(--musa-deep-purple);
-      font-weight: 800;
-      text-decoration: none;
-    }
+    footer { text-align: center; padding: 1.5rem 1rem 2.25rem; font-size: 0.82rem; color: var(--musa-deep-purple); margin-top: auto; line-height: 1.45; }
+    footer a { color: var(--musa-deep-purple); font-weight: 800; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -460,11 +179,8 @@
     </div>
   </header>
 
-  <div class="page-header">
-    <h1>Próximas Actividades</h1>
-  </div>
+  <div class="page-header"><h1>Próximas Actividades</h1></div>
 
-  <!-- CARRUSEL DE DESTACADOS Y ANUNCIOS -->
   <section id="carousel-band" class="carousel-band" aria-label="Actividades destacadas y anuncios">
     <div class="carousel-shell">
       <button type="button" class="carousel-arrow" id="carousel-prev" aria-label="Anterior">‹</button>
@@ -475,19 +191,14 @@
   </section>
 
   <main class="main-wrap">
-    <div id="activities-container">
-      <div class="empty-card">Cargando actividades...</div>
-    </div>
+    <div id="activities-container"><div class="empty-card">Cargando actividades...</div></div>
   </main>
 
-  <!-- POP-UP AUTOMÁTICO DEL 1 AL 5 DE CADA MES -->
   <div id="monthly-join-popup" class="promo-backdrop">
     <div class="promo-box">
       <button type="button" class="promo-close" id="close-promo-btn" aria-label="Cerrar">✕</button>
       <span class="carousel-badge" style="margin-bottom:0.75rem; display:inline-block;">Convocatoria MUSA</span>
-      <h2 style="font-family:'Anton', sans-serif; font-size:1.9rem; color:var(--musa-deep-purple); line-height:1.1; margin-bottom:0.75rem;">
-        ¡SÉ PARTE DE MUSA!
-      </h2>
+      <h2 style="font-family:'Anton', sans-serif; font-size:1.9rem; color:var(--musa-deep-purple); line-height:1.1; margin-bottom:0.75rem;">¡SÉ PARTE DE MUSA!</h2>
       <p style="font-size:0.94rem; color:var(--text-muted); margin-bottom:1.4rem;">
         ¿Te gustaría participar en nuestras intervenciones creativas, brigadas de arteterapia y proyectos de promoción de la salud? ¡Súmate a nuestra comunidad estudiantil!
       </p>
@@ -518,7 +229,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Menú desplegable Comunidad
     const comunidadDropdown = document.getElementById("comunidad-dropdown");
     document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -528,9 +238,7 @@
       if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
     });
 
-    // Pop-up automático del día 1 al 5 de cada mes
-    const hoy = new Date();
-    const diaDelMes = hoy.getDate();
+    const diaDelMes = new Date().getDate();
     const promoPopup = document.getElementById("monthly-join-popup");
     if (diaDelMes >= 1 && diaDelMes <= 5 && !sessionStorage.getItem("musa_promo_cerrado")) {
       promoPopup.classList.add("open");
@@ -540,10 +248,7 @@
       sessionStorage.setItem("musa_promo_cerrado", "1");
     });
     promoPopup.addEventListener("click", (e) => {
-      if (e.target === promoPopup) {
-        promoPopup.classList.remove("open");
-        sessionStorage.setItem("musa_promo_cerrado", "1");
-      }
+      if (e.target === promoPopup) { promoPopup.classList.remove("open"); sessionStorage.setItem("musa_promo_cerrado", "1"); }
     });
 
     let carouselItems = [];
@@ -554,10 +259,7 @@
       if (ev.mes && ev.mes.trim()) return ev.mes.trim().toUpperCase();
       if (ev.fechaOrden && ev.fechaOrden.includes("-")) {
         const [y, m] = ev.fechaOrden.split("-").map(Number);
-        const meses = [
-          "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
-          "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"
-        ];
+        const meses = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
         return `${meses[m - 1]} ${y}`;
       }
       return "PRÓXIMAMENTE";
@@ -570,11 +272,7 @@
       const prevBtn = document.getElementById("carousel-prev");
       const nextBtn = document.getElementById("carousel-next");
 
-      if (!carouselItems.length) {
-        band.classList.remove("has-items");
-        return;
-      }
-
+      if (!carouselItems.length) { band.classList.remove("has-items"); return; }
       band.classList.add("has-items");
       const item = carouselItems[currentSlide];
       const multiple = carouselItems.length > 1;
@@ -589,9 +287,7 @@
 
       content.innerHTML = `
         <div class="carousel-slide">
-          <div class="carousel-flyer">
-            ${item.imagen ? `<img src="${item.imagen}" alt="${item.titulo || "Destacado"}">` : "Imagen / Flyer"}
-          </div>
+          <div class="carousel-flyer">${item.imagen ? `<img src="${item.imagen}" alt="${item.titulo || "Destacado"}">` : "Imagen / Flyer"}</div>
           <div class="carousel-body">
             <span class="carousel-badge">${item.etiqueta}</span>
             <h2 class="carousel-title">${item.titulo || ""}</h2>
@@ -604,48 +300,33 @@
       dotsWrap.innerHTML = multiple
         ? carouselItems.map((_, idx) => `<button type="button" class="carousel-dot ${idx === currentSlide ? "is-active" : ""}" data-idx="${idx}" aria-label="Ir a diapositiva ${idx + 1}"></button>`).join("")
         : "";
-
       dotsWrap.querySelectorAll(".carousel-dot").forEach((dot) => {
-        dot.addEventListener("click", () => {
-          currentSlide = Number(dot.dataset.idx);
-          renderCarousel();
-          reiniciarAutoplay();
-        });
+        dot.addEventListener("click", () => { currentSlide = Number(dot.dataset.idx); renderCarousel(); reiniciarAutoplay(); });
       });
     }
 
     function reiniciarAutoplay() {
       if (carouselTimer) clearInterval(carouselTimer);
       if (carouselItems.length > 1) {
-        carouselTimer = setInterval(() => {
-          currentSlide = (currentSlide + 1) % carouselItems.length;
-          renderCarousel();
-        }, 7000);
+        carouselTimer = setInterval(() => { currentSlide = (currentSlide + 1) % carouselItems.length; renderCarousel(); }, 7000);
       }
     }
 
     document.getElementById("carousel-prev").addEventListener("click", () => {
       if (carouselItems.length < 2) return;
       currentSlide = (currentSlide - 1 + carouselItems.length) % carouselItems.length;
-      renderCarousel();
-      reiniciarAutoplay();
+      renderCarousel(); reiniciarAutoplay();
     });
-
     document.getElementById("carousel-next").addEventListener("click", () => {
       if (carouselItems.length < 2) return;
       currentSlide = (currentSlide + 1) % carouselItems.length;
-      renderCarousel();
-      reiniciarAutoplay();
+      renderCarousel(); reiniciarAutoplay();
     });
 
     async function cargarDatos() {
       const container = document.getElementById("activities-container");
       try {
-        const [eventosSnap, sitioSnap] = await Promise.all([
-          getDocs(collection(db, "eventos")),
-          getDocs(collection(db, "sitio"))
-        ]);
-
+        const [eventosSnap, sitioSnap] = await Promise.all([getDocs(collection(db, "eventos")), getDocs(collection(db, "sitio"))]);
         const eventos = [];
         eventosSnap.forEach((docSnap) => eventos.push({ id: docSnap.id, ...docSnap.data() }));
         eventos.sort((a, b) => (a.fechaOrden || "9999-99-99").localeCompare(b.fechaOrden || "9999-99-99"));
@@ -654,60 +335,30 @@
         let fsImages = {};
         sitioSnap.forEach((docSnap) => {
           const d = docSnap.data();
-          if (docSnap.id === "imagenes") {
-            fsImages = d || {};
-          } else if (docSnap.id.startsWith("anuncio_") || d.tipo === "anuncio") {
-            anuncios.push({ id: docSnap.id, ...d });
-          }
+          if (docSnap.id === "imagenes") fsImages = d || {};
+          else if (docSnap.id.startsWith("anuncio_") || d.tipo === "anuncio") anuncios.push({ id: docSnap.id, ...d });
         });
         anuncios.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
 
-        // Cargar logos en el header
         const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
         const logoGrupos = fsImages.logoGrupos || "";
         let hasAnyLogo = false;
-        if (logoMusa) {
-          const imgM = document.getElementById("header-logo-musa");
-          imgM.src = logoMusa;
-          imgM.style.display = "block";
-          hasAnyLogo = true;
-        }
-        if (logoGrupos) {
-          const imgG = document.getElementById("header-logo-grupos");
-          imgG.src = logoGrupos;
-          imgG.style.display = "block";
-          hasAnyLogo = true;
-        }
-        if (hasAnyLogo) {
-          document.getElementById("header-brand-fallback").style.display = "none";
-        }
+        if (logoMusa) { const imgM = document.getElementById("header-logo-musa"); imgM.src = logoMusa; imgM.style.display = "block"; hasAnyLogo = true; }
+        if (logoGrupos) { const imgG = document.getElementById("header-logo-grupos"); imgG.src = logoGrupos; imgG.style.display = "block"; hasAnyLogo = true; }
+        if (hasAnyLogo) document.getElementById("header-brand-fallback").style.display = "none";
 
         carouselItems = [
           ...anuncios.map((a) => ({
-            etiqueta: "Anuncio",
-            titulo: a.titulo,
-            descripcion: a.descripcion,
-            imagen: a.imagen,
-            mostrarBoton: Boolean(a.mostrarBoton && a.botonLink),
-            botonTexto: a.botonTexto || "Conoce Más",
-            botonLink: a.botonLink || ""
+            etiqueta: "Anuncio", titulo: a.titulo, descripcion: a.descripcion, imagen: a.imagen,
+            mostrarBoton: Boolean(a.mostrarBoton && a.botonLink), botonTexto: a.botonTexto || "Conoce Más", botonLink: a.botonLink || ""
           })),
-          ...eventos
-            .filter((ev) => ev.destacar === true)
-            .map((ev) => ({
-              etiqueta: "Actividad Destacada",
-              titulo: ev.titulo,
-              descripcion: ev.descripcionRapida,
-              imagen: ev.flyer,
-              mostrarBoton: true,
-              botonTexto: "Conoce Más",
-              botonLink: `evento.html?id=${encodeURIComponent(ev.id)}`
-            }))
+          ...eventos.filter((ev) => ev.destacar === true).map((ev) => ({
+            etiqueta: "Actividad Destacada", titulo: ev.titulo, descripcion: ev.descripcionRapida, imagen: ev.flyer,
+            mostrarBoton: true, botonTexto: "Conoce Más", botonLink: `evento.html?id=${encodeURIComponent(ev.id)}`
+          }))
         ];
 
-        currentSlide = 0;
-        renderCarousel();
-        reiniciarAutoplay();
+        currentSlide = 0; renderCarousel(); reiniciarAutoplay();
 
         if (!eventos.length) {
           container.innerHTML = `<div class="empty-card">Por el momento no hay actividades programadas. Visita <strong>@musa.lasallebjx</strong> en Instagram para mantenerte actualizado.</div>`;
@@ -728,9 +379,7 @@
               <h2 class="month-heading">${mes}</h2>
               ${lista.map((ev) => `
                 <article class="event-card">
-                  <div class="event-flyer">
-                    ${ev.flyer ? `<img src="${ev.flyer}" alt="${ev.titulo || "Flyer"}">` : "Imagen / Flyer"}
-                  </div>
+                  <div class="event-flyer">${ev.flyer ? `<img src="${ev.flyer}" alt="${ev.titulo || "Flyer"}">` : "Imagen / Flyer"}</div>
                   <div class="event-info">
                     <div>
                       <h3 class="event-title">${ev.titulo || "Evento MUSA"}</h3>
@@ -741,16 +390,13 @@
                       </div>
                       <p class="event-desc">${ev.descripcionRapida || ""}</p>
                     </div>
-                    <div class="event-actions">
-                      <a href="evento.html?id=${encodeURIComponent(ev.id)}" class="musa-btn">Conoce Más</a>
-                    </div>
+                    <div class="event-actions"><a href="evento.html?id=${encodeURIComponent(ev.id)}" class="musa-btn">Conoce Más</a></div>
                   </div>
                 </article>
               `).join("")}
             </section>
           `;
         });
-
         container.innerHTML = html;
       } catch (err) {
         console.error(err);
