@@ -38,10 +38,9 @@
       line-height: 1.05;
     }
 
-    /* HEADER FIJO (STICKY) */
+    /* HEADER ESTÁTICO (SE QUEDA ARRIBA AL HACER SCROLL) */
     .site-header {
       position: relative;
-      top: 0;
       z-index: 50;
       background-color: var(--musa-cream);
       border-bottom: 2px dotted #8a7b94;
@@ -79,9 +78,7 @@
     }
 
     /* MENÚ DESPLEGABLE COMUNIDAD */
-    .comunidad-dropdown {
-      position: relative;
-    }
+    .comunidad-dropdown { position: relative; }
     .comunidad-trigger {
       background-color: #ffffff;
       color: var(--musa-deep-purple);
@@ -106,9 +103,7 @@
       min-width: 155px;
       z-index: 60;
     }
-    .comunidad-dropdown.open .comunidad-menu {
-      display: flex;
-    }
+    .comunidad-dropdown.open .comunidad-menu { display: flex; }
     .comunidad-item {
       text-align: center;
       text-decoration: none;
@@ -185,7 +180,6 @@
       max-width: 440px;
       line-height: 1.25;
     }
-
     .musa-hero-right {
       background-color: var(--musa-lilac);
       display: flex;
@@ -232,9 +226,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 1.75rem;
     }
-    @media (max-width: 780px) {
-      .split-identity { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 780px) { .split-identity { grid-template-columns: 1fr; } }
     .panel-lilac {
       background-color: var(--musa-lilac);
       color: var(--text-dark);
@@ -244,11 +236,7 @@
       flex-direction: column;
       justify-content: space-between;
     }
-    .panel-lilac h2 {
-      font-size: 2.2rem;
-      color: var(--musa-deep-purple);
-      margin-bottom: 1rem;
-    }
+    .panel-lilac h2 { font-size: 2.2rem; color: var(--musa-deep-purple); margin-bottom: 1rem; }
     .panel-lilac p { font-size: 1rem; margin-bottom: 1.25rem; }
     .framed-photo {
       width: 100%;
@@ -257,45 +245,21 @@
       object-fit: cover;
       max-height: 240px;
     }
-
     .panel-cream {
       background-color: #ffffff;
       border: 2px solid var(--musa-blue);
       border-radius: 20px;
       padding: 2.25rem;
     }
-    .panel-cream h2 {
-      font-size: 2.1rem;
-      color: var(--musa-blue);
-      margin-bottom: 0.25rem;
-    }
-    .panel-cream .kicker {
-      font-family: 'Anton', sans-serif;
-      font-size: 1.15rem;
-      color: var(--musa-blue);
-      margin-bottom: 1rem;
-    }
-    .panel-cream ul {
-      margin-top: 0.85rem;
-      padding-left: 1.25rem;
-      font-weight: 600;
-    }
+    .panel-cream h2 { font-size: 2.1rem; color: var(--musa-blue); margin-bottom: 0.25rem; }
+    .panel-cream .kicker { font-family: 'Anton', sans-serif; font-size: 1.15rem; color: var(--musa-blue); margin-bottom: 1rem; }
+    .panel-cream ul { margin-top: 0.85rem; padding-left: 1.25rem; font-weight: 600; }
     .panel-cream li { margin-bottom: 0.45rem; }
 
     /* Ejes */
-    .axes-section {
-      max-width: 1040px;
-      margin: 3rem auto;
-      padding: 0 1.25rem;
-    }
-    .axes-header {
-      text-align: center;
-      margin-bottom: 2rem;
-    }
-    .axes-header h2 {
-      font-size: 2.5rem;
-      color: var(--musa-lilac);
-    }
+    .axes-section { max-width: 1040px; margin: 3rem auto; padding: 0 1.25rem; }
+    .axes-header { text-align: center; margin-bottom: 2rem; }
+    .axes-header h2 { font-size: 2.5rem; color: var(--musa-lilac); }
     .axes-header .sub {
       font-family: 'Anton', sans-serif;
       font-size: 1.35rem;
@@ -305,17 +269,8 @@
       justify-content: center;
       gap: 0.5rem;
     }
-    .dots-three span {
-      display: inline-block;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-    }
-    .axes-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 1.5rem;
-    }
+    .dots-three span { display: inline-block; width: 16px; height: 16px; border-radius: 50%; }
+    .axes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.5rem; }
     .axis-card {
       background: #ffffff;
       border-radius: 20px;
@@ -328,28 +283,11 @@
     }
     .axis-card.blue { border-top-color: var(--musa-blue); }
     .axis-card.lilac { border-top-color: var(--musa-lilac); }
-    .axis-card h3 {
-      font-family: 'Anton', sans-serif;
-      font-size: 1.4rem;
-      color: var(--musa-deep-purple);
-      margin-bottom: 0.25rem;
-    }
+    .axis-card h3 { font-family: 'Anton', sans-serif; font-size: 1.4rem; color: var(--musa-deep-purple); margin-bottom: 0.25rem; }
     .axis-card.blue h3 { color: var(--musa-blue); }
     .axis-card.lilac h3 { color: #9c6ade; }
-    .axis-card .axis-sub {
-      font-size: 0.82rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 0.75rem;
-    }
-    .axis-card img {
-      width: 100%;
-      height: 170px;
-      object-fit: cover;
-      border-radius: 12px;
-      margin-top: 1rem;
-    }
+    .axis-card .axis-sub { font-size: 0.82rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.75rem; }
+    .axis-card img { width: 100%; height: 170px; object-fit: cover; border-radius: 12px; margin-top: 1rem; }
 
     /* Convicción y Pilares */
     .collab-section {
@@ -359,28 +297,10 @@
       padding: 3rem 1.25rem;
       margin-top: 1rem;
     }
-    .collab-container {
-      max-width: 960px;
-      margin: 0 auto;
-      text-align: center;
-    }
-    .collab-container h2 {
-      font-size: 2.3rem;
-      color: var(--musa-deep-purple);
-      margin-bottom: 0.5rem;
-    }
-    .conviction {
-      font-family: 'Anton', sans-serif;
-      font-size: 1.25rem;
-      color: var(--musa-deep-purple);
-      margin-bottom: 2rem;
-    }
-    .collab-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1.5rem;
-      margin-bottom: 2rem;
-    }
+    .collab-container { max-width: 960px; margin: 0 auto; text-align: center; }
+    .collab-container h2 { font-size: 2.3rem; color: var(--musa-deep-purple); margin-bottom: 0.5rem; }
+    .conviction { font-family: 'Anton', sans-serif; font-size: 1.25rem; color: var(--musa-deep-purple); margin-bottom: 2rem; }
+    .collab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
     .pill-header {
       background-color: var(--musa-deep-purple);
       color: #ffffff;
@@ -391,191 +311,79 @@
       border-radius: 999px;
       margin-bottom: 0.85rem;
     }
-    .bridge-banner {
-      font-family: 'Anton', sans-serif;
-      font-size: 1.65rem;
-      color: var(--musa-deep-purple);
-      margin-top: 1.5rem;
-    }
+    .bridge-banner { font-family: 'Anton', sans-serif; font-size: 1.65rem; color: var(--musa-deep-purple); margin-top: 1.5rem; }
     .bridge-banner span { color: var(--musa-blue); }
 
     /* Blog */
-    .musa-blog-wrap {
-      max-width: 920px;
-      margin: 3rem auto;
-      padding: 0 1.25rem 2rem;
-      width: 100%;
-    }
-    .musa-blog-wrap h2 {
-      font-size: 2.2rem;
-      color: var(--musa-deep-purple);
-      margin-bottom: 1.5rem;
-      text-align: center;
-    }
-    .musa-post-card {
-      background: #ffffff;
-      border-radius: 18px;
-      padding: 1.75rem;
-      margin-bottom: 1.25rem;
-      border: 2px solid var(--musa-lilac);
-    }
-    .musa-post-cover {
-      width: 100%;
-      max-height: 280px;
-      object-fit: cover;
-      border-radius: 12px;
-      margin-bottom: 1rem;
-      display: block;
-    }
+    .musa-blog-wrap { max-width: 920px; margin: 3rem auto; padding: 0 1.25rem 2rem; width: 100%; }
+    .musa-blog-wrap h2 { font-size: 2.2rem; color: var(--musa-deep-purple); margin-bottom: 1.5rem; text-align: center; }
+    .musa-post-card { background: #ffffff; border-radius: 18px; padding: 1.75rem; margin-bottom: 1.25rem; border: 2px solid var(--musa-lilac); }
+    .musa-post-cover { width: 100%; max-height: 280px; object-fit: cover; border-radius: 12px; margin-bottom: 1rem; display: block; }
     .musa-tag {
-      display: inline-block;
-      background: var(--musa-lilac-soft);
-      color: var(--musa-deep-purple);
-      font-size: 0.75rem;
-      font-weight: 800;
-      padding: 0.25rem 0.7rem;
-      border-radius: 999px;
-      margin-right: 0.35rem;
-      margin-bottom: 0.25rem;
-      text-transform: uppercase;
+      display: inline-block; background: var(--musa-lilac-soft); color: var(--musa-deep-purple);
+      font-size: 0.75rem; font-weight: 800; padding: 0.25rem 0.7rem; border-radius: 999px;
+      margin-right: 0.35rem; margin-bottom: 0.25rem; text-transform: uppercase;
     }
     .musa-btn {
-      background-color: var(--musa-deep-purple);
-      color: #ffffff;
-      border: 2px solid var(--musa-deep-purple);
-      padding: 0.65rem 1.4rem;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-block;
+      background-color: var(--musa-deep-purple); color: #ffffff; border: 2px solid var(--musa-deep-purple);
+      padding: 0.65rem 1.4rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+      cursor: pointer; text-decoration: none; display: inline-block;
     }
     .musa-btn:hover { opacity: 0.92; }
     .musa-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     /* VISTA / MODAL QUIERO UNIRME */
     .join-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(31, 22, 39, 0.65);
-      backdrop-filter: blur(3px);
-      z-index: 120;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
+      position: fixed; inset: 0; background: rgba(31, 22, 39, 0.65); backdrop-filter: blur(3px);
+      z-index: 120; display: none; align-items: center; justify-content: center; padding: 1rem;
     }
     .join-modal-backdrop.open { display: flex; }
     .join-modal-box {
-      background: #ffffff;
-      border: 2.5px solid var(--musa-deep-purple);
-      border-radius: 24px;
-      width: 100%;
-      max-width: 600px;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 1.85rem;
-      position: relative;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+      background: #ffffff; border: 2.5px solid var(--musa-deep-purple); border-radius: 24px;
+      width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;
+      padding: 1.85rem; position: relative; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
     }
     .join-modal-close {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: none;
-      background: var(--musa-lilac-soft);
-      color: var(--musa-deep-purple);
-      font-weight: 900;
-      cursor: pointer;
+      position: absolute; top: 1rem; right: 1rem; width: 34px; height: 34px;
+      border-radius: 50%; border: none; background: var(--musa-lilac-soft);
+      color: var(--musa-deep-purple); font-weight: 900; cursor: pointer;
     }
     .join-form-group { margin-bottom: 0.9rem; }
-    .join-form-group label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--musa-deep-purple);
-      margin-bottom: 0.3rem;
+    .join-form-group label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--musa-deep-purple); margin-bottom: 0.3rem; }
+    .join-form-group input, .join-form-group select {
+      width: 100%; padding: 0.68rem 0.9rem; border: 1.5px solid var(--musa-lilac);
+      border-radius: 12px; font-family: inherit; font-size: 0.92rem; background: var(--musa-cream);
     }
-    .join-form-group input,
-    .join-form-group select {
-      width: 100%;
-      padding: 0.68rem 0.9rem;
-      border: 1.5px solid var(--musa-lilac);
-      border-radius: 12px;
-      font-family: inherit;
-      font-size: 0.92rem;
-      background: var(--musa-cream);
-    }
-    .join-form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.85rem;
-    }
-    @media (max-width: 560px) {
-      .join-form-row { grid-template-columns: 1fr; }
-    }
+    .join-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+    @media (max-width: 560px) { .join-form-row { grid-template-columns: 1fr; } }
     .wa-preview-box {
-      background: var(--musa-lilac-soft);
-      border: 1.5px dashed var(--musa-deep-purple);
-      border-radius: 14px;
-      padding: 1rem;
-      font-size: 0.9rem;
-      color: var(--text-dark);
-      margin: 1rem 0 1.25rem;
-      text-align: left;
+      background: var(--musa-lilac-soft); border: 1.5px dashed var(--musa-deep-purple);
+      border-radius: 14px; padding: 1rem; font-size: 0.9rem; color: var(--text-dark);
+      margin: 1rem 0 1.25rem; text-align: left;
     }
     .wa-btn {
-      background-color: #25D366;
-      color: #ffffff;
-      border: 2px solid #25D366;
-      padding: 0.75rem 1.5rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.45rem;
-      width: 100%;
-      text-decoration: none;
+      background-color: #25D366; color: #ffffff; border: 2px solid #25D366;
+      padding: 0.75rem 1.5rem; border-radius: 999px; font-weight: 800; font-size: 0.92rem;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      gap: 0.45rem; width: 100%; text-decoration: none;
     }
     .wa-btn:hover { opacity: 0.92; }
 
-    /* Pie de página con botón a MUSA Nacional */
     footer {
-      background-color: var(--musa-deep-purple);
-      color: #ffffff;
-      text-align: center;
-      padding: 2rem 1rem;
-      font-size: 0.9rem;
-      margin-top: auto;
+      background-color: var(--musa-deep-purple); color: #ffffff; text-align: center;
+      padding: 2rem 1rem; font-size: 0.9rem; margin-top: auto;
     }
     footer a { color: var(--musa-lilac); font-weight: 700; text-decoration: none; }
     .footer-musa-btn {
-      display: inline-block;
-      background-color: #ffffff;
-      color: var(--musa-deep-purple) !important;
-      padding: 0.25rem 0.9rem;
-      border-radius: 999px;
-      font-weight: 800;
-      text-decoration: none;
-      margin-right: 0.35rem;
-      transition: background-color 0.15s ease, transform 0.15s ease;
+      display: inline-block; background-color: #ffffff; color: var(--musa-deep-purple) !important;
+      padding: 0.25rem 0.9rem; border-radius: 999px; font-weight: 800; text-decoration: none;
+      margin-right: 0.35rem; transition: background-color 0.15s ease, transform 0.15s ease;
     }
-    .footer-musa-btn:hover {
-      background-color: var(--musa-lilac-soft);
-      transform: translateY(-1px);
-    }
+    .footer-musa-btn:hover { background-color: var(--musa-lilac-soft); transform: translateY(-1px); }
   </style>
 </head>
 <body>
 
-  <!-- HEADER FIJO -->
   <header class="site-header">
     <div class="site-header-inner">
       <a href="index.html" class="header-logos" id="header-logos-wrap">
@@ -655,9 +463,7 @@
       <div class="collab-container">
         <h2 class="display-title">NUESTRA CONVICCIÓN</h2>
         <p class="conviction" id="conviccion-frase"></p>
-
         <div class="collab-grid" id="pilares-container"></div>
-
         <div class="bridge-banner" id="cierre-frase"></div>
       </div>
     </section>
@@ -673,7 +479,6 @@
     <div class="join-modal-box">
       <button type="button" class="join-modal-close" id="close-join-modal" aria-label="Cerrar">✕</button>
 
-      <!-- PASO 1: FORMULARIO -->
       <div id="join-step-1">
         <h2 class="display-title" style="font-size:1.75rem; color:var(--musa-deep-purple); margin-bottom:0.35rem;">QUIERO UNIRME A MUSA</h2>
         <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1.15rem;">
@@ -701,15 +506,9 @@
               <label for="join-semestre">Semestre actual</label>
               <select id="join-semestre" required>
                 <option value="" disabled selected>Selecciona tu semestre...</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-                <option value="6">6</option>
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9">9</option>
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option><option value="9">9</option>
                 <option value="10">10</option>
               </select>
             </div>
@@ -779,7 +578,6 @@
         </form>
       </div>
 
-      <!-- PASO 2: WHATSAPP -->
       <div id="join-step-2" style="display:none; text-align:center; padding:0.75rem 0;">
         <h2 class="display-title" style="font-size:1.85rem; color:#067647; margin-bottom:0.5rem;">¡REGISTRO COMPLETADO!</h2>
         <p style="font-size:0.93rem; color:var(--text-dark);">
@@ -815,19 +613,15 @@
     const db = getFirestore(app);
     const WA_GROUP_LINK = "https://chat.whatsapp.com/BfCqKdq1b1C5liTS6GgRO0";
 
-    // Menú desplegable Comunidad
     const comunidadDropdown = document.getElementById("comunidad-dropdown");
     document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
       e.stopPropagation();
       comunidadDropdown.classList.toggle("open");
     });
     document.addEventListener("click", (e) => {
-      if (!comunidadDropdown.contains(e.target)) {
-        comunidadDropdown.classList.remove("open");
-      }
+      if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
     });
 
-    // Modal Quiero Unirme
     const joinModal = document.getElementById("join-modal");
     const joinProgSelect = document.getElementById("join-programa");
     const joinProgOtroWrap = document.getElementById("join-programa-otro-wrap");
@@ -842,16 +636,12 @@
       joinModal.classList.add("open");
     }
 
-    function cerrarModalUnirme() {
-      joinModal.classList.remove("open");
-    }
+    function cerrarModalUnirme() { joinModal.classList.remove("open"); }
 
     document.getElementById("open-join-btn").addEventListener("click", abrirModalUnirme);
     document.getElementById("close-join-modal").addEventListener("click", cerrarModalUnirme);
     document.getElementById("join-done-btn").addEventListener("click", cerrarModalUnirme);
-    joinModal.addEventListener("click", (e) => {
-      if (e.target === joinModal) cerrarModalUnirme();
-    });
+    joinModal.addEventListener("click", (e) => { if (e.target === joinModal) cerrarModalUnirme(); });
 
     joinProgSelect.addEventListener("change", () => {
       const esOtro = joinProgSelect.value === "__OTRO__";
@@ -885,15 +675,7 @@
 
       try {
         await addDoc(collection(db, "nuevos_miembros"), {
-          nombre,
-          apodo,
-          matricula,
-          programa,
-          semestre,
-          whatsapp,
-          correo,
-          rol: "miembro",
-          creadoEn: Date.now()
+          nombre, apodo, matricula, programa, semestre, whatsapp, correo, rol: "miembro", creadoEn: Date.now()
         });
 
         const nombreCorto = extraerNombreApellido(nombre);
@@ -929,11 +711,7 @@
       window.open(WA_GROUP_LINK, "_blank", "noopener");
     });
 
-    // Abrir automáticamente si viene desde el pop-up de actividades (?unirme=1)
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("unirme") === "1") {
-      abrirModalUnirme();
-    }
+    if (new URLSearchParams(window.location.search).get("unirme") === "1") abrirModalUnirme();
 
     function obtenerImagenesPost(p) {
       if (Array.isArray(p.imagenes) && p.imagenes.length > 0) return p.imagenes;
@@ -956,7 +734,6 @@
         container.innerHTML = `<div class="musa-post-card"><p style="color:var(--text-muted);">Próximamente compartiremos nuestras crónicas y actividades.</p></div>`;
         return;
       }
-
       container.innerHTML = posts.map((p) => {
         const imgs = obtenerImagenesPost(p);
         return `
@@ -987,70 +764,48 @@
           const snap = await getDocs(collection(db, "sitio"));
           snap.forEach((docSnap) => {
             const d = docSnap.data();
-            if (docSnap.id === "imagenes") {
-              fsImages = d || {};
-            } else if (docSnap.id.startsWith("post_") || d.tipo === "post") {
-              postsFirestore.push({ id: docSnap.id, ...d });
-            }
+            if (docSnap.id === "imagenes") fsImages = d || {};
+            else if (docSnap.id.startsWith("post_") || d.tipo === "post") postsFirestore.push({ id: docSnap.id, ...d });
           });
-        } catch (fsErr) {
-          console.warn("No se pudo leer Firestore:", fsErr);
-        }
+        } catch (fsErr) {}
 
-        // Logos del header
         const logoMusaHeader = fsImages.logoHeaderMusa || fsImages.logo || (data.portada && data.portada.logo) || "";
         const logoGruposHeader = fsImages.logoGrupos || "";
         let hasAnyHeaderLogo = false;
         if (logoMusaHeader) {
           const imgM = document.getElementById("header-logo-musa");
-          imgM.src = logoMusaHeader;
-          imgM.style.display = "block";
-          hasAnyHeaderLogo = true;
+          imgM.src = logoMusaHeader; imgM.style.display = "block"; hasAnyHeaderLogo = true;
         }
         if (logoGruposHeader) {
           const imgG = document.getElementById("header-logo-grupos");
-          imgG.src = logoGruposHeader;
-          imgG.style.display = "block";
-          hasAnyHeaderLogo = true;
+          imgG.src = logoGruposHeader; imgG.style.display = "block"; hasAnyHeaderLogo = true;
         }
-        if (hasAnyHeaderLogo) {
-          document.getElementById("header-brand-fallback").style.display = "none";
-        }
+        if (hasAnyHeaderLogo) document.getElementById("header-brand-fallback").style.display = "none";
 
         if (data.portada) {
           document.getElementById("hero-nombre").textContent = data.portada.nombre || "";
           document.getElementById("hero-lema").innerHTML = `${data.portada.lemaParte1 || ""}<br><span>${data.portada.lemaParte2 || ""}</span>`;
           document.getElementById("hero-subtitulo").textContent = data.portada.subtitulo || "";
           document.getElementById("hero-banner").textContent = data.portada.bannerDerecho || "";
-
           const logoSrc = fsImages.logo || data.portada.logo;
-          if (logoSrc) {
-            document.getElementById("musa-logo-container").innerHTML = `<img src="${logoSrc}" alt="Logotipo MUSA">`;
-          }
+          if (logoSrc) document.getElementById("musa-logo-container").innerHTML = `<img src="${logoSrc}" alt="Logotipo MUSA">`;
           const portadaSrc = fsImages.fotoPortada || data.portada.fotoPortada;
-          if (portadaSrc) {
-            document.getElementById("musa-cover-container").innerHTML = `<img src="${portadaSrc}" class="musa-hero-photo" alt="MUSA La Salle Bajío">`;
-          }
+          if (portadaSrc) document.getElementById("musa-cover-container").innerHTML = `<img src="${portadaSrc}" class="musa-hero-photo" alt="MUSA La Salle Bajío">`;
         }
 
         if (data.identidad) {
           document.getElementById("quienes-titulo").textContent = data.identidad.quienesTitulo || "¿QUIÉNES SOMOS?";
           document.getElementById("quienes-texto").innerHTML = marked.parse(data.identidad.quienesTexto || "");
           const quienesSrc = fsImages.fotoQuienes || data.identidad.fotoQuienes;
-          if (quienesSrc) {
-            document.getElementById("musa-quienes-img").innerHTML = `<img src="${quienesSrc}" class="framed-photo" alt="Actividad MUSA">`;
-          }
+          if (quienesSrc) document.getElementById("musa-quienes-img").innerHTML = `<img src="${quienesSrc}" class="framed-photo" alt="Actividad MUSA">`;
 
           document.getElementById("enfermeria-titulo").textContent = data.identidad.enfermeriaTitulo || "LIDERAZGO DESDE EL CUIDADO";
           document.getElementById("enfermeria-subtitulo").textContent = data.identidad.enfermeriaSubtitulo || "";
           document.getElementById("enfermeria-texto-1").innerHTML = marked.parse(data.identidad.enfermeriaTexto1 || "");
           const enfSrc = fsImages.fotoEnfermeria || data.identidad.fotoEnfermeria;
-          if (enfSrc) {
-            document.getElementById("musa-enfermeria-img").innerHTML = `<img src="${enfSrc}" class="framed-photo" alt="Equipo Enfermería MUSA">`;
-          }
+          if (enfSrc) document.getElementById("musa-enfermeria-img").innerHTML = `<img src="${enfSrc}" class="framed-photo" alt="Equipo Enfermería MUSA">`;
           document.getElementById("enfermeria-texto-2").innerHTML = marked.parse(data.identidad.enfermeriaTexto2 || "");
-          document.getElementById("enfermeria-lista").innerHTML = (data.identidad.enfermeriaPuntos || [])
-            .map((item) => `<li>${item}</li>`).join("");
+          document.getElementById("enfermeria-lista").innerHTML = (data.identidad.enfermeriaPuntos || []).map((item) => `<li>${item}</li>`).join("");
         }
 
         if (data.ejes) {
@@ -1081,15 +836,13 @@
           document.getElementById("cierre-frase").innerHTML = data.conviccion.fraseCierreHtml || "";
         }
 
-        const todosLosPosts = ordenarPostsPorFecha(postsFirestore);
-        renderizarListaBlog(todosLosPosts);
+        renderizarListaBlog(ordenarPostsPorFecha(postsFirestore));
 
         if (data.contacto) {
           const textoLimpio = (data.contacto.textoFooter || "").replace(/^MUSA\s*·?\s*/i, "");
           const instagramHtml = data.contacto.instagramHandle
             ? ` · Instagram: <a href="${data.contacto.instagramUrl || "#"}" target="_blank" rel="noopener">${data.contacto.instagramHandle}</a>`
             : "";
-
           document.getElementById("footer-texto").innerHTML =
             `<a href="https://somosmusa.com.mx" class="footer-musa-btn">MUSA</a> ${textoLimpio ? "· " + textoLimpio : ""}${instagramHtml}`;
         }
