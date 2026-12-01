@@ -29,12 +29,11 @@
       transition: background-color 0.25s ease;
     }
 
-    /* ENCABEZADO FIJO */
+    /* ENCABEZADO ESTÁTICO */
     .topbar {
       background: var(--ev-bg);
       padding: 0.75rem 1.25rem 0;
       position: relative;
-      top: 0;
       z-index: 40;
     }
     .topbar-inner {
@@ -47,404 +46,92 @@
       align-items: center;
       gap: 1rem;
     }
-    .header-logos {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      text-decoration: none;
-    }
-    .header-logos img {
-      height: 36px;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-    .brand {
-      font-weight: 900;
-      font-size: 1.05rem;
-      color: var(--ev-accent);
-      text-decoration: none;
-    }
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-    }
+    .header-logos { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; }
+    .header-logos img { height: 36px; width: auto; object-fit: contain; display: block; }
+    .brand { font-weight: 900; font-size: 1.05rem; color: var(--ev-accent); text-decoration: none; }
+    .topbar-right { display: flex; align-items: center; gap: 0.55rem; }
 
-    /* DESPLEGABLE COMUNIDAD */
     .comunidad-dropdown { position: relative; }
     .comunidad-trigger {
-      background-color: #ffffff;
-      color: var(--ev-accent);
-      border: 2px solid var(--ev-accent);
-      padding: 0.5rem 1.2rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.85rem;
-      cursor: pointer;
-      font-family: inherit;
+      background-color: #ffffff; color: var(--ev-accent); border: 2px solid var(--ev-accent);
+      padding: 0.5rem 1.2rem; border-radius: 999px; font-weight: 800; font-size: 0.85rem; cursor: pointer; font-family: inherit;
     }
     .comunidad-menu {
-      position: absolute;
-      top: calc(100% + 0.45rem);
-      right: 0;
-      display: none;
-      flex-direction: column;
-      gap: 0.4rem;
-      min-width: 155px;
-      z-index: 60;
+      position: absolute; top: calc(100% + 0.45rem); right: 0; display: none;
+      flex-direction: column; gap: 0.4rem; min-width: 155px; z-index: 60;
     }
     .comunidad-dropdown.open .comunidad-menu { display: flex; }
     .comunidad-item {
-      text-align: center;
-      text-decoration: none;
-      padding: 0.5rem 1.15rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.84rem;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      text-align: center; text-decoration: none; padding: 0.5rem 1.15rem; border-radius: 999px;
+      font-weight: 800; font-size: 0.84rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
     }
-    .comunidad-item.outline {
-      background-color: #ffffff;
-      color: var(--ev-accent);
-      border: 2px solid var(--ev-accent);
-    }
-    .comunidad-item.solid {
-      background-color: var(--ev-accent);
-      color: #ffffff;
-      border: 2px solid var(--ev-accent);
-    }
+    .comunidad-item.outline { background-color: #ffffff; color: var(--ev-accent); border: 2px solid var(--ev-accent); }
+    .comunidad-item.solid { background-color: var(--ev-accent); color: #ffffff; border: 2px solid var(--ev-accent); }
 
     .ev-btn {
-      background-color: var(--ev-accent);
-      color: #ffffff;
-      border: 2px solid var(--ev-accent);
-      padding: 0.55rem 1.45rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.86rem;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      letter-spacing: 0.02em;
-      transition: opacity 0.15s ease, transform 0.15s ease;
+      background-color: var(--ev-accent); color: #ffffff; border: 2px solid var(--ev-accent);
+      padding: 0.55rem 1.45rem; border-radius: 999px; font-weight: 800; font-size: 0.86rem; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+      letter-spacing: 0.02em; transition: opacity 0.15s ease, transform 0.15s ease;
     }
     .ev-btn:hover { opacity: 0.92; transform: translateY(-1px); }
     .ev-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
-    /* CONTENEDOR */
-    .ev-main {
-      max-width: 780px;
-      width: 100%;
-      margin: 1.75rem auto 2.5rem;
-      padding: 0 1.25rem;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-
-    .flyer-wrap {
-      max-width: 420px;
-      width: 100%;
-      margin: 0 auto;
-      border-radius: 26px;
-      overflow: hidden;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
-      background: #cfd7df;
-    }
-    .flyer-wrap img {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    .ev-card {
-      background: rgba(255, 255, 255, 0.88);
-      border: 1.8px solid var(--ev-accent);
-      border-radius: 26px;
-      padding: 1.85rem;
-    }
-    @media (max-width: 600px) {
-      .ev-card { padding: 1.35rem; }
-    }
-
-    .ev-title {
-      font-weight: 900;
-      font-size: clamp(1.75rem, 4.5vw, 2.35rem);
-      color: var(--ev-accent);
-      line-height: 1.1;
-      text-align: center;
-      margin-bottom: 1.1rem;
-      letter-spacing: -0.02em;
-    }
-
-    .ev-meta-pills {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.65rem;
-      margin-bottom: 1.35rem;
-    }
-    .ev-pill {
-      background: var(--ev-accent);
-      color: #ffffff;
-      font-size: 0.84rem;
-      font-weight: 800;
-      padding: 0.5rem 1.35rem;
-      border-radius: 999px;
-      text-align: center;
-    }
-
-    #ev-info-body {
-      font-size: 0.96rem;
-      color: var(--text-dark);
-    }
-    #ev-info-body h1, #ev-info-body h2, #ev-info-body h3 {
-      color: var(--ev-accent);
-      margin: 1rem 0 0.45rem;
-    }
+    .ev-main { max-width: 780px; width: 100%; margin: 1.75rem auto 2.5rem; padding: 0 1.25rem; flex: 1; display: flex; flex-direction: column; gap: 1.5rem; }
+    .flyer-wrap { max-width: 420px; width: 100%; margin: 0 auto; border-radius: 26px; overflow: hidden; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1); background: #cfd7df; }
+    .flyer-wrap img { width: 100%; height: auto; display: block; }
+    .ev-card { background: rgba(255, 255, 255, 0.88); border: 1.8px solid var(--ev-accent); border-radius: 26px; padding: 1.85rem; }
+    @media (max-width: 600px) { .ev-card { padding: 1.35rem; } }
+    .ev-title { font-weight: 900; font-size: clamp(1.75rem, 4.5vw, 2.35rem); color: var(--ev-accent); line-height: 1.1; text-align: center; margin-bottom: 1.1rem; letter-spacing: -0.02em; }
+    .ev-meta-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.65rem; margin-bottom: 1.35rem; }
+    .ev-pill { background: var(--ev-accent); color: #ffffff; font-size: 0.84rem; font-weight: 800; padding: 0.5rem 1.35rem; border-radius: 999px; text-align: center; }
+    #ev-info-body { font-size: 0.96rem; color: var(--text-dark); }
+    #ev-info-body h1, #ev-info-body h2, #ev-info-body h3 { color: var(--ev-accent); margin: 1rem 0 0.45rem; }
     #ev-info-body p { margin-bottom: 0.85rem; }
     #ev-info-body ul, #ev-info-body ol { margin: 0.5rem 0 1rem 1.4rem; }
+    .ev-cta-wrap { display: flex; justify-content: center; margin-top: 1.5rem; }
 
-    .ev-cta-wrap {
-      display: flex;
-      justify-content: center;
-      margin-top: 1.5rem;
-    }
-
-    /* MÁS INFORMACIÓN (PANELES + PROGRAMA) */
-    .more-info-heading {
-      font-weight: 900;
-      font-size: clamp(1.55rem, 4vw, 2.1rem);
-      color: var(--ev-accent);
-      text-align: center;
-      text-transform: uppercase;
-      margin-bottom: 1rem;
-      letter-spacing: -0.01em;
-    }
-    .more-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.6rem;
-      margin-bottom: 1.4rem;
-    }
-    .more-tab-btn {
-      background: var(--ev-lilac);
-      color: #ffffff;
-      border: none;
-      padding: 0.55rem 1.35rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.82rem;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background-color 0.15s ease, transform 0.15s ease;
-    }
+    .more-info-heading { font-weight: 900; font-size: clamp(1.55rem, 4vw, 2.1rem); color: var(--ev-accent); text-align: center; text-transform: uppercase; margin-bottom: 1rem; letter-spacing: -0.01em; }
+    .more-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-bottom: 1.4rem; }
+    .more-tab-btn { background: var(--ev-lilac); color: #ffffff; border: none; padding: 0.55rem 1.35rem; border-radius: 999px; font-weight: 800; font-size: 0.82rem; text-transform: uppercase; cursor: pointer; transition: background-color 0.15s ease, transform 0.15s ease; }
     .more-tab-btn:hover { transform: translateY(-1px); }
-    .more-tab-btn.is-active {
-      background: var(--ev-accent);
-      color: #ffffff;
-    }
-    .more-panel-title {
-      font-weight: 900;
-      font-size: 1.4rem;
-      color: var(--ev-accent);
-      text-align: center;
-      margin-bottom: 1rem;
-    }
-    .more-panel-text {
-      font-size: 0.95rem;
-      color: var(--text-dark);
-    }
+    .more-tab-btn.is-active { background: var(--ev-accent); color: #ffffff; }
+    .more-panel-title { font-weight: 900; font-size: 1.4rem; color: var(--ev-accent); text-align: center; margin-bottom: 1rem; }
+    .more-panel-text { font-size: 0.95rem; color: var(--text-dark); }
     .more-panel-text p { margin-bottom: 0.8rem; }
     .more-panel-text ul, .more-panel-text ol { margin: 0.45rem 0 0.9rem 1.4rem; }
 
-    /* CUADRÍCULA DE PROGRAMA */
-    .program-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-    .program-row {
-      display: grid;
-      grid-template-columns: 1fr 2fr 1.15fr;
-      gap: 0.55rem;
-    }
-    .program-cell {
-      background: var(--ev-accent);
-      color: #ffffff;
-      border-radius: 999px;
-      padding: 0.62rem 1rem;
-      font-weight: 700;
-      font-size: 0.86rem;
-      text-align: center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1.25;
-    }
-    .program-break {
-      background: var(--ev-accent);
-      color: #ffffff;
-      border-radius: 999px;
-      padding: 0.62rem 1.1rem;
-      font-weight: 800;
-      font-size: 0.88rem;
-      text-align: center;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
+    .program-grid { display: flex; flex-direction: column; gap: 0.6rem; }
+    .program-row { display: grid; grid-template-columns: 1fr 2fr 1.15fr; gap: 0.55rem; }
+    .program-cell { background: var(--ev-accent); color: #ffffff; border-radius: 999px; padding: 0.62rem 1rem; font-weight: 700; font-size: 0.86rem; text-align: center; display: flex; align-items: center; justify-content: center; line-height: 1.25; }
+    .program-break { background: var(--ev-accent); color: #ffffff; border-radius: 999px; padding: 0.62rem 1.1rem; font-weight: 800; font-size: 0.88rem; text-align: center; text-transform: uppercase; letter-spacing: 0.04em; }
     @media (max-width: 600px) {
-      .program-row {
-        grid-template-columns: 1fr;
-        background: rgba(74, 20, 92, 0.06);
-        padding: 0.55rem;
-        border-radius: 18px;
-      }
+      .program-row { grid-template-columns: 1fr; background: rgba(74, 20, 92, 0.06); padding: 0.55rem; border-radius: 18px; }
       .program-cell { border-radius: 12px; }
     }
 
-    /* POP-UP DE REGISTRO */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(31, 22, 39, 0.58);
-      backdrop-filter: blur(3px);
-      z-index: 100;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-    }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(31, 22, 39, 0.58); backdrop-filter: blur(3px); z-index: 100; display: none; align-items: center; justify-content: center; padding: 1rem; }
     .modal-backdrop.open { display: flex; }
-    .modal-box {
-      background: #ffffff;
-      border: 2.5px solid var(--ev-accent);
-      border-radius: 28px;
-      width: 100%;
-      max-width: 600px;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 1.85rem;
-      position: relative;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
-    }
-    .modal-close {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(74, 20, 92, 0.1);
-      color: var(--ev-accent);
-      font-weight: 900;
-      cursor: pointer;
-    }
-
-    .form-title {
-      font-weight: 900;
-      font-size: 1.55rem;
-      color: var(--ev-accent);
-      margin-bottom: 0.3rem;
-      text-transform: uppercase;
-    }
+    .modal-box { background: #ffffff; border: 2.5px solid var(--ev-accent); border-radius: 28px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; padding: 1.85rem; position: relative; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22); }
+    .modal-close { position: absolute; top: 1rem; right: 1rem; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(74, 20, 92, 0.1); color: var(--ev-accent); font-weight: 900; cursor: pointer; }
+    .form-title { font-weight: 900; font-size: 1.55rem; color: var(--ev-accent); margin-bottom: 0.3rem; text-transform: uppercase; }
     .form-group { margin-bottom: 0.95rem; }
-    .form-group label {
-      display: block;
-      font-size: 0.83rem;
-      font-weight: 700;
-      color: var(--text-dark);
-      margin-bottom: 0.3rem;
-    }
-    .form-group input,
-    .form-group select {
-      width: 100%;
-      padding: 0.7rem 0.9rem;
-      border: 1.5px solid rgba(0, 0, 0, 0.18);
-      border-radius: 12px;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.93rem;
-      background: #ffffff;
-    }
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.9rem;
-    }
-    @media (max-width: 560px) {
-      .form-row { grid-template-columns: 1fr; }
-    }
-    .status-msg {
-      margin-top: 0.75rem;
-      font-weight: 700;
-      font-size: 0.88rem;
-      text-align: center;
-    }
+    .form-group label { display: block; font-size: 0.83rem; font-weight: 700; color: var(--text-dark); margin-bottom: 0.3rem; }
+    .form-group input, .form-group select { width: 100%; padding: 0.7rem 0.9rem; border: 1.5px solid rgba(0, 0, 0, 0.18); border-radius: 12px; font-family: 'Inter', sans-serif; font-size: 0.93rem; background: #ffffff; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+    .status-msg { margin-top: 0.75rem; font-weight: 700; font-size: 0.88rem; text-align: center; }
     .status-msg.err { color: #b42318; }
 
-    /* ÉXITO EN POP-UP */
-    .success-box {
-      display: none;
-      text-align: center;
-      padding: 2rem 0.75rem 1.25rem;
-    }
-    .success-box h3 {
-      font-weight: 900;
-      font-size: 1.85rem;
-      color: #417526;
-      letter-spacing: -0.01em;
-      margin-bottom: 0.65rem;
-    }
-    .success-box p {
-      color: var(--text-dark);
-      margin-bottom: 1.25rem;
-      font-size: 0.96rem;
-      max-width: 420px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-    .success-qr-wrap {
-      display: none;
-      margin: 0 auto 1.35rem;
-      padding: 1rem;
-      border: 1.5px dashed var(--ev-accent);
-      border-radius: 18px;
-      max-width: 260px;
-      background: #fcfbf5;
-    }
-    .success-qr-wrap img {
-      width: 190px;
-      height: 190px;
-      display: block;
-      margin: 0 auto 0.5rem;
-    }
-    .success-qr-wrap small {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
+    .success-box { display: none; text-align: center; padding: 2rem 0.75rem 1.25rem; }
+    .success-box h3 { font-weight: 900; font-size: 1.85rem; color: #417526; letter-spacing: -0.01em; margin-bottom: 0.65rem; }
+    .success-box p { color: var(--text-dark); margin-bottom: 1.25rem; font-size: 0.96rem; max-width: 420px; margin-left: auto; margin-right: auto; }
+    .success-qr-wrap { display: none; margin: 0 auto 1.35rem; padding: 1rem; border: 1.5px dashed var(--ev-accent); border-radius: 18px; max-width: 260px; background: #fcfbf5; }
+    .success-qr-wrap img { width: 190px; height: 190px; display: block; margin: 0 auto 0.5rem; }
+    .success-qr-wrap small { display: block; font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
 
-    footer {
-      text-align: center;
-      padding: 1.25rem 1rem 2rem;
-      font-size: 0.82rem;
-      color: var(--ev-accent);
-      margin-top: auto;
-      line-height: 1.45;
-    }
-    footer a {
-      color: var(--ev-accent);
-      font-weight: 800;
-      text-decoration: none;
-    }
+    footer { text-align: center; padding: 1.25rem 1rem 2rem; font-size: 0.82rem; color: var(--ev-accent); margin-top: auto; line-height: 1.45; }
+    footer a { color: var(--ev-accent); font-weight: 800; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -473,21 +160,15 @@
     <div id="ev-loading" class="ev-card" style="text-align:center;">Cargando información del evento...</div>
 
     <div id="ev-content" style="display:none; flex-direction:column; gap:1.5rem;">
-      <div id="ev-flyer-wrap" class="flyer-wrap" style="display:none;">
-        <img id="ev-flyer-img" alt="Flyer del evento" />
-      </div>
+      <div id="ev-flyer-wrap" class="flyer-wrap" style="display:none;"><img id="ev-flyer-img" alt="Flyer del evento" /></div>
 
-      <!-- TARJETA PRINCIPAL DEL EVENTO -->
       <section class="ev-card">
         <h1 id="ev-title" class="ev-title"></h1>
         <div id="ev-pills" class="ev-meta-pills"></div>
         <div id="ev-info-body"></div>
-        <div id="ev-cta-wrap" class="ev-cta-wrap" style="display:none;">
-          <button type="button" id="open-reg-modal-btn" class="ev-btn">REGISTRARME</button>
-        </div>
+        <div id="ev-cta-wrap" class="ev-cta-wrap" style="display:none;"><button type="button" id="open-reg-modal-btn" class="ev-btn">REGISTRARME</button></div>
       </section>
 
-      <!-- TARJETA OPCIONAL: MÁS INFORMACIÓN -->
       <section id="ev-more-info-card" class="ev-card" style="display:none;">
         <h2 class="more-info-heading">MÁS INFORMACIÓN</h2>
         <div id="more-tabs-bar" class="more-tabs"></div>
@@ -496,48 +177,28 @@
     </div>
   </main>
 
-  <!-- POP-UP DE REGISTRO -->
   <div id="reg-modal" class="modal-backdrop">
     <div class="modal-box">
       <button type="button" class="modal-close" id="close-reg-modal-btn" aria-label="Cerrar">✕</button>
-
       <div id="ev-form-header">
         <h2 class="form-title">REGISTRO AL EVENTO</h2>
-        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.15rem;">
-          Completa tus datos para confirmar tu inscripción.
-        </p>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.15rem;">Completa tus datos para confirmar tu inscripción.</p>
       </div>
 
       <form id="ev-reg-form">
         <div class="form-row">
-          <div class="form-group">
-            <label for="reg-nombre">Nombre completo</label>
-            <input type="text" id="reg-nombre" required placeholder="Ej. Sofía Martínez López" />
-          </div>
-          <div class="form-group">
-            <label for="reg-correo">Correo electrónico</label>
-            <input type="email" id="reg-correo" required placeholder="nombre@ejemplo.com" />
-          </div>
+          <div class="form-group"><label for="reg-nombre">Nombre completo</label><input type="text" id="reg-nombre" required placeholder="Ej. Sofía Martínez López" /></div>
+          <div class="form-group"><label for="reg-correo">Correo electrónico</label><input type="email" id="reg-correo" required placeholder="nombre@ejemplo.com" /></div>
         </div>
-
         <div class="form-row">
-          <div class="form-group">
-            <label for="reg-matricula">Matrícula</label>
-            <input type="text" id="reg-matricula" required placeholder="Ej. 123456" />
-          </div>
+          <div class="form-group"><label for="reg-matricula">Matrícula</label><input type="text" id="reg-matricula" required placeholder="Ej. 123456" /></div>
           <div class="form-group">
             <label for="reg-semestre">Semestre</label>
             <select id="reg-semestre" required>
               <option value="" disabled selected>Selecciona tu semestre...</option>
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-              <option value="8">8</option>
-              <option value="9">9</option>
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+              <option value="7">7</option><option value="8">8</option><option value="9">9</option>
               <option value="10">10</option>
             </select>
           </div>
@@ -592,7 +253,6 @@
         </div>
 
         <div id="ev-extra-questions"></div>
-
         <button type="submit" class="ev-btn" id="reg-submit-btn" style="width:100%;">Registrarme</button>
         <p id="reg-status" class="status-msg"></p>
       </form>
@@ -631,10 +291,8 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-
     const MAIL_API_URL = "https://api.somosmusa.com.mx/enviar_confirmacion.php";
 
-    // Menú desplegable Comunidad
     const comunidadDropdown = document.getElementById("comunidad-dropdown");
     document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -644,28 +302,15 @@
       if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
     });
 
-    // Cargar logos del header desde Firestore
     getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
       if (!snap.exists()) return;
       const fsImages = snap.data() || {};
       const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
       const logoGrupos = fsImages.logoGrupos || "";
       let hasAnyLogo = false;
-      if (logoMusa) {
-        const imgM = document.getElementById("header-logo-musa");
-        imgM.src = logoMusa;
-        imgM.style.display = "block";
-        hasAnyLogo = true;
-      }
-      if (logoGrupos) {
-        const imgG = document.getElementById("header-logo-grupos");
-        imgG.src = logoGrupos;
-        imgG.style.display = "block";
-        hasAnyLogo = true;
-      }
-      if (hasAnyLogo) {
-        document.getElementById("header-brand-fallback").style.display = "none";
-      }
+      if (logoMusa) { const imgM = document.getElementById("header-logo-musa"); imgM.src = logoMusa; imgM.style.display = "block"; hasAnyLogo = true; }
+      if (logoGrupos) { const imgG = document.getElementById("header-logo-grupos"); imgG.src = logoGrupos; imgG.style.display = "block"; hasAnyLogo = true; }
+      if (hasAnyLogo) document.getElementById("header-brand-fallback").style.display = "none";
     }).catch(() => {});
 
     let currentEvent = null;
@@ -684,17 +329,12 @@
       document.getElementById("reg-status").textContent = "";
       regModal.classList.add("open");
     }
-
-    function cerrarModalRegistro() {
-      regModal.classList.remove("open");
-    }
+    function cerrarModalRegistro() { regModal.classList.remove("open"); }
 
     document.getElementById("open-reg-modal-btn").addEventListener("click", abrirModalRegistro);
     document.getElementById("close-reg-modal-btn").addEventListener("click", cerrarModalRegistro);
     document.getElementById("ev-back-btn").addEventListener("click", cerrarModalRegistro);
-    regModal.addEventListener("click", (e) => {
-      if (e.target === regModal) cerrarModalRegistro();
-    });
+    regModal.addEventListener("click", (e) => { if (e.target === regModal) cerrarModalRegistro(); });
 
     progSelect.addEventListener("change", () => {
       const esOtro = progSelect.value === "__OTRO__";
@@ -708,105 +348,49 @@
       const tabsBar = document.getElementById("more-tabs-bar");
       const tabsContent = document.getElementById("more-tabs-content");
 
-      const paneles = Array.isArray(ev.panelesInfo)
-        ? ev.panelesInfo.filter((p) => p && (p.titulo || p.contenido))
-        : [];
-      const programa = Array.isArray(ev.programaEvento)
-        ? ev.programaEvento.filter((item) => item && (item.actividad || item.texto))
-        : [];
+      const paneles = Array.isArray(ev.panelesInfo) ? ev.panelesInfo.filter((p) => p && (p.titulo || p.contenido)) : [];
+      const programa = Array.isArray(ev.programaEvento) ? ev.programaEvento.filter((item) => item && (item.actividad || item.texto)) : [];
 
       const tabs = [];
-      paneles.forEach((p, idx) => {
-        tabs.push({
-          id: `panel_${idx}`,
-          label: p.titulo || `Información ${idx + 1}`,
-          tipo: "texto",
-          titulo: p.titulo || "",
-          contenido: p.contenido || ""
-        });
-      });
-
-      if (programa.length) {
-        tabs.push({
-          id: "programa",
-          label: "Programa",
-          tipo: "programa",
-          titulo: "Programa del Evento",
-          items: programa
-        });
-      }
-
-      if (!tabs.length) {
-        card.style.display = "none";
-        return;
-      }
+      paneles.forEach((p, idx) => tabs.push({ id: `panel_${idx}`, label: p.titulo || `Información ${idx + 1}`, tipo: "texto", titulo: p.titulo || "", contenido: p.contenido || "" }));
+      if (programa.length) tabs.push({ id: "programa", label: "Programa", tipo: "programa", titulo: "Programa del Evento", items: programa });
+      if (!tabs.length) { card.style.display = "none"; return; }
 
       card.style.display = "block";
-
       function activarTab(tabId) {
-        tabsBar.querySelectorAll(".more-tab-btn").forEach((b) => {
-          b.classList.toggle("is-active", b.dataset.tab === tabId);
-        });
+        tabsBar.querySelectorAll(".more-tab-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === tabId));
         const tab = tabs.find((t) => t.id === tabId) || tabs[0];
         if (tab.tipo === "programa") {
           tabsContent.innerHTML = `
             <h3 class="more-panel-title">${tab.titulo}</h3>
             <div class="program-grid">
-              ${tab.items.map((row) => {
-                if (row.tipo === "descanso") {
-                  return `<div class="program-break">${row.texto || "Descanso"}</div>`;
-                }
-                return `
-                  <div class="program-row">
-                    <div class="program-cell">${row.hora || "-"}</div>
-                    <div class="program-cell">${row.actividad || "-"}</div>
-                    <div class="program-cell">${row.imparte || "-"}</div>
-                  </div>
-                `;
-              }).join("")}
+              ${tab.items.map((row) => row.tipo === "descanso"
+                ? `<div class="program-break">${row.texto || "Descanso"}</div>`
+                : `<div class="program-row"><div class="program-cell">${row.hora || "-"}</div><div class="program-cell">${row.actividad || "-"}</div><div class="program-cell">${row.imparte || "-"}</div></div>`
+              ).join("")}
             </div>
           `;
         } else {
-          tabsContent.innerHTML = `
-            <h3 class="more-panel-title">${tab.titulo}</h3>
-            <div class="more-panel-text">${marked.parse(tab.contenido || "")}</div>
-          `;
+          tabsContent.innerHTML = `<h3 class="more-panel-title">${tab.titulo}</h3><div class="more-panel-text">${marked.parse(tab.contenido || "")}</div>`;
         }
       }
-
-      tabsBar.innerHTML = tabs.map((t) => `
-        <button type="button" class="more-tab-btn" data-tab="${t.id}">${t.label}</button>
-      `).join("");
-
-      tabsBar.querySelectorAll(".more-tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => activarTab(btn.dataset.tab));
-      });
-
+      tabsBar.innerHTML = tabs.map((t) => `<button type="button" class="more-tab-btn" data-tab="${t.id}">${t.label}</button>`).join("");
+      tabsBar.querySelectorAll(".more-tab-btn").forEach((btn) => btn.addEventListener("click", () => activarTab(btn.dataset.tab)));
       activarTab(tabs[0].id);
     }
 
     async function cargarEvento() {
-      const params = new URLSearchParams(window.location.search);
-      currentEventId = params.get("id") || "";
+      currentEventId = new URLSearchParams(window.location.search).get("id") || "";
       const loading = document.getElementById("ev-loading");
-
-      if (!currentEventId) {
-        loading.textContent = "No se especificó ningún evento.";
-        return;
-      }
+      if (!currentEventId) { loading.textContent = "No se especificó ningún evento."; return; }
 
       try {
         const snap = await getDoc(doc(db, "eventos", currentEventId));
-        if (!snap.exists()) {
-          loading.textContent = "No se encontró el evento solicitado.";
-          return;
-        }
-
+        if (!snap.exists()) { loading.textContent = "No se encontró el evento solicitado."; return; }
         currentEvent = snap.data();
 
         document.documentElement.style.setProperty("--ev-bg", currentEvent.colorFondo || "#fcfbf5");
         document.documentElement.style.setProperty("--ev-accent", currentEvent.colorAcento || "#4a145c");
-
         document.title = `${currentEvent.titulo || "Evento"} | MUSA La Salle Bajío`;
         document.getElementById("ev-title").textContent = currentEvent.titulo || "Evento MUSA";
 
@@ -820,10 +404,7 @@
         if (currentEvent.hora) pills.push(currentEvent.hora);
         if (currentEvent.lugar) pills.push(currentEvent.lugar);
         document.getElementById("ev-pills").innerHTML = pills.map((p) => `<span class="ev-pill">${p}</span>`).join("");
-
-        document.getElementById("ev-info-body").innerHTML = marked.parse(
-          currentEvent.infoCompleta || currentEvent.descripcionRapida || ""
-        );
+        document.getElementById("ev-info-body").innerHTML = marked.parse(currentEvent.infoCompleta || currentEvent.descripcionRapida || "");
 
         const extraContainer = document.getElementById("ev-extra-questions");
         const preguntas = Array.isArray(currentEvent.preguntasExtra) ? currentEvent.preguntasExtra : [];
@@ -836,12 +417,8 @@
           `).join("");
         }
 
-        if (currentEvent.habilitarRegistro !== false) {
-          document.getElementById("ev-cta-wrap").style.display = "flex";
-        }
-
+        if (currentEvent.habilitarRegistro !== false) document.getElementById("ev-cta-wrap").style.display = "flex";
         renderMasInformacion(currentEvent);
-
         loading.style.display = "none";
         document.getElementById("ev-content").style.display = "flex";
       } catch (err) {
@@ -862,51 +439,31 @@
       const correo = document.getElementById("reg-correo").value.trim();
       const matricula = document.getElementById("reg-matricula").value.trim();
       const semestre = document.getElementById("reg-semestre").value;
-      const programaFinal = progSelect.value === "__OTRO__"
-        ? progOtroInput.value.trim()
-        : progSelect.value;
+      const programaFinal = progSelect.value === "__OTRO__" ? progOtroInput.value.trim() : progSelect.value;
 
       const respuestasExtra = {};
-      document.querySelectorAll(".extra-q-input").forEach((inp) => {
-        respuestasExtra[inp.dataset.question] = inp.value.trim();
-      });
+      document.querySelectorAll(".extra-q-input").forEach((inp) => { respuestasExtra[inp.dataset.question] = inp.value.trim(); });
 
       try {
         const docRef = await addDoc(collection(db, "registros_eventos"), {
-          eventoId: currentEventId,
-          eventoTitulo: currentEvent?.titulo || "",
-          nombre,
-          correo,
-          matricula,
-          programa: programaFinal,
-          semestre,
-          respuestasExtra,
-          asistio: false,
-          registradoEn: Date.now()
+          eventoId: currentEventId, eventoTitulo: currentEvent?.titulo || "",
+          nombre, correo, matricula, programa: programaFinal, semestre, respuestasExtra,
+          asistio: false, registradoEn: Date.now()
         });
 
         const requiereQR = Boolean(currentEvent?.requiereQR);
         const qrData = `MUSA|${currentEventId}|${docRef.id}`;
-        const qrUrl = requiereQR
-          ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(qrData)}`
-          : "";
+        const qrUrl = requiereQR ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(qrData)}` : "";
 
         fetch(MAIL_API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            nombre,
-            correo,
-            eventoTitulo: currentEvent?.titulo || "",
-            fecha: currentEvent?.fecha || "",
-            hora: currentEvent?.hora || "",
-            lugar: currentEvent?.lugar || "",
-            requiereQR,
-            registroId: docRef.id,
-            qrData,
-            qrUrl
+            nombre, correo, eventoTitulo: currentEvent?.titulo || "",
+            fecha: currentEvent?.fecha || "", hora: currentEvent?.hora || "", lugar: currentEvent?.lugar || "",
+            requiereQR, registroId: docRef.id, qrData, qrUrl
           })
-        }).catch((mailErr) => console.warn("Registro guardado, pero falló el envío de correo:", mailErr));
+        }).catch((mailErr) => console.warn("Error enviando correo:", mailErr));
 
         document.getElementById("ev-reg-form").reset();
         progOtroWrap.style.display = "none";
