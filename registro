@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiero Unirme | MUSA La Salle Bajío</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --musa-deep-purple: #4a145c;
+      --musa-lilac: #c59cd9;
+      --musa-lilac-soft: #efe5f5;
+      --musa-blue: #7d93c8;
+      --musa-cream: #fcfbf5;
+      --text-dark: #1f1627;
+      --text-muted: #4b3f54;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--musa-cream);
+      color: var(--text-dark);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .display-title {
+      font-family: 'Anton', Impact, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      line-height: 1.08;
+    }
+
+    /* HEADER ESTÁTICO */
+    .site-header {
+      position: relative;
+      z-index: 50;
+      background-color: var(--musa-cream);
+      border-bottom: 2px dotted #8a7b94;
+      padding: 0.65rem 1.25rem;
+    }
+    .site-header-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .header-logos {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+    }
+    .header-logos img {
+      height: 38px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .header-brand-fallback {
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--musa-deep-purple);
+    }
+
+    .musa-btn {
+      background-color: var(--musa-deep-purple);
+      color: #ffffff;
+      border: 2px solid var(--musa-deep-purple);
+      padding: 0.6rem 1.4rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      transition: opacity 0.15s ease;
+    }
+    .musa-btn:hover { opacity: 0.92; }
+    .musa-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .musa-btn.outline {
+      background-color: transparent;
+      color: var(--musa-deep-purple);
+    }
+
+    /* CONTENEDOR PRINCIPAL */
+    .reg-main {
+      max-width: 640px;
+      width: 100%;
+      margin: 2rem auto 3.5rem;
+      padding: 0 1rem;
+      flex: 1;
+    }
+    .reg-card {
+      background: #ffffff;
+      border: 2px solid var(--musa-lilac);
+      border-radius: 24px;
+      padding: 2rem;
+      box-shadow: 0 12px 30px rgba(74, 20, 92, 0.08);
+    }
+    .reg-title {
+      font-size: clamp(1.75rem, 5vw, 2.3rem);
+      color: var(--musa-deep-purple);
+      margin-bottom: 0.4rem;
+      text-align: center;
+    }
+    .reg-sub {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--musa-deep-purple);
+      margin-bottom: 0.35rem;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 0.72rem 0.9rem;
+      border: 1.5px solid var(--musa-lilac);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 16px;
+      background: var(--musa-cream);
+      color: var(--text-dark);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+
+    .wa-preview-box {
+      background: var(--musa-lilac-soft);
+      border: 1.5px dashed var(--musa-deep-purple);
+      border-radius: 14px;
+      padding: 1rem;
+      font-size: 0.92rem;
+      color: var(--text-dark);
+      margin: 1.15rem 0 1.35rem;
+      text-align: left;
+    }
+    .wa-btn {
+      background-color: #25D366;
+      color: #ffffff;
+      border: 2px solid #25D366;
+      padding: 0.8rem 1.5rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      width: 100%;
+      text-decoration: none;
+      font-family: inherit;
+    }
+    .wa-btn:hover { opacity: 0.92; }
+
+    footer {
+      background-color: var(--musa-deep-purple);
+      color: #ffffff;
+      text-align: center;
+      padding: 1.5rem 1rem;
+      font-size: 0.85rem;
+      margin-top: auto;
+    }
+    footer a { color: var(--musa-lilac); font-weight: 700; text-decoration: none; }
+
+    @media (max-width: 600px) {
+      .site-header { padding: 0.6rem 0.9rem; }
+      .header-logos img { height: 30px; }
+      .reg-main { margin: 1.25rem auto 2.5rem; padding: 0 0.85rem; }
+      .reg-card { padding: 1.4rem 1.15rem; border-radius: 20px; }
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+      .musa-btn { padding: 0.55rem 1.1rem; font-size: 0.84rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="index.html" class="header-logos">
+        <img id="header-logo-musa" alt="MUSA" style="display:none;" />
+        <img id="header-logo-grupos" alt="Grupos Estudiantiles La Salle Bajío" style="display:none;" />
+        <span id="header-brand-fallback" class="header-brand-fallback">MUSA – La Salle Bajío</span>
+      </a>
+      <a href="index.html" class="musa-btn">Inicio</a>
+    </div>
+  </header>
+
+  <main class="reg-main">
+    <section class="reg-card">
+      <!-- PASO 1: FORMULARIO -->
+      <div id="join-step-1">
+        <h1 class="display-title reg-title">QUIERO UNIRME A MUSA</h1>
+        <p class="reg-sub">Completa tus datos para registrarte como nuevo miembro de MUSA La Salle Bajío.</p>
+
+        <form id="join-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="join-nombre">Nombre completo</label>
+              <input type="text" id="join-nombre" required placeholder="Ej. Sofía Martínez López" />
+            </div>
+            <div class="form-group">
+              <label for="join-apodo">¿Cómo te gusta que te digan?</label>
+              <input type="text" id="join-apodo" required placeholder="Ej. Sofi" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="join-matricula">Matrícula</label>
+              <input type="text" id="join-matricula" required placeholder="Ej. 123456" inputmode="numeric" />
+            </div>
+            <div class="form-group">
+              <label for="join-semestre">Semestre actual</label>
+              <select id="join-semestre" required>
+                <option value="" disabled selected>Selecciona tu semestre...</option>
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+                <option value="10">10</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="join-programa">Programa académico</label>
+            <select id="join-programa" required>
+              <option value="" disabled selected>Selecciona tu carrera...</option>
+              <option value="Actuaría">Actuaría</option>
+              <option value="Administración de Negocios">Administración de Negocios</option>
+              <option value="Arquitectura">Arquitectura</option>
+              <option value="Ciencias de la Comunicación">Ciencias de la Comunicación</option>
+              <option value="Contaduría Pública">Contaduría Pública</option>
+              <option value="Criminología y Criminalística">Criminología y Criminalística</option>
+              <option value="Derecho">Derecho</option>
+              <option value="Diseño Ambiental y de Espacios">Diseño Ambiental y de Espacios</option>
+              <option value="Diseño de Modas e Imagen">Diseño de Modas e Imagen</option>
+              <option value="Enfermería">Enfermería</option>
+              <option value="Finanzas">Finanzas</option>
+              <option value="Gastronomía y Negocios">Gastronomía y Negocios</option>
+              <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
+              <option value="Ingeniería Civil">Ingeniería Civil</option>
+              <option value="Ingeniería de Software y Sistemas Computacionales">Ingeniería de Software y Sistemas Computacionales</option>
+              <option value="Ingeniería Electromecánica">Ingeniería Electromecánica</option>
+              <option value="Ingeniería en Alimentos">Ingeniería en Alimentos</option>
+              <option value="Ingeniería en Animación Digital">Ingeniería en Animación Digital</option>
+              <option value="Ingeniería en Inteligencia Artificial y Desarrollo de Software">Ingeniería en Inteligencia Artificial y Desarrollo de Software</option>
+              <option value="Ingeniería en Robótica">Ingeniería en Robótica</option>
+              <option value="Ingeniería en Tecnologías y Soluciones de Negocio">Ingeniería en Tecnologías y Soluciones de Negocio</option>
+              <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+              <option value="Ingeniero Agrónomo en Producción">Ingeniero Agrónomo en Producción</option>
+              <option value="Lenguas Modernas e Interculturalidad">Lenguas Modernas e Interculturalidad</option>
+              <option value="Medicina Veterinaria y Zootecnia">Medicina Veterinaria y Zootecnia</option>
+              <option value="Médico Cirujano">Médico Cirujano</option>
+              <option value="Mercadotecnia Estratégica">Mercadotecnia Estratégica</option>
+              <option value="Negocios Digitales">Negocios Digitales</option>
+              <option value="Negocios Internacionales">Negocios Internacionales</option>
+              <option value="Negocios Turísticos">Negocios Turísticos</option>
+              <option value="Odontología">Odontología</option>
+              <option value="Pedagogía">Pedagogía</option>
+              <option value="Políticas Públicas y Gobernanza">Políticas Públicas y Gobernanza</option>
+              <option value="Psicología">Psicología</option>
+              <option value="Recursos Humanos">Recursos Humanos</option>
+              <option value="__OTRO__">No Encuentro Mi Programa</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="join-programa-otro-wrap" style="display:none;">
+            <label for="join-programa-otro">Escribe tu programa académico</label>
+            <input type="text" id="join-programa-otro" placeholder="Ej. Posgrado, Maestría o Licenciatura..." />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="join-whatsapp">Contacto (WhatsApp)</label>
+              <input type="tel" id="join-whatsapp" required placeholder="Ej. 477 123 4567" />
+            </div>
+            <div class="form-group">
+              <label for="join-correo">Correo (personal o de la uni)</label>
+              <input type="email" id="join-correo" required placeholder="tu.correo@ejemplo.com" />
+            </div>
+          </div>
+
+          <button type="submit" class="musa-btn" id="join-submit-btn" style="width:100%; margin-top:0.5rem;">Siguiente</button>
+          <p id="join-status" style="margin-top:0.75rem; font-size:0.86rem; font-weight:700; text-align:center; color:#b42318;"></p>
+        </form>
+      </div>
+
+      <!-- PASO 2: WHATSAPP -->
+      <div id="join-step-2" style="display:none; text-align:center; padding:0.5rem 0;">
+        <h2 class="display-title" style="font-size:1.85rem; color:#067647; margin-bottom:0.6rem;">¡REGISTRO COMPLETADO!</h2>
+        <p style="font-size:0.94rem; color:var(--text-dark);">
+          ¡Bienvenido(a) a MUSA! Únete a nuestro grupo oficial de WhatsApp. Al presionar el botón, <strong>copiaremos automáticamente tu mensaje de presentación</strong> para que solo tengas que pegarlo y enviarlo al entrar:
+        </p>
+        <div class="wa-preview-box" id="wa-msg-preview"></div>
+        <button type="button" class="wa-btn" id="wa-join-btn">Unirme al grupo de WhatsApp</button>
+        <p id="wa-copy-hint" style="font-size:0.82rem; color:#067647; font-weight:700; margin-top:0.65rem; min-height:1.2em;"></p>
+        <a href="index.html" class="musa-btn outline" style="margin-top:0.75rem; width:100%;">Volver al inicio</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>MUSA · Grupo Estudiantil Universidad La Salle Bajío · <a href="https://instagram.com/musa.lasallebjx" target="_blank" rel="noopener">@musa.lasallebjx</a></p>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCwvRexIpb_5vCZ-72Hh4qWG-wwPlShY3k",
+      authDomain: "musa-lasallebjx.firebaseapp.com",
+      projectId: "musa-lasallebjx",
+      storageBucket: "musa-lasallebjx.firebasestorage.app",
+      messagingSenderId: "987361839924",
+      appId: "1:987361839924:web:7611bcd62db66df4217361",
+      measurementId: "G-C342LRNRCD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const WA_GROUP_LINK = "https://chat.whatsapp.com/BfCqKdq1b1C5liTS6GgRO0";
+
+    // Cargar logos del header desde Firestore
+    getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
+      if (!snap.exists()) return;
+      const fsImages = snap.data() || {};
+      const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
+      const logoGrupos = fsImages.logoGrupos || "";
+      let hasAnyLogo = false;
+      if (logoMusa) { const imgM = document.getElementById("header-logo-musa"); imgM.src = logoMusa; imgM.style.display = "block"; hasAnyLogo = true; }
+      if (logoGrupos) { const imgG = document.getElementById("header-logo-grupos"); imgG.src = logoGrupos; imgG.style.display = "block"; hasAnyLogo = true; }
+      if (hasAnyLogo) document.getElementById("header-brand-fallback").style.display = "none";
+    }).catch(() => {});
+
+    const joinProgSelect = document.getElementById("join-programa");
+    const joinProgOtroWrap = document.getElementById("join-programa-otro-wrap");
+    const joinProgOtroInput = document.getElementById("join-programa-otro");
+    let generatedWaMessage = "";
+
+    joinProgSelect.addEventListener("change", () => {
+      const esOtro = joinProgSelect.value === "__OTRO__";
+      joinProgOtroWrap.style.display = esOtro ? "block" : "none";
+      joinProgOtroInput.required = esOtro;
+      if (!esOtro) joinProgOtroInput.value = "";
+    });
+
+    function extraerNombreApellido(nombreCompleto) {
+      const partes = nombreCompleto.trim().split(/\s+/).filter(Boolean);
+      if (partes.length <= 2) return partes.join(" ");
+      if (partes.length === 3) return `${partes[0]} ${partes[1]}`;
+      return `${partes[0]} ${partes[partes.length - 2]}`;
+    }
+
+    document.getElementById("join-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("join-submit-btn");
+      const status = document.getElementById("join-status");
+      btn.disabled = true;
+      status.textContent = "Guardando tu registro...";
+      status.style.color = "var(--musa-deep-purple)";
+
+      const nombre = document.getElementById("join-nombre").value.trim();
+      const apodo = document.getElementById("join-apodo").value.trim();
+      const matricula = document.getElementById("join-matricula").value.trim();
+      const semestre = document.getElementById("join-semestre").value;
+      const programa = joinProgSelect.value === "__OTRO__" ? joinProgOtroInput.value.trim() : joinProgSelect.value;
+      const whatsapp = document.getElementById("join-whatsapp").value.trim();
+      const correo = document.getElementById("join-correo").value.trim().toLowerCase();
+
+      try {
+        await addDoc(collection(db, "nuevos_miembros"), {
+          nombre, apodo, matricula, programa, semestre, whatsapp, correo, rol: "miembro", creadoEn: Date.now()
+        });
+
+        const nombreCorto = extraerNombreApellido(nombre);
+        generatedWaMessage = `¡Hola! Mi nombre es ${nombreCorto}, me gusta que me digan ${apodo}. Soy de ${semestre}° de ${programa} :)`;
+        document.getElementById("wa-msg-preview").textContent = generatedWaMessage;
+
+        document.getElementById("join-form").reset();
+        joinProgOtroWrap.style.display = "none";
+        joinProgOtroInput.required = false;
+        status.textContent = "";
+
+        document.getElementById("join-step-1").style.display = "none";
+        document.getElementById("join-step-2").style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        console.error(err);
+        status.textContent = "No se pudo completar tu registro. Intenta nuevamente.";
+        status.style.color = "#b42318";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("wa-join-btn").addEventListener("click", async () => {
+      const hint = document.getElementById("wa-copy-hint");
+      try {
+        if (navigator.clipboard && generatedWaMessage) {
+          await navigator.clipboard.writeText(generatedWaMessage);
+          hint.textContent = "✓ Mensaje copiado. Abriendo grupo de WhatsApp...";
+        }
+      } catch (err) {
+        hint.textContent = "Abriendo grupo de WhatsApp...";
+      }
+      window.open(WA_GROUP_LINK, "_blank", "noopener");
+    });
+  </script>
+</body>
+</html>
