@@ -294,7 +294,7 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const MAIL_API_URL = "https://api.somosmusa.com.mx/enviar_confirmacion.php";
+    const MAIL_API_URL = ORG_CONFIG.mailApiUrl;
 
     const comunidadDropdown = document.getElementById("comunidad-dropdown");
     document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
