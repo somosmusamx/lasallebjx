@@ -28,6 +28,7 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
     }
 
     /* ENCABEZADO ESTÁTICO */
@@ -44,7 +45,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
+      gap: 0.75rem;
     }
     .header-logos {
       display: flex;
@@ -194,7 +195,7 @@
       padding: 2rem 2.25rem 2.5rem;
     }
     @media (max-width: 640px) {
-      .post-content-wrap { padding: 1.5rem 1.25rem 2rem; }
+      .post-content-wrap { padding: 1.4rem 1.15rem 1.85rem; }
     }
 
     .musa-tag {
@@ -217,13 +218,14 @@
     }
     .post-title {
       font-family: 'Anton', Impact, sans-serif;
-      font-size: clamp(1.75rem, 4vw, 2.45rem);
+      font-size: clamp(1.65rem, 4vw, 2.45rem);
       color: var(--musa-deep-purple);
       line-height: 1.12;
       margin-bottom: 1.35rem;
       letter-spacing: 0.01em;
     }
 
+    #post-body { word-wrap: break-word; }
     #post-body h1, #post-body h2, #post-body h3 {
       color: var(--musa-deep-purple);
       margin: 1.35rem 0 0.55rem;
@@ -254,6 +256,17 @@
       margin-top: auto;
     }
     footer a { color: var(--musa-lilac); font-weight: 700; text-decoration: none; }
+
+    @media (max-width: 600px) {
+      .post-topbar { padding: 0.65rem 0.9rem; }
+      .post-topbar-inner { flex-wrap: wrap; gap: 0.6rem; }
+      .header-logos { gap: 0.45rem; }
+      .header-logos img { height: 30px; }
+      .topbar-right { width: 100%; justify-content: space-between; }
+      .musa-btn, .comunidad-trigger { padding: 0.42rem 0.95rem; font-size: 0.8rem; }
+      .post-main { margin: 1.35rem auto 2.5rem; padding: 0 0.9rem; }
+      .musa-carousel-btn { width: 36px; height: 36px; font-size: 1.3rem; }
+    }
   </style>
 </head>
 <body>
@@ -271,7 +284,7 @@
           <button type="button" class="comunidad-trigger" id="comunidad-trigger">Comunidad</button>
           <div class="comunidad-menu">
             <a href="admin.html" class="comunidad-item outline">Soy Miembro</a>
-            <a href="index.html?unirme=1" class="comunidad-item solid">Quiero Unirme</a>
+            <a href="registro.html" class="comunidad-item solid">Quiero Unirme</a>
           </div>
         </div>
       </div>
@@ -319,7 +332,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Menú desplegable Comunidad
     const comunidadDropdown = document.getElementById("comunidad-dropdown");
     document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -329,28 +341,15 @@
       if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
     });
 
-    // Cargar logos del header desde Firestore
     getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
       if (!snap.exists()) return;
       const fsImages = snap.data() || {};
       const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
       const logoGrupos = fsImages.logoGrupos || "";
       let hasAnyLogo = false;
-      if (logoMusa) {
-        const imgM = document.getElementById("header-logo-musa");
-        imgM.src = logoMusa;
-        imgM.style.display = "block";
-        hasAnyLogo = true;
-      }
-      if (logoGrupos) {
-        const imgG = document.getElementById("header-logo-grupos");
-        imgG.src = logoGrupos;
-        imgG.style.display = "block";
-        hasAnyLogo = true;
-      }
-      if (hasAnyLogo) {
-        document.getElementById("header-brand-fallback").style.display = "none";
-      }
+      if (logoMusa) { const imgM = document.getElementById("header-logo-musa"); imgM.src = logoMusa; imgM.style.display = "block"; hasAnyLogo = true; }
+      if (logoGrupos) { const imgG = document.getElementById("header-logo-grupos"); imgG.src = logoGrupos; imgG.style.display = "block"; hasAnyLogo = true; }
+      if (hasAnyLogo) document.getElementById("header-brand-fallback").style.display = "none";
     }).catch(() => {});
 
     let carouselImgs = [];
@@ -373,9 +372,7 @@
       prevBtn.style.display = tieneVarias ? "flex" : "none";
       nextBtn.style.display = tieneVarias ? "flex" : "none";
       counterEl.style.display = tieneVarias ? "block" : "none";
-      if (tieneVarias) {
-        counterEl.textContent = `${carouselIdx + 1} / ${carouselImgs.length}`;
-      }
+      if (tieneVarias) counterEl.textContent = `${carouselIdx + 1} / ${carouselImgs.length}`;
     }
 
     function moverCarrusel(delta) {
@@ -399,41 +396,29 @@
     async function cargarPublicacion() {
       const params = new URLSearchParams(window.location.search);
       const id = params.get("id");
-      if (!id) {
-        mostrarError("No se especificó ninguna publicación.");
-        return;
-      }
+      if (!id) { mostrarError("No se especificó ninguna publicación."); return; }
 
       let post = null;
-
       try {
         if (id.startsWith("local_")) {
           const idx = Number(id.replace("local_", ""));
           const res = await fetch("datos.json?v=" + Date.now());
           const data = await res.json();
-          if (Array.isArray(data.blog) && data.blog[idx]) {
-            post = data.blog[idx];
-          }
+          if (Array.isArray(data.blog) && data.blog[idx]) post = data.blog[idx];
         } else {
           const snap = await getDoc(doc(db, "sitio", id));
-          if (snap.exists()) {
-            post = snap.data();
-          } else {
+          if (snap.exists()) post = snap.data();
+          else {
             const res = await fetch("datos.json?v=" + Date.now());
             const data = await res.json();
-            if (Array.isArray(data.blog)) {
-              post = data.blog.find((item) => item.id === id) || null;
-            }
+            if (Array.isArray(data.blog)) post = data.blog.find((item) => item.id === id) || null;
           }
         }
       } catch (err) {
         console.error("Error cargando publicación:", err);
       }
 
-      if (!post) {
-        mostrarError("No se encontró la publicación solicitada.");
-        return;
-      }
+      if (!post) { mostrarError("No se encontró la publicación solicitada."); return; }
 
       document.title = `${post.titulo || "Publicación"} | MUSA La Salle Bajío`;
       document.getElementById("post-tags").innerHTML = (post.tags || []).map((t) => `<span class="musa-tag">${t}</span>`).join("");
