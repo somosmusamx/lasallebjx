@@ -177,21 +177,37 @@
     }
 
     /* CHAT INTERNO */
-    .chat-layout { display: grid; grid-template-columns: 270px 1fr; gap: 1.25rem; min-height: 500px; }
+    .chat-top-tools {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1rem;
+    }
+    .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.25rem; min-height: 500px; }
     @media (max-width: 780px) { .chat-layout { grid-template-columns: 1fr; } }
-    .chat-sidebar {
+    .chat-sidebar-wrap {
       border: 1.5px solid var(--musa-lilac); border-radius: 14px; background: var(--musa-cream);
-      padding: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; max-height: 500px; overflow-y: auto;
+      padding: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; max-height: 500px;
+    }
+    .chat-search-input {
+      width: 100%; padding: 0.55rem 0.85rem; border: 1.5px solid var(--musa-lilac);
+      border-radius: 999px; font-family: inherit; font-size: 0.86rem; background: #ffffff;
+    }
+    .chat-sidebar {
+      display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; flex: 1;
     }
     .chat-contact-btn {
       width: 100%; text-align: left; background: #ffffff; border: 1.5px solid transparent;
       border-radius: 12px; padding: 0.6rem 0.75rem; display: flex; align-items: center;
-      gap: 0.6rem; cursor: pointer; font-family: inherit;
+      justify-content: space-between; gap: 0.6rem; cursor: pointer; font-family: inherit;
     }
+    .chat-contact-main { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
     .chat-contact-btn:hover { border-color: var(--musa-lilac); }
     .chat-contact-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
     .chat-contact-name { font-size: 0.88rem; font-weight: 700; line-height: 1.2; }
     .chat-contact-role { font-size: 0.72rem; opacity: 0.8; }
+    .chat-unread-badge {
+      background: var(--danger); color: #ffffff; font-size: 0.7rem; font-weight: 800;
+      padding: 0.12rem 0.45rem; border-radius: 999px; flex-shrink: 0;
+    }
     .chat-window {
       border: 1.5px solid var(--musa-lilac); border-radius: 14px; background: var(--musa-cream);
       display: flex; flex-direction: column; height: 500px; overflow: hidden;
@@ -446,7 +462,10 @@
           </button>
           <div class="admin-menu-panel" id="main-tabs">
             <button type="button" class="menu-nav-btn" data-tab="avisos" id="tab-btn-avisos">Avisos</button>
-            <button type="button" class="menu-nav-btn" data-tab="chat" id="tab-btn-chat">Chat Interno</button>
+            <button type="button" class="menu-nav-btn" data-tab="chat" id="tab-btn-chat">
+              <span>Chat Interno</span>
+              <span id="chat-notif-dot" class="notif-dot" style="display:none;">0</span>
+            </button>
             <button type="button" class="menu-nav-btn" data-tab="imagenes" id="tab-btn-imagenes">Imágenes del sitio</button>
             <button type="button" class="menu-nav-btn" data-tab="blog" id="tab-btn-blog">Publicaciones del Blog</button>
             <button type="button" class="menu-nav-btn" data-tab="actividades" id="tab-btn-actividades">Próximas Actividades</button>
@@ -507,16 +526,22 @@
         <details class="card-collapsible" open>
           <summary><span class="summary-title">CHAT INTERNO MUSA</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
-            <p class="card-desc">Espacio de comunicación oficial para coordinación de actividades, propuestas y asuntos internos de MUSA.</p>
+            <div class="chat-top-tools">
+              <p class="card-desc" style="margin-bottom:0;">Espacio de comunicación oficial para coordinación de actividades, propuestas y asuntos internos de MUSA.</p>
+              <button type="button" class="btn outline small" id="enable-chat-notif-btn">Activar notificaciones en teléfono</button>
+            </div>
             <div class="chat-layout">
-              <div class="chat-sidebar" id="chat-contacts-list">
-                <p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Cargando integrantes...</p>
+              <div class="chat-sidebar-wrap">
+                <input type="search" id="chat-search-input" class="chat-search-input" placeholder="Buscar integrante..." autocomplete="off" />
+                <div class="chat-sidebar" id="chat-contacts-list">
+                  <p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Cargando integrantes...</p>
+                </div>
               </div>
               <div class="chat-window">
                 <div class="chat-header" id="chat-active-header">Selecciona una conversación</div>
                 <div class="chat-messages" id="chat-messages-box">
                   <p style="color:var(--text-muted); font-size:0.88rem; margin:auto; text-align:center;">
-                    Elige a cualquier integrante de MUSA en la lista para conversar o revisar notificaciones automáticas de propuestas.
+                    Elige a un integrante de MUSA en la lista para conversar o revisar notificaciones automáticas de propuestas.
                   </p>
                 </div>
                 <form class="chat-input-bar" id="chat-send-form" style="display:none;">
