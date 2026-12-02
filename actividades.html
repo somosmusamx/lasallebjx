@@ -27,6 +27,7 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
     }
 
     /* ENCABEZADO ESTÁTICO */
@@ -44,7 +45,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
+      gap: 0.75rem;
     }
     .header-logos { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; }
     .header-logos img { height: 38px; width: auto; object-fit: contain; display: block; }
@@ -77,7 +78,7 @@
     .musa-btn:hover { opacity: 0.92; transform: translateY(-1px); }
 
     .page-header { max-width: 960px; width: 100%; margin: 1.75rem auto 1.25rem; padding: 0 1.25rem; text-align: center; }
-    .page-header h1 { font-weight: 900; font-size: clamp(2.1rem, 5.5vw, 3.2rem); color: var(--musa-blue-pastel); letter-spacing: -0.02em; line-height: 1.08; }
+    .page-header h1 { font-weight: 900; font-size: clamp(2rem, 5.5vw, 3.2rem); color: var(--musa-blue-pastel); letter-spacing: -0.02em; line-height: 1.08; }
 
     .carousel-band { width: 100%; background-color: var(--musa-lilac); padding: 1.75rem 1rem; margin-bottom: 2.25rem; display: none; }
     .carousel-band.has-items { display: block; }
@@ -101,28 +102,33 @@
       background: rgba(74, 20, 92, 0.14); color: var(--musa-deep-purple); font-size: 0.75rem; font-weight: 800;
       text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0.75rem; border-radius: 999px;
     }
-    .carousel-title { font-weight: 900; font-size: clamp(1.65rem, 4vw, 2.55rem); color: var(--musa-deep-purple); line-height: 1.05; letter-spacing: -0.02em; }
+    .carousel-title { font-weight: 900; font-size: clamp(1.5rem, 4vw, 2.55rem); color: var(--musa-deep-purple); line-height: 1.05; letter-spacing: -0.02em; }
     .carousel-desc { font-size: 0.98rem; color: var(--text-dark); max-width: 520px; }
     .carousel-dots { display: flex; justify-content: center; gap: 0.45rem; margin-top: 1.15rem; }
     .carousel-dot { width: 9px; height: 9px; border-radius: 50%; border: none; background: rgba(74, 20, 92, 0.3); cursor: pointer; }
     .carousel-dot.is-active { background: var(--musa-deep-purple); width: 24px; border-radius: 999px; }
 
     @media (max-width: 720px) {
-      .carousel-shell { grid-template-columns: 34px 1fr 34px; gap: 0.55rem; }
-      .carousel-arrow { width: 34px; height: 60px; font-size: 1.15rem; }
+      .carousel-shell { grid-template-columns: 34px 1fr 34px; gap: 0.5rem; }
+      .carousel-arrow { width: 34px; height: 58px; font-size: 1.15rem; }
       .carousel-slide { grid-template-columns: 1fr; text-align: center; gap: 1rem; }
-      .carousel-flyer { max-width: 210px; margin: 0 auto; }
+      .carousel-flyer { max-width: 200px; margin: 0 auto; }
       .carousel-body { align-items: center; }
     }
 
     .main-wrap { max-width: 920px; width: 100%; margin: 0 auto 3.5rem; padding: 0 1.25rem; flex: 1; }
     .month-group { margin-bottom: 2.5rem; }
-    .month-heading { font-weight: 900; font-size: 1.85rem; color: var(--musa-deep-purple); margin-bottom: 0.9rem; text-transform: uppercase; letter-spacing: -0.01em; }
+    .month-heading { font-weight: 900; font-size: clamp(1.5rem, 4vw, 1.85rem); color: var(--musa-deep-purple); margin-bottom: 0.9rem; text-transform: uppercase; letter-spacing: -0.01em; }
     .event-card {
       background: var(--musa-cream); border: 1.8px solid var(--musa-deep-purple); border-radius: 26px;
       padding: 1.4rem; margin-bottom: 1.25rem; display: grid; grid-template-columns: 210px 1fr; gap: 1.5rem; align-items: stretch;
     }
-    @media (max-width: 660px) { .event-card { grid-template-columns: 1fr; } }
+    @media (max-width: 660px) {
+      .event-card { grid-template-columns: 1fr; padding: 1.15rem; gap: 1.1rem; }
+      .event-flyer { max-width: 260px; margin: 0 auto; }
+      .event-actions { justify-content: stretch; }
+      .event-actions .musa-btn { width: 100%; }
+    }
     .event-flyer {
       width: 100%; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: #cfd7df;
       display: flex; align-items: center; justify-content: center; color: var(--text-dark);
@@ -130,7 +136,7 @@
     }
     .event-flyer img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .event-info { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; }
-    .event-title { font-weight: 900; font-size: 1.65rem; color: var(--musa-deep-purple); margin-bottom: 0.55rem; line-height: 1.1; letter-spacing: -0.015em; }
+    .event-title { font-weight: 900; font-size: clamp(1.35rem, 4vw, 1.65rem); color: var(--musa-deep-purple); margin-bottom: 0.55rem; line-height: 1.1; letter-spacing: -0.015em; }
     .event-meta { font-size: 0.92rem; color: var(--text-dark); margin-bottom: 0.65rem; }
     .event-meta div { margin-bottom: 0.15rem; }
     .event-meta strong { font-weight: 700; }
@@ -145,7 +151,7 @@
     .promo-backdrop.open { display: flex; }
     .promo-box {
       background: var(--musa-cream); border: 2.5px solid var(--musa-deep-purple); border-radius: 26px;
-      max-width: 460px; width: 100%; padding: 2rem 1.75rem; text-align: center; position: relative;
+      max-width: 460px; width: 100%; padding: 2rem 1.5rem; text-align: center; position: relative;
       box-shadow: 0 20px 50px rgba(74, 20, 92, 0.25);
     }
     .promo-close {
@@ -155,6 +161,16 @@
 
     footer { text-align: center; padding: 1.5rem 1rem 2.25rem; font-size: 0.82rem; color: var(--musa-deep-purple); margin-top: auto; line-height: 1.45; }
     footer a { color: var(--musa-deep-purple); font-weight: 800; text-decoration: none; }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 0.65rem 0.9rem 0; }
+      .topbar-inner { flex-wrap: wrap; gap: 0.6rem; }
+      .header-logos { gap: 0.45rem; }
+      .header-logos img { height: 30px; }
+      .topbar-right { width: 100%; justify-content: flex-end; }
+      .musa-btn, .comunidad-trigger { padding: 0.42rem 1rem; font-size: 0.8rem; }
+      .main-wrap { padding: 0 0.9rem; }
+    }
   </style>
 </head>
 <body>
@@ -172,7 +188,7 @@
           <button type="button" class="comunidad-trigger" id="comunidad-trigger">Comunidad</button>
           <div class="comunidad-menu">
             <a href="admin.html" class="comunidad-item outline">Soy Miembro</a>
-            <a href="index.html?unirme=1" class="comunidad-item solid">Quiero Unirme</a>
+            <a href="registro.html" class="comunidad-item solid">Quiero Unirme</a>
           </div>
         </div>
       </div>
@@ -194,6 +210,7 @@
     <div id="activities-container"><div class="empty-card">Cargando actividades...</div></div>
   </main>
 
+  <!-- POP-UP AUTOMÁTICO DEL 1 AL 5 DE CADA MES -->
   <div id="monthly-join-popup" class="promo-backdrop">
     <div class="promo-box">
       <button type="button" class="promo-close" id="close-promo-btn" aria-label="Cerrar">✕</button>
@@ -202,7 +219,7 @@
       <p style="font-size:0.94rem; color:var(--text-muted); margin-bottom:1.4rem;">
         ¿Te gustaría participar en nuestras intervenciones creativas, brigadas de arteterapia y proyectos de promoción de la salud? ¡Súmate a nuestra comunidad estudiantil!
       </p>
-      <a href="index.html?unirme=1" class="musa-btn" style="width:100%;">Quiero Unirme</a>
+      <a href="registro.html" class="musa-btn" style="width:100%;">Quiero Unirme</a>
     </div>
   </div>
 
