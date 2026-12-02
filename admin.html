@@ -825,16 +825,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updatePassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCwvRexIpb_5vCZ-72Hh4qWG-wwPlShY3k",
-      authDomain: "musa-lasallebjx.firebaseapp.com",
-      projectId: "musa-lasallebjx",
-      storageBucket: "musa-lasallebjx.firebasestorage.app",
-      messagingSenderId: "987361839924",
-      appId: "1:987361839924:web:7611bcd62db66df4217361",
-      measurementId: "G-C342LRNRCD"
-    };
+    import { firebaseConfig, ORG_CONFIG } from "./config.js";
 
     const MASTER_EMAIL = "lasallebjx@somosmusa.com.mx";
     const CREDENTIALS_API_URL = "https://api.somosmusa.com.mx/enviar_credenciales.php";
