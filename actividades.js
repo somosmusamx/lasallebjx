@@ -1,0 +1,236 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./config.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const comunidadDropdown = document.getElementById("comunidad-dropdown");
+document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
+  e.stopPropagation();
+  comunidadDropdown.classList.toggle("open");
+});
+document.addEventListener("click", (e) => {
+  if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
+});
+
+const diaDelMes = new Date().getDate();
+const promoPopup = document.getElementById("monthly-join-popup");
+if (diaDelMes >= 1 && diaDelMes <= 5 && !sessionStorage.getItem("musa_promo_cerrado")) {
+  promoPopup.classList.add("open");
+}
+document.getElementById("close-promo-btn").addEventListener("click", () => {
+  promoPopup.classList.remove("open");
+  sessionStorage.setItem("musa_promo_cerrado", "1");
+});
+promoPopup.addEventListener("click", (e) => {
+  if (e.target === promoPopup) {
+    promoPopup.classList.remove("open");
+    sessionStorage.setItem("musa_promo_cerrado", "1");
+  }
+});
+
+let carouselItems = [];
+let currentSlide = 0;
+let carouselTimer = null;
+
+function obtenerMesTexto(ev) {
+  if (ev.mes && ev.mes.trim()) return ev.mes.trim().toUpperCase();
+  if (ev.fechaOrden && ev.fechaOrden.includes("-")) {
+    const [y, m] = ev.fechaOrden.split("-").map(Number);
+    const meses = [
+      "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+      "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"
+    ];
+    return `${meses[m - 1]} ${y}`;
+  }
+  return "PRÓXIMAMENTE";
+}
+
+function renderCarousel() {
+  const band = document.getElementById("carousel-band");
+  const content = document.getElementById("carousel-content");
+  const dotsWrap = document.getElementById("carousel-dots");
+  const prevBtn = document.getElementById("carousel-prev");
+  const nextBtn = document.getElementById("carousel-next");
+
+  if (!carouselItems.length) {
+    band.classList.remove("has-items");
+    return;
+  }
+  band.classList.add("has-items");
+  const item = carouselItems[currentSlide];
+  const multiple = carouselItems.length > 1;
+  prevBtn.classList.toggle("is-hidden", !multiple);
+  nextBtn.classList.toggle("is-hidden", !multiple);
+
+  let btnHtml = "";
+  if (item.mostrarBoton && item.botonLink) {
+    const external = item.botonLink.startsWith("http");
+    btnHtml = `<a href="${item.botonLink}" ${external ? 'target="_blank" rel="noopener"' : ""} class="musa-btn">${item.botonTexto || "Conoce Más"}</a>`;
+  }
+
+  content.innerHTML = `
+    <div class="carousel-slide">
+      <div class="carousel-flyer">${item.imagen ? `<img src="${item.imagen}" alt="${item.titulo || "Destacado"}">` : "Imagen / Flyer"}</div>
+      <div class="carousel-body">
+        <span class="carousel-badge">${item.etiqueta}</span>
+        <h2 class="carousel-title">${item.titulo || ""}</h2>
+        <p class="carousel-desc">${item.descripcion || ""}</p>
+        ${btnHtml}
+      </div>
+    </div>
+  `;
+
+  dotsWrap.innerHTML = multiple
+    ? carouselItems.map((_, idx) => `<button type="button" class="carousel-dot ${idx === currentSlide ? "is-active" : ""}" data-idx="${idx}" aria-label="Ir a diapositiva ${idx + 1}"></button>`).join("")
+    : "";
+  dotsWrap.querySelectorAll(".carousel-dot").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      currentSlide = Number(dot.dataset.idx);
+      renderCarousel();
+      reiniciarAutoplay();
+    });
+  });
+}
+
+function reiniciarAutoplay() {
+  if (carouselTimer) clearInterval(carouselTimer);
+  if (carouselItems.length > 1) {
+    carouselTimer = setInterval(() => {
+      currentSlide = (currentSlide + 1) % carouselItems.length;
+      renderCarousel();
+    }, 7000);
+  }
+}
+
+document.getElementById("carousel-prev").addEventListener("click", () => {
+  if (carouselItems.length < 2) return;
+  currentSlide = (currentSlide - 1 + carouselItems.length) % carouselItems.length;
+  renderCarousel();
+  reiniciarAutoplay();
+});
+document.getElementById("carousel-next").addEventListener("click", () => {
+  if (carouselItems.length < 2) return;
+  currentSlide = (currentSlide + 1) % carouselItems.length;
+  renderCarousel();
+  reiniciarAutoplay();
+});
+
+function renderCupoBadge(ev) {
+  const cupoMax = Number(ev.cupoMaximo || 0);
+  if (!cupoMax || cupoMax <= 0) return "";
+  const ocupados = Number(ev.inscritosCount || 0);
+  const disponibles = Math.max(0, cupoMax - ocupados);
+  const lleno = disponibles <= 0;
+  return `<div class="cupo-badge ${lleno ? "is-full" : ""}">${lleno ? "CUPO LLENO" : `${disponibles} ${disponibles === 1 ? "lugar disponible" : "lugares disponibles"}`}</div>`;
+}
+
+async function cargarDatos() {
+  const container = document.getElementById("activities-container");
+  try {
+    const [eventosSnap, sitioSnap] = await Promise.all([
+      getDocs(collection(db, "eventos")),
+      getDocs(collection(db, "sitio"))
+    ]);
+    const eventos = [];
+    eventosSnap.forEach((docSnap) => eventos.push({ id: docSnap.id, ...docSnap.data() }));
+    eventos.sort((a, b) => (a.fechaOrden || "9999-99-99").localeCompare(b.fechaOrden || "9999-99-99"));
+
+    const anuncios = [];
+    let fsImages = {};
+    sitioSnap.forEach((docSnap) => {
+      const d = docSnap.data();
+      if (docSnap.id === "imagenes") fsImages = d || {};
+      else if (docSnap.id.startsWith("anuncio_") || d.tipo === "anuncio") anuncios.push({ id: docSnap.id, ...d });
+    });
+    anuncios.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+
+    const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
+    const logoGrupos = fsImages.logoGrupos || "";
+    let hasAnyLogo = false;
+    if (logoMusa) {
+      const imgM = document.getElementById("header-logo-musa");
+      imgM.src = logoMusa;
+      imgM.style.display = "block";
+      hasAnyLogo = true;
+    }
+    if (logoGrupos) {
+      const imgG = document.getElementById("header-logo-grupos");
+      imgG.src = logoGrupos;
+      imgG.style.display = "block";
+      hasAnyLogo = true;
+    }
+    if (hasAnyLogo) document.getElementById("header-brand-fallback").style.display = "none";
+
+    carouselItems = [
+      ...anuncios.map((a) => ({
+        etiqueta: "Anuncio",
+        titulo: a.titulo,
+        descripcion: a.descripcion,
+        imagen: a.imagen,
+        mostrarBoton: Boolean(a.mostrarBoton && a.botonLink),
+        botonTexto: a.botonTexto || "Conoce Más",
+        botonLink: a.botonLink || ""
+      })),
+      ...eventos.filter((ev) => ev.destacar === true).map((ev) => ({
+        etiqueta: "Actividad Destacada",
+        titulo: ev.titulo,
+        descripcion: ev.descripcionRapida,
+        imagen: ev.flyer,
+        mostrarBoton: true,
+        botonTexto: "Conoce Más",
+        botonLink: `evento?id=${encodeURIComponent(ev.id)}`
+      }))
+    ];
+
+    currentSlide = 0;
+    renderCarousel();
+    reiniciarAutoplay();
+
+    if (!eventos.length) {
+      container.innerHTML = `<div class="empty-card">Por el momento no hay actividades programadas. Visita <strong>@musa.lasallebjx</strong> en Instagram para mantenerte actualizado.</div>`;
+      return;
+    }
+
+    const grupos = new Map();
+    eventos.forEach((ev) => {
+      const mes = obtenerMesTexto(ev);
+      if (!grupos.has(mes)) grupos.set(mes, []);
+      grupos.get(mes).push(ev);
+    });
+
+    let html = "";
+    grupos.forEach((lista, mes) => {
+      html += `
+        <section class="month-group">
+          <h2 class="month-heading">${mes}</h2>
+          ${lista.map((ev) => `
+            <article class="event-card">
+              <div class="event-flyer">${ev.flyer ? `<img src="${ev.flyer}" alt="${ev.titulo || "Flyer"}">` : "Imagen / Flyer"}</div>
+              <div class="event-info">
+                <div>
+                  <h3 class="event-title">${ev.titulo || "Evento MUSA"}</h3>
+                  <div class="event-meta">
+                    ${ev.fecha ? `<div><strong>Fecha:</strong> ${ev.fecha}</div>` : ""}
+                    ${ev.hora ? `<div><strong>Hora:</strong> ${ev.hora}</div>` : ""}
+                    ${ev.lugar ? `<div><strong>Lugar:</strong> ${ev.lugar}</div>` : ""}
+                    ${renderCupoBadge(ev)}
+                  </div>
+                  <p class="event-desc">${ev.descripcionRapida || ""}</p>
+                </div>
+                <div class="event-actions"><a href="evento?id=${encodeURIComponent(ev.id)}" class="musa-btn">Conoce Más</a></div>
+              </div>
+            </article>
+          `).join("")}
+        </section>
+      `;
+    });
+    container.innerHTML = html;
+  } catch (err) {
+    console.error(err);
+    container.innerHTML = `<div class="empty-card">No se pudieron cargar las actividades.</div>`;
+  }
+}
+
+cargarDatos();
