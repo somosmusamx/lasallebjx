@@ -46,11 +46,23 @@ let currentImages = {}, currentPostImages = [], postsCache = [];
 let currentEventFlyer = "", eventsCache = [], anunciosCache = [], currentAnuncioImg = "";
 let teamCache = [], nuevosMiembrosCache = [], bajasCache = [], pwdRequestsCache = [], propuestasCache = [];
 let activeModalEvent = null, activeModalRows = [], html5QrCode = null, scannerPaused = false;
+const statusTimers = {};
 
-const setStatus = (id, text, type = "") => {
+function setStatus(id, text, type = "") {
   const el = document.getElementById(id);
-  if (el) { el.textContent = text; el.className = "status-msg" + (type ? " " + type : ""); }
-};
+  if (!el) return;
+  if (statusTimers[id]) { clearTimeout(statusTimers[id]); delete statusTimers[id]; }
+  el.textContent = text;
+  el.className = "status-msg" + (type ? " " + type : "");
+  if (text && type === "success") {
+    statusTimers[id] = setTimeout(() => {
+      el.textContent = "";
+      el.className = "status-msg";
+      delete statusTimers[id];
+    }, 15000);
+  }
+}
+
 const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const safeEmailKey = (email) => String(email || "").toLowerCase().replace(/[^a-z0-9]/g, "_");
 const generarContrasenaAzar = (len = 10) => {
@@ -295,20 +307,10 @@ const notifBtn = document.getElementById("enable-chat-notif-btn");
 
 function actualizarEstadoBotonNotificaciones() {
   if (!notifBtn) return;
-  if (!("Notification" in window)) {
-    notifBtn.style.display = "none";
-    return;
-  }
-  if (Notification.permission === "granted") {
-    notifBtn.textContent = "Notificaciones activadas ✓";
-    notifBtn.disabled = true;
-  } else if (Notification.permission === "denied") {
-    notifBtn.textContent = "Notificaciones bloqueadas en navegador";
-    notifBtn.disabled = true;
-  } else {
-    notifBtn.textContent = "Activar notificaciones en teléfono";
-    notifBtn.disabled = false;
-  }
+  if (!("Notification" in window)) { notifBtn.style.display = "none"; return; }
+  if (Notification.permission === "granted") { notifBtn.textContent = "Notificaciones activadas ✓"; notifBtn.disabled = true; }
+  else if (Notification.permission === "denied") { notifBtn.textContent = "Notificaciones bloqueadas en navegador"; notifBtn.disabled = true; }
+  else { notifBtn.textContent = "Activar notificaciones en teléfono"; notifBtn.disabled = false; }
 }
 
 if (notifBtn) {
@@ -317,9 +319,7 @@ if (notifBtn) {
     try {
       const perm = await Notification.requestPermission();
       actualizarEstadoBotonNotificaciones();
-      if (perm === "granted") {
-        mostrarNotificacionTelefono("MUSA La Salle Bajío", "Las notificaciones de mensajes están activas.");
-      }
+      if (perm === "granted") mostrarNotificacionTelefono("MUSA La Salle Bajío", "Las notificaciones de mensajes están activas.");
     } catch (e) {}
   });
 }
@@ -327,11 +327,8 @@ if (notifBtn) {
 function mostrarNotificacionTelefono(titulo, cuerpo) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-    navigator.serviceWorker.ready.then((reg) => {
-      reg.showNotification(titulo, { body: cuerpo, tag: "musa-chat-msg" });
-    }).catch(() => {
-      new Notification(titulo, { body: cuerpo });
-    });
+    navigator.serviceWorker.ready.then((reg) => reg.showNotification(titulo, { body: cuerpo, tag: "musa-chat-msg" }))
+      .catch(() => new Notification(titulo, { body: cuerpo }));
   } else {
     new Notification(titulo, { body: cuerpo });
   }
@@ -352,12 +349,8 @@ async function enviarMensajeChat(destinatarioCorreo, texto, esSistema = false) {
       deCorreo: myEmail, deNombre: myName, paraCorreo: target, texto: texto.trim(), esSistema, creadoEn: ahora
     });
     await setDoc(doc(db, "chats", chatId), {
-      participantes: [myEmail, target],
-      ultimoMensaje: texto.trim(),
-      ultimoDe: myEmail,
-      ultimoDeNombre: myName,
-      ultimoEn: ahora,
-      unread: { [safeEmailKey(target)]: increment(1) }
+      participantes: [myEmail, target], ultimoMensaje: texto.trim(), ultimoDe: myEmail,
+      ultimoDeNombre: myName, ultimoEn: ahora, unread: { [safeEmailKey(target)]: increment(1) }
     }, { merge: true });
   } catch (err) { console.error("Error chat:", err); }
 }
@@ -392,9 +385,7 @@ function iniciarEscuchaNotificacionesChat() {
           mostrarNotificacionTelefono("Nuevo mensaje en MUSA", `${d.ultimoDeNombre || "Integrante MUSA"}: ${d.ultimoMensaje || "Te envió un mensaje"}`);
         }
       }
-      if (!chatMetaInitialized && d.ultimoEn) {
-        lastNotifiedMap[docSnap.id] = d.ultimoEn;
-      }
+      if (!chatMetaInitialized && d.ultimoEn) lastNotifiedMap[docSnap.id] = d.ultimoEn;
     });
 
     chatMetaInitialized = true;
@@ -409,9 +400,7 @@ function renderChatContacts() {
   const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
 
   let filtrados = allUsersDirectory.filter((u) => {
-    if (searchVal) {
-      return u.nombre.toLowerCase().includes(searchVal) || u.correo.toLowerCase().includes(searchVal);
-    }
+    if (searchVal) return u.nombre.toLowerCase().includes(searchVal) || u.correo.toLowerCase().includes(searchVal);
     if (esLiderOMaster) return true;
     return u.rolKey === "master" || u.rolKey === "lider" || (unreadByPartner[u.correo] || 0) > 0;
   });
@@ -465,9 +454,7 @@ async function loadChatDirectory() {
       if (correo !== myEmail) {
         const rolKey = correo === MASTER_EMAIL ? "master" : (data.rol === "lider" ? "lider" : "miembro");
         allUsersDirectory.push({
-          correo,
-          nombre: data.apodo || data.nombre || correo,
-          rolKey,
+          correo, nombre: data.apodo || data.nombre || correo, rolKey,
           rol: rolKey === "master" ? "Administración MUSA" : (rolKey === "lider" ? "Líder MUSA" : "Miembro MUSA"),
           foto: data.foto || ""
         });
@@ -515,20 +502,91 @@ document.getElementById("chat-send-form").addEventListener("submit", async (e) =
   await enviarMensajeChat(activeChatPartner.correo, txt, false);
 });
 
-// ================= AVISOS Y COMENTARIOS (TIEMPO REAL + EDITAR/ELIMINAR) =================
+// ================= AVISOS, EVENTOS INTERNOS Y COMENTARIOS =================
+const avisoEsEventoChk = document.getElementById("aviso-es-evento");
+const avisoEventoFields = document.getElementById("aviso-evento-fields");
+if (avisoEsEventoChk) {
+  avisoEsEventoChk.addEventListener("change", () => {
+    avisoEventoFields.style.display = avisoEsEventoChk.checked ? "block" : "none";
+  });
+}
+
 document.getElementById("aviso-form").addEventListener("submit", async (e) => {
   e.preventDefault(); if (currentUserRole !== "master") return;
   const btn = document.getElementById("aviso-submit-btn"); btn.disabled = true;
+  const esEventoInterno = Boolean(avisoEsEventoChk?.checked);
+  const cupoRaw = parseInt(document.getElementById("aviso-ev-cupo")?.value || "0", 10);
   try {
     await addDoc(collection(db, "avisos"), {
-      titulo: document.getElementById("aviso-titulo").value.trim(), prioridad: document.getElementById("aviso-prioridad").value,
-      contenido: document.getElementById("aviso-contenido").value.trim(), creadoPor: auth.currentUser?.email || MASTER_EMAIL,
+      titulo: document.getElementById("aviso-titulo").value.trim(),
+      prioridad: document.getElementById("aviso-prioridad").value,
+      contenido: document.getElementById("aviso-contenido").value.trim(),
+      esEventoInterno,
+      eventoFecha: esEventoInterno ? document.getElementById("aviso-ev-fecha").value.trim() : "",
+      eventoHora: esEventoInterno ? document.getElementById("aviso-ev-hora").value.trim() : "",
+      eventoLugar: esEventoInterno ? document.getElementById("aviso-ev-lugar").value.trim() : "",
+      cupoMaximo: esEventoInterno && !isNaN(cupoRaw) && cupoRaw > 0 ? cupoRaw : 0,
+      inscritosCount: 0,
+      inscritosCorreos: [],
+      creadoPor: auth.currentUser?.email || MASTER_EMAIL,
       creadoEn: Date.now(), enterados: [], comentarios: []
     });
-    document.getElementById("aviso-form").reset(); setStatus("aviso-status", "Aviso publicado.", "success");
+    document.getElementById("aviso-form").reset();
+    if (avisoEventoFields) avisoEventoFields.style.display = "none";
+    setStatus("aviso-status", esEventoInterno ? "Evento interno publicado." : "Aviso publicado.", "success");
   } catch (err) { setStatus("aviso-status", "Error al publicar.", "error"); }
   finally { btn.disabled = false; }
 });
+
+async function registrarEnEventoInterno(av) {
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+  const inscritos = Array.isArray(av.inscritosCorreos) ? av.inscritosCorreos : [];
+  if (inscritos.includes(myEmail)) return alert("Ya estás registrado en este evento interno.");
+  const cupoMax = Number(av.cupoMaximo || 0);
+  const actual = Number(av.inscritosCount || inscritos.length || 0);
+  if (cupoMax > 0 && actual >= cupoMax) return alert("El cupo de este evento interno ya está lleno.");
+
+  try {
+    await addDoc(collection(db, "registros_eventos"), {
+      eventoId: `aviso_${av.id}`,
+      eventoTitulo: av.titulo || "Evento Interno MUSA",
+      esEventoInterno: true,
+      nombre: currentUserProfile?.nombre || myEmail,
+      correo: myEmail,
+      matricula: currentUserProfile?.matricula || "",
+      programa: currentUserProfile?.programa || "",
+      semestre: currentUserProfile?.semestre || "",
+      asistio: false,
+      registradoEn: Date.now()
+    });
+    await updateDoc(doc(db, "avisos", av.id), {
+      inscritosCount: increment(1),
+      inscritosCorreos: [...inscritos, myEmail]
+    });
+    alert("¡Registro confirmado! Ya quedaste anotado en la lista del evento interno.");
+  } catch (err) { alert("No se pudo completar tu registro."); }
+}
+
+async function verInscritosEventoInterno(av) {
+  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", `aviso_${av.id}`)));
+  const rows = []; snap.forEach((d) => rows.push({ _id: d.id, ...d.data() }));
+  document.getElementById("reg-modal-title").textContent = `INSCRITOS: ${av.titulo || "EVENTO INTERNO"}`;
+  const body = document.getElementById("reg-modal-body");
+  body.innerHTML = rows.length ? `
+    <div class="table-wrap"><table class="musa-table"><thead><tr><th>Nombre</th><th>Matrícula</th><th>Programa</th><th>Semestre</th><th>Acción</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td><strong>${escHtml(r.nombre)}</strong><br><small>${escHtml(r.correo)}</small></td><td>${escHtml(r.matricula || "-")}</td><td>${escHtml(r.programa || "-")}</td><td>${escHtml(r.semestre || "-")}</td><td><button type="button" class="btn danger small del-int-reg-btn" data-reg="${r._id}" data-correo="${escHtml(r.correo)}">Quitar</button></td></tr>`).join("")}
+    </tbody></table></div>
+  ` : `<p style="color:var(--text-muted);">Aún no hay miembros registrados en este evento interno.</p>`;
+
+  body.querySelectorAll(".del-int-reg-btn").forEach((btn) => btn.addEventListener("click", async () => {
+    if (!confirm("¿Eliminar a este miembro de la lista y liberar su lugar?")) return;
+    await deleteDoc(doc(db, "registros_eventos", btn.dataset.reg));
+    const correosAct = (av.inscritosCorreos || []).filter((c) => c.toLowerCase() !== (btn.dataset.correo || "").toLowerCase());
+    await updateDoc(doc(db, "avisos", av.id), { inscritosCount: Math.max(0, Number(av.inscritosCount || 1) - 1), inscritosCorreos: correosAct });
+    verInscritosEventoInterno({ ...av, inscritosCount: Math.max(0, Number(av.inscritosCount || 1) - 1), inscritosCorreos: correosAct });
+  }));
+  document.getElementById("registrations-modal").classList.add("open");
+}
 
 function loadAvisosFromFirestore() {
   const container = document.getElementById("avisos-list");
@@ -540,15 +598,53 @@ function loadAvisosFromFirestore() {
     avisosCache.sort((a, b) => (b.prioridad === "importante" ? 1 : 0) - (a.prioridad === "importante" ? 1 : 0) || (b.creadoEn || 0) - (a.creadoEn || 0));
     if (!avisosCache.length) { container.innerHTML = `<p style="color:var(--text-muted);">No hay avisos publicados.</p>`; return; }
     container.innerHTML = avisosCache.map((av) => {
-      const isImp = av.prioridad === "importante", enterados = Array.isArray(av.enterados) ? av.enterados : [], comentarios = Array.isArray(av.comentarios) ? av.comentarios : [];
+      const isImp = av.prioridad === "importante", isEvInt = Boolean(av.esEventoInterno);
+      const enterados = Array.isArray(av.enterados) ? av.enterados : [], comentarios = Array.isArray(av.comentarios) ? av.comentarios : [];
       const yaEnt = enterados.some((e) => (e.correo || "").toLowerCase() === myEmail);
+
+      let eventoHtml = "";
+      if (isEvInt) {
+        const inscritosList = Array.isArray(av.inscritosCorreos) ? av.inscritosCorreos : [];
+        const yaInscrito = inscritosList.some((c) => c.toLowerCase() === myEmail);
+        const cupoMax = Number(av.cupoMaximo || 0);
+        const ocupados = Number(av.inscritosCount || inscritosList.length || 0);
+        const disponibles = cupoMax > 0 ? Math.max(0, cupoMax - ocupados) : null;
+        const lleno = cupoMax > 0 && disponibles <= 0;
+        const cupoBadge = cupoMax > 0
+          ? `<span class="cupo-pill ${lleno ? "full" : ""}">${lleno ? "CUPO LLENO" : `${disponibles} lugares disponibles`}</span>`
+          : `<span class="cupo-pill">Cupo abierto</span>`;
+
+        eventoHtml = `
+          <div class="aviso-event-box">
+            <div class="aviso-event-meta">
+              ${av.eventoFecha ? `<span><strong>Fecha:</strong> ${escHtml(av.eventoFecha)}</span>` : ""}
+              ${av.eventoHora ? `<span><strong>Hora:</strong> ${escHtml(av.eventoHora)}</span>` : ""}
+              ${av.eventoLugar ? `<span><strong>Lugar:</strong> ${escHtml(av.eventoLugar)}</span>` : ""}
+              ${cupoBadge}
+            </div>
+            <div class="aviso-event-actions">
+              ${yaInscrito
+                ? `<span style="font-size:0.84rem; font-weight:700; color:var(--success);">✓ Ya estás registrado</span>`
+                : `<button type="button" class="btn success small reg-aviso-ev-btn" data-id="${av.id}" ${lleno ? "disabled" : ""}>${lleno ? "Cupo lleno" : "Registrarme"}</button>`}
+              ${isMaster ? `<button type="button" class="btn outline small ver-aviso-ev-btn" data-id="${av.id}">Ver inscritos (${ocupados})</button>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
       return `
-        <article class="aviso-card ${isImp ? "is-importante" : ""}">
+        <article class="aviso-card ${isImp ? "is-importante" : ""} ${isEvInt ? "is-evento-interno" : ""}">
           <div class="aviso-head">
-            <div><span class="aviso-badge ${isImp ? "importante" : ""}">${isImp ? "IMPORTANTE" : "AVISO"}</span><span style="font-size:0.78rem; color:var(--text-muted);">${av.creadoEn ? new Date(av.creadoEn).toLocaleString("es-MX") : ""}</span><h3 class="aviso-title">${escHtml(av.titulo)}</h3></div>
+            <div>
+              ${isEvInt ? `<span class="aviso-badge evento-interno">EVENTO INTERNO</span>` : ""}
+              <span class="aviso-badge ${isImp ? "importante" : ""}">${isImp ? "IMPORTANTE" : "AVISO"}</span>
+              <span style="font-size:0.78rem; color:var(--text-muted);">${av.creadoEn ? new Date(av.creadoEn).toLocaleString("es-MX") : ""}</span>
+              <h3 class="aviso-title">${escHtml(av.titulo)}</h3>
+            </div>
             ${isMaster ? `<button type="button" class="btn danger small del-aviso-btn" data-id="${av.id}">Eliminar</button>` : ""}
           </div>
           <div class="aviso-body">${escHtml(av.contenido)}</div>
+          ${eventoHtml}
           <div class="aviso-footer">
             <button type="button" class="enterado-btn ${yaEnt ? "is-checked" : ""}" data-id="${av.id}">${yaEnt ? "✓ Enterado" : "Marcar Enterado"} (${enterados.length})</button>
             <div class="enterados-names">${enterados.length ? `<strong>Enterados:</strong> ${escHtml(enterados.map((e) => e.nombre || e.correo).join(", "))}` : "Sin confirmaciones aún."}</div>
@@ -578,6 +674,17 @@ function loadAvisosFromFirestore() {
         </article>
       `;
     }).join("");
+
+    container.querySelectorAll(".reg-aviso-ev-btn").forEach((btn) => btn.addEventListener("click", () => {
+      const av = avisosCache.find((x) => x.id === btn.dataset.id);
+      if (av) registrarEnEventoInterno(av);
+    }));
+    if (isMaster) {
+      container.querySelectorAll(".ver-aviso-ev-btn").forEach((btn) => btn.addEventListener("click", () => {
+        const av = avisosCache.find((x) => x.id === btn.dataset.id);
+        if (av) verInscritosEventoInterno(av);
+      }));
+    }
 
     container.querySelectorAll(".enterado-btn").forEach((btn) => btn.addEventListener("click", async () => {
       const av = avisosCache.find((x) => x.id === btn.dataset.id); if (!av) return;
@@ -879,7 +986,7 @@ async function loadNuevosMiembrosFromFirestore() {
       try {
         try { await createUserWithEmailAndPassword(secondaryAuth, correo, passwordTemp); await signOut(secondaryAuth); }
         catch (ae) { if (ae.code !== "auth/email-already-in-use") throw ae; }
-        const resp = await fetch(CREDENTIALS_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: nm.nombre, correo, rol: nm.rol === "lider" ? "Líder MUSA" : "Miembro MUSA", password: passwordTemp, panelUrl: window.location.href }) });
+        const resp = await fetch(CREDENTIALS_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: nm.nombre, correo, rol: nm.rol === "lider" ? "Líder MUSA" : "Miembro MUSA", password: passwordTemp, panelUrl: window.location.href, whatsappGroupLink: "" }) });
         const json = await resp.json(); if (!json.ok) throw new Error(json.error || "Error al enviar correo");
         await setDoc(doc(db, "usuarios", correo), { nombre: nm.nombre || "", apodo: nm.apodo || "", matricula: nm.matricula || "", programa: nm.programa || "", semestre: nm.semestre || "", whatsapp: nm.whatsapp || "", correo, rol: nm.rol === "lider" ? "lider" : "miembro", foto: "", passwordTemporal: passwordTemp, passwordActual: passwordTemp, passwordEsSistema: true, credencialesEnviadas: true, credencialesEnviadasEn: Date.now(), creadoEn: Date.now() });
         await deleteDoc(doc(db, "nuevos_miembros", nm.id));
@@ -923,19 +1030,43 @@ document.getElementById("close-member-profile-modal").addEventListener("click", 
 document.getElementById("team-form").addEventListener("submit", async (e) => {
   e.preventDefault(); if (currentUserRole !== "master") return;
   const btn = document.getElementById("team-submit-btn"); btn.disabled = true;
-  const nombre = document.getElementById("team-nombre").value.trim(), correo = document.getElementById("team-correo").value.trim().toLowerCase(), rol = document.getElementById("team-rol").value, passwordTemp = generarContrasenaAzar(10);
+  const nombre = document.getElementById("team-nombre").value.trim();
+  const apodo = document.getElementById("team-apodo").value.trim();
+  const correo = document.getElementById("team-correo").value.trim().toLowerCase();
+  const matricula = document.getElementById("team-matricula").value.trim();
+  const programa = document.getElementById("team-programa").value.trim();
+  const semestre = document.getElementById("team-semestre").value;
+  const whatsapp = document.getElementById("team-whatsapp").value.trim();
+  const rol = document.getElementById("team-rol").value;
+  const whatsappGroupLink = document.getElementById("team-wa-group-link").value.trim();
+  const passwordTemp = generarContrasenaAzar(10);
+
   try {
     await createUserWithEmailAndPassword(secondaryAuth, correo, passwordTemp); await signOut(secondaryAuth);
-    await setDoc(doc(db, "usuarios", correo), { nombre, correo, rol, apodo: "", foto: "", passwordTemporal: passwordTemp, passwordActual: passwordTemp, passwordEsSistema: true, credencialesEnviadas: false, creadoEn: Date.now() });
-    document.getElementById("team-form").reset(); await Promise.all([loadTeamFromFirestore(), loadChatDirectory()]); setStatus("team-status", "Cuenta creada.", "success");
+    await setDoc(doc(db, "usuarios", correo), {
+      nombre, apodo, correo, matricula, programa, semestre, whatsapp, rol,
+      whatsappGroupLink, foto: "", passwordTemporal: passwordTemp, passwordActual: passwordTemp,
+      passwordEsSistema: true, credencialesEnviadas: false, creadoEn: Date.now()
+    });
+    document.getElementById("team-form").reset();
+    await Promise.all([loadTeamFromFirestore(), loadChatDirectory()]);
+    setStatus("team-status", "Miembro registrado correctamente.", "success");
   } catch (err) { setStatus("team-status", err.message, "error"); }
   finally { btn.disabled = false; }
 });
 
 async function enviarCorreoCredenciales(u) {
   const pwd = u.passwordActual || u.passwordTemporal; if (!pwd || !confirm(`¿Enviar credenciales a ${u.correo}?`)) return;
+  const waLink = u.whatsappGroupLink || document.getElementById("team-wa-group-link")?.value.trim() || "";
   try {
-    const r = await fetch(CREDENTIALS_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: u.nombre, correo: u.correo, rol: u.rol === "lider" ? "Líder MUSA" : "Miembro MUSA", password: pwd, panelUrl: window.location.href }) });
+    const r = await fetch(CREDENTIALS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nombre: u.nombre, correo: u.correo, rol: u.rol === "lider" ? "Líder MUSA" : "Miembro MUSA",
+        password: pwd, panelUrl: window.location.href, whatsappGroupLink: waLink
+      })
+    });
     const j = await r.json(); if (!j.ok) throw new Error(j.error);
     await updateDoc(doc(db, "usuarios", u.correo), { credencialesEnviadas: true, credencialesEnviadasEn: Date.now() });
     await loadTeamFromFirestore(); alert("Credenciales enviadas.");
@@ -1099,6 +1230,8 @@ document.getElementById("ev-flyer-clear").addEventListener("click", () => { curr
 document.getElementById("ev-form").addEventListener("submit", async (e) => {
   e.preventDefault(); if (currentUserRole !== "master") return;
   const docId = document.getElementById("ev-id").value || `ev_${Date.now()}`, fechaOrden = document.getElementById("ev-fecha-orden").value;
+  const cupoRaw = parseInt(document.getElementById("ev-cupo-max")?.value || "0", 10);
+  const existingEv = eventsCache.find((x) => x.id === docId);
   const panelesInfo = Array.from(panelesListEl.querySelectorAll(".panel-builder-row")).map((r) => ({ titulo: r.querySelector(".panel-titulo-inp").value.trim(), contenido: r.querySelector(".panel-contenido-inp").value.trim() })).filter((x) => x.titulo || x.contenido);
   const programaEvento = Array.from(programaListEl.querySelectorAll(".prog-builder-row")).map((r) => r.dataset.tipo === "descanso" ? { tipo: "descanso", texto: r.querySelector(".prog-break-inp").value.trim() } : { tipo: "actividad", hora: r.querySelector(".prog-hora-inp").value.trim(), actividad: r.querySelector(".prog-act-inp").value.trim(), imparte: r.querySelector(".prog-imp-inp").value.trim() });
   await setDoc(doc(db, "eventos", docId), {
@@ -1106,29 +1239,56 @@ document.getElementById("ev-form").addEventListener("submit", async (e) => {
     hora: document.getElementById("ev-hora").value.trim(), lugar: document.getElementById("ev-lugar").value.trim(),
     colorFondo: document.getElementById("ev-color-fondo").value, colorAcento: document.getElementById("ev-color-acento").value,
     habilitarRegistro: document.getElementById("ev-registro").value === "true", destacar: document.getElementById("ev-destacar").checked,
-    requiereQR: document.getElementById("ev-requiere-qr").checked, flyer: currentEventFlyer,
+    requiereQR: document.getElementById("ev-requiere-qr").checked,
+    cupoMaximo: !isNaN(cupoRaw) && cupoRaw > 0 ? cupoRaw : 0,
+    inscritosCount: existingEv?.inscritosCount || 0,
+    flyer: currentEventFlyer,
     descripcionRapida: document.getElementById("ev-desc-rapida").value.trim(), infoCompleta: document.getElementById("ev-info-completa").value.trim(),
-    panelesInfo, programaEvento, preguntasExtra: (document.getElementById("ev-preguntas-extra").value || "").split("\n").map((q) => q.trim()).filter(Boolean), creadoEn: Date.now()
+    panelesInfo, programaEvento, preguntasExtra: (document.getElementById("ev-preguntas-extra").value || "").split("\n").map((q) => q.trim()).filter(Boolean), creadoEn: existingEv?.creadoEn || Date.now()
   });
   document.getElementById("ev-form").reset(); document.getElementById("ev-id").value = ""; panelesListEl.innerHTML = ""; programaListEl.innerHTML = ""; currentEventFlyer = "";
   await loadEventsFromFirestore(); setStatus("ev-status", "Actividad guardada.", "success");
 });
 
-async function abrirModalInscritos(evId) {
-  activeModalEvent = eventsCache.find((x) => x.id === evId);
-  document.getElementById("reg-modal-title").textContent = `INSCRITOS: ${activeModalEvent?.titulo || ""}`;
-  document.getElementById("registrations-modal").classList.add("open");
-  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", evId)));
-  activeModalRows = []; snap.forEach((d) => activeModalRows.push({ _id: d.id, ...d.data() }));
-  const body = document.getElementById("reg-modal-body"), blq = Boolean(activeModalEvent?.requiereQR) && currentUserRole !== "master";
+function renderTablaInscritos() {
+  const body = document.getElementById("reg-modal-body");
+  const blq = Boolean(activeModalEvent?.requiereQR) && currentUserRole !== "master";
+  const isMaster = currentUserRole === "master";
   body.innerHTML = activeModalRows.length ? `
     <div style="margin-bottom:1rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
       <button type="button" class="btn success small" id="modal-open-scanner-btn">Escanear QR</button>
       <button type="button" class="btn small" id="modal-download-csv-btn">Descargar Excel (.csv)</button>
     </div>
-    <div class="table-wrap"><table class="musa-table"><thead><tr><th>Asistió</th><th>Nombre</th><th>Matrícula</th><th>Programa</th></tr></thead><tbody>${activeModalRows.map((r) => `<tr><td><input type="checkbox" class="att-checkbox" data-reg-id="${r._id}" ${r.asistio ? "checked" : ""} ${blq ? "disabled" : ""} /></td><td><strong>${escHtml(r.nombre)}</strong><br><small>${escHtml(r.correo)}</small></td><td>${escHtml(r.matricula)}</td><td>${escHtml(r.programa)} (${escHtml(r.semestre)}°)</td></tr>`).join("")}</tbody></table></div>
+    <div class="table-wrap"><table class="musa-table"><thead><tr><th>Asistió</th><th>Nombre</th><th>Matrícula</th><th>Programa</th>${isMaster ? "<th>Baja</th>" : ""}</tr></thead><tbody>
+      ${activeModalRows.map((r) => `
+        <tr>
+          <td><input type="checkbox" class="att-checkbox" data-reg-id="${r._id}" ${r.asistio ? "checked" : ""} ${blq ? "disabled" : ""} /></td>
+          <td><strong>${escHtml(r.nombre)}</strong><br><small>${escHtml(r.correo)}</small></td>
+          <td>${escHtml(r.matricula)}</td>
+          <td>${escHtml(r.programa)} (${escHtml(r.semestre)}°)</td>
+          ${isMaster ? `<td><button type="button" class="btn danger small del-reg-btn" data-reg-id="${r._id}">Eliminar</button></td>` : ""}
+        </tr>
+      `).join("")}
+    </tbody></table></div>
   ` : `<p>Sin inscritos.</p>`;
-  if (!blq) body.querySelectorAll(".att-checkbox").forEach((c) => c.addEventListener("change", () => updateDoc(doc(db, "registros_eventos", c.dataset.regId), { asistio: c.checked, horaAsistencia: c.checked ? Date.now() : null })));
+
+  if (!blq) {
+    body.querySelectorAll(".att-checkbox").forEach((c) => c.addEventListener("change", () => updateDoc(doc(db, "registros_eventos", c.dataset.regId), { asistio: c.checked, horaAsistencia: c.checked ? Date.now() : null })));
+  }
+  if (isMaster) {
+    body.querySelectorAll(".del-reg-btn").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("¿Eliminar este registro y liberar su lugar en el evento?")) return;
+      await deleteDoc(doc(db, "registros_eventos", b.dataset.regId));
+      activeModalRows = activeModalRows.filter((x) => x._id !== b.dataset.regId);
+      if (activeModalEvent) {
+        const nuevoCont = Math.max(0, activeModalRows.length);
+        await updateDoc(doc(db, "eventos", activeModalEvent.id), { inscritosCount: nuevoCont });
+        activeModalEvent.inscritosCount = nuevoCont;
+        await loadEventsFromFirestore();
+      }
+      renderTablaInscritos();
+    }));
+  }
   const csvBtn = document.getElementById("modal-download-csv-btn");
   if (csvBtn) csvBtn.addEventListener("click", () => {
     const pregs = Array.isArray(activeModalEvent?.preguntasExtra) ? activeModalEvent.preguntasExtra : [];
@@ -1148,6 +1308,15 @@ async function abrirModalInscritos(evId) {
     }, () => {}).catch(() => {});
   });
 }
+
+async function abrirModalInscritos(evId) {
+  activeModalEvent = eventsCache.find((x) => x.id === evId);
+  document.getElementById("reg-modal-title").textContent = `INSCRITOS: ${activeModalEvent?.titulo || ""}`;
+  document.getElementById("registrations-modal").classList.add("open");
+  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", evId)));
+  activeModalRows = []; snap.forEach((d) => activeModalRows.push({ _id: d.id, ...d.data() }));
+  renderTablaInscritos();
+}
 document.getElementById("close-reg-modal").addEventListener("click", () => document.getElementById("registrations-modal").classList.remove("open"));
 document.getElementById("close-scanner-modal").addEventListener("click", async () => { document.getElementById("scanner-modal").classList.remove("open"); if (html5QrCode?.isScanning) await html5QrCode.stop().catch(() => {}); });
 document.getElementById("scan-next-btn").addEventListener("click", () => { document.getElementById("scan-result-card").style.display = "none"; scannerPaused = false; });
@@ -1157,7 +1326,13 @@ async function loadEventsFromFirestore() {
   const snap = await getDocs(collection(db, "eventos"));
   eventsCache = []; snap.forEach((d) => eventsCache.push({ id: d.id, ...d.data() }));
   eventsCache.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
-  c.innerHTML = eventsCache.length ? eventsCache.map((ev) => `<div class="post-item"><div class="post-item-info"><div class="post-meta">${escHtml(ev.fecha)} · ${escHtml(ev.lugar)}</div><h3>${escHtml(ev.titulo)} ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""}</h3></div><div class="post-item-actions"><a href="evento?id=${encodeURIComponent(ev.id)}" target="_blank" class="btn outline small">Micrositio ↗</a><button type="button" class="btn small view-reg-btn" data-id="${ev.id}">Asistencia / QR</button>${isMaster ? `<button type="button" class="btn danger small del-ev-btn" data-id="${ev.id}">Eliminar</button>` : ""}</div></div>`).join("") : `<p style="color:var(--text-muted);">Sin actividades.</p>`;
+  c.innerHTML = eventsCache.length ? eventsCache.map((ev) => {
+    const cupoMax = Number(ev.cupoMaximo || 0);
+    const ocupados = Number(ev.inscritosCount || 0);
+    const disp = cupoMax > 0 ? Math.max(0, cupoMax - ocupados) : null;
+    const cupoTxt = cupoMax > 0 ? (disp <= 0 ? " · CUPO LLENO" : ` · ${disp} lugares disponibles`) : "";
+    return `<div class="post-item"><div class="post-item-info"><div class="post-meta">${escHtml(ev.fecha)} · ${escHtml(ev.lugar)}${escHtml(cupoTxt)}</div><h3>${escHtml(ev.titulo)} ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""}</h3></div><div class="post-item-actions"><a href="evento?id=${encodeURIComponent(ev.id)}" target="_blank" class="btn outline small">Micrositio ↗</a><button type="button" class="btn small view-reg-btn" data-id="${ev.id}">Asistencia / QR</button>${isMaster ? `<button type="button" class="btn danger small del-ev-btn" data-id="${ev.id}">Eliminar</button>` : ""}</div></div>`;
+  }).join("") : `<p style="color:var(--text-muted);">Sin actividades.</p>`;
   c.querySelectorAll(".view-reg-btn").forEach((b) => b.addEventListener("click", () => abrirModalInscritos(b.dataset.id)));
   if (isMaster) c.querySelectorAll(".del-ev-btn").forEach((b) => b.addEventListener("click", async () => { if (confirm("¿Eliminar actividad?")) { await deleteDoc(doc(db, "eventos", b.dataset.id)); await loadEventsFromFirestore(); } }));
 }
