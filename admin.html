@@ -827,8 +827,8 @@
     import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { firebaseConfig, ORG_CONFIG } from "./config.js";
 
-    const MASTER_EMAIL = "lasallebjx@somosmusa.com.mx";
-    const CREDENTIALS_API_URL = "https://api.somosmusa.com.mx/enviar_credenciales.php";
+    const MASTER_EMAIL = ORG_CONFIG.masterEmail;
+    const CREDENTIALS_API_URL = ORG_CONFIG.credentialsApiUrl;
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
