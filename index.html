@@ -455,16 +455,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCwvRexIpb_5vCZ-72Hh4qWG-wwPlShY3k",
-      authDomain: "musa-lasallebjx.firebaseapp.com",
-      projectId: "musa-lasallebjx",
-      storageBucket: "musa-lasallebjx.firebasestorage.app",
-      messagingSenderId: "987361839924",
-      appId: "1:987361839924:web:7611bcd62db66df4217361",
-      measurementId: "G-C342LRNRCD"
-    };
+    import { firebaseConfig, ORG_CONFIG } from "./config.js";
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
