@@ -124,9 +124,10 @@
     .card-body { padding: 0 1.35rem 1.35rem; }
     .card-desc { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.25rem; }
 
-    /* AVISOS */
+    /* AVISOS Y EVENTOS INTERNOS */
     .aviso-card { border: 1.8px solid var(--musa-lilac); border-radius: 16px; padding: 1.25rem; background: var(--musa-cream); margin-bottom: 1.1rem; }
     .aviso-card.is-importante { border: 2px solid var(--rejected-red); background: #fff5f6; }
+    .aviso-card.is-evento-interno { border: 2px solid var(--musa-blue); background: #f4f8ff; }
     .aviso-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.65rem; }
     .aviso-badge {
       display: inline-block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
@@ -134,9 +135,22 @@
       background: var(--musa-deep-purple); color: #ffffff;
     }
     .aviso-badge.importante { background: var(--rejected-red); }
+    .aviso-badge.evento-interno { background: var(--musa-blue); }
     .aviso-title { font-size: 1.12rem; color: var(--musa-deep-purple); font-weight: 800; margin-top: 0.35rem; }
     .aviso-card.is-importante .aviso-title { color: var(--rejected-red); }
     .aviso-body { font-size: 0.94rem; color: var(--text-dark); white-space: pre-wrap; margin-bottom: 1rem; word-wrap: break-word; }
+    .aviso-event-box {
+      background: #ffffff; border: 1.5px solid var(--musa-blue); border-radius: 12px;
+      padding: 0.85rem 1rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.55rem;
+    }
+    .aviso-event-meta { font-size: 0.84rem; color: var(--text-dark); display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .aviso-event-actions { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .cupo-pill {
+      display: inline-block; font-size: 0.75rem; font-weight: 800; padding: 0.22rem 0.65rem;
+      border-radius: 999px; background: #ecfdf3; color: var(--success); border: 1px solid var(--success);
+    }
+    .cupo-pill.full { background: #fef3f2; color: var(--danger); border-color: var(--danger); }
+
     .aviso-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; padding-top: 0.85rem; border-top: 1px solid rgba(74, 20, 92, 0.14); }
     .enterado-btn {
       background: #ffffff; color: var(--musa-deep-purple); border: 1.8px solid var(--musa-deep-purple);
@@ -161,7 +175,6 @@
     .comment-mini-btn.edit { color: var(--musa-blue); }
     .comment-mini-btn.del { color: var(--danger); }
 
-    /* FIX RESPONSIVE DEL BOTÓN DE COMENTAR EN CELULAR */
     .aviso-comment-form {
       display: flex; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap; width: 100%;
     }
@@ -191,9 +204,7 @@
       width: 100%; padding: 0.55rem 0.85rem; border: 1.5px solid var(--musa-lilac);
       border-radius: 999px; font-family: inherit; font-size: 0.86rem; background: #ffffff;
     }
-    .chat-sidebar {
-      display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; flex: 1;
-    }
+    .chat-sidebar { display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; flex: 1; }
     .chat-contact-btn {
       width: 100%; text-align: left; background: #ffffff; border: 1.5px solid transparent;
       border-radius: 12px; padding: 0.6rem 0.75rem; display: flex; align-items: center;
@@ -356,7 +367,7 @@
     .post-item-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
 
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table.musa-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 480px; }
+    table.musa-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 520px; }
     table.musa-table th, table.musa-table td { padding: 0.7rem 0.6rem; border-bottom: 1px solid var(--musa-lilac-soft); text-align: left; vertical-align: middle; }
     table.musa-table th { font-size: 0.74rem; text-transform: uppercase; color: var(--musa-deep-purple); background: var(--musa-lilac-soft); }
     .att-checkbox { width: 20px; height: 20px; accent-color: var(--success); cursor: pointer; }
@@ -488,15 +499,15 @@
     </header>
 
     <main class="admin-main">
-      <!-- PESTAÑA 0: AVISOS -->
+      <!-- PESTAÑA 0: AVISOS Y EVENTOS INTERNOS -->
       <section id="tab-avisos" class="panel-section">
         <details class="card-collapsible" id="avisos-create-card" style="display:none;">
-          <summary><span class="summary-title">PUBLICAR AVISO INTERNO</span><span class="summary-chevron">▾</span></summary>
+          <summary><span class="summary-title">PUBLICAR AVISO O EVENTO INTERNO</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
-            <p class="card-desc">Comunica indicaciones, juntas o recordatorios al equipo de MUSA.</p>
+            <p class="card-desc">Publica comunicados oficiales o crea un evento exclusivo para miembros de MUSA (por ejemplo, brigadas de arteterapia) con botón de registro y cupo límite.</p>
             <form id="aviso-form">
               <div class="form-row">
-                <div class="form-group"><label for="aviso-titulo">Título del aviso</label><input type="text" id="aviso-titulo" required placeholder="Ej. Junta general de planeación" /></div>
+                <div class="form-group"><label for="aviso-titulo">Título del aviso o evento</label><input type="text" id="aviso-titulo" required placeholder="Ej. Brigada de Arteterapia en Casa Hogar" /></div>
                 <div class="form-group">
                   <label for="aviso-prioridad">Tipo de aviso</label>
                   <select id="aviso-prioridad" required>
@@ -505,7 +516,23 @@
                   </select>
                 </div>
               </div>
-              <div class="form-group"><label for="aviso-contenido">Mensaje</label><textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado..."></textarea></div>
+              <div class="check-row">
+                <label class="check-label">
+                  <input type="checkbox" id="aviso-es-evento" />
+                  Habilitar como Evento Interno con registro para miembros
+                </label>
+              </div>
+              <div id="aviso-evento-fields" style="display:none;">
+                <div class="form-row">
+                  <div class="form-group"><label for="aviso-ev-fecha">Fecha del evento</label><input type="text" id="aviso-ev-fecha" placeholder="Ej. Sábado 12 de diciembre" /></div>
+                  <div class="form-group"><label for="aviso-ev-hora">Hora</label><input type="text" id="aviso-ev-hora" placeholder="Ej. 09:30 a 13:00 hrs" /></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label for="aviso-ev-lugar">Lugar</label><input type="text" id="aviso-ev-lugar" placeholder="Ej. Casa Hogar Amigo Daniel" /></div>
+                  <div class="form-group"><label for="aviso-ev-cupo">Cupo máximo (0 o vacío = sin límite)</label><input type="number" id="aviso-ev-cupo" min="0" placeholder="Ej. 15" /></div>
+                </div>
+              </div>
+              <div class="form-group"><label for="aviso-contenido">Mensaje / Detalles</label><textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado o indicaciones..."></textarea></div>
               <button type="submit" class="btn" id="aviso-submit-btn">Publicar aviso</button>
               <p id="aviso-status" class="status-msg"></p>
             </form>
@@ -515,7 +542,7 @@
         <details class="card-collapsible" open>
           <summary><span class="summary-title">PORTAL DE AVISOS Y NOTIFICACIONES</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
-            <p class="card-desc">Comunicados oficiales de la coordinación de MUSA La Salle Bajío. Marca <strong>Enterado</strong> en cada aviso leído.</p>
+            <p class="card-desc">Comunicados oficiales y eventos internos de MUSA La Salle Bajío. Marca <strong>Enterado</strong> en cada aviso leído.</p>
             <div id="avisos-list">Cargando avisos...</div>
           </div>
         </details>
@@ -639,6 +666,10 @@
                   <label for="ev-registro">Formulario de registro</label>
                   <select id="ev-registro"><option value="true">Activado</option><option value="false">Desactivado</option></select>
                 </div>
+              </div>
+              <div class="form-group">
+                <label for="ev-cupo-max">Cupo máximo de respuestas (dejar vacío o 0 para cupo ilimitado)</label>
+                <input type="number" id="ev-cupo-max" min="0" placeholder="Ej. 30" />
               </div>
               <div class="form-group">
                 <label>Flyer del evento</label>
@@ -828,12 +859,30 @@
           <div class="card-body">
             <form id="team-form">
               <div class="form-row-3">
-                <div class="form-group"><label for="team-nombre">Nombre completo</label><input type="text" id="team-nombre" required /></div>
-                <div class="form-group"><label for="team-correo">Correo electrónico</label><input type="email" id="team-correo" required /></div>
+                <div class="form-group"><label for="team-nombre">Nombre completo</label><input type="text" id="team-nombre" required placeholder="Ej. Ana Sofía López" /></div>
+                <div class="form-group"><label for="team-apodo">¿Cómo le gusta que le digan?</label><input type="text" id="team-apodo" placeholder="Ej. Sofi" /></div>
+                <div class="form-group"><label for="team-correo">Correo electrónico</label><input type="email" id="team-correo" required placeholder="correo@ejemplo.com" /></div>
+              </div>
+              <div class="form-row-3">
+                <div class="form-group"><label for="team-matricula">Matrícula</label><input type="text" id="team-matricula" required placeholder="Ej. 123456" /></div>
+                <div class="form-group"><label for="team-programa">Programa académico (Carrera)</label><input type="text" id="team-programa" required placeholder="Ej. Enfermería" /></div>
                 <div class="form-group">
-                  <label for="team-rol">Rol</label>
+                  <label for="team-semestre">Semestre</label>
+                  <select id="team-semestre" required>
+                    <option value="" disabled selected>Selecciona...</option>
+                    <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                    <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                    <option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row-3">
+                <div class="form-group"><label for="team-whatsapp">WhatsApp del integrante</label><input type="tel" id="team-whatsapp" required placeholder="Ej. 477 123 4567" /></div>
+                <div class="form-group">
+                  <label for="team-rol">Rol en el panel</label>
                   <select id="team-rol" required><option value="lider">Líder</option><option value="miembro">Miembro</option></select>
                 </div>
+                <div class="form-group"><label for="team-wa-group-link">Enlace del grupo de WhatsApp (para correo)</label><input type="url" id="team-wa-group-link" placeholder="https://chat.whatsapp.com/..." /></div>
               </div>
               <button type="submit" class="btn" id="team-submit-btn">Crear cuenta de acceso</button>
               <p id="team-status" class="status-msg"></p>
