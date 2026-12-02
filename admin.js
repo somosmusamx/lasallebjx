@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  addDoc, collection, getDocs, query, where, onSnapshot
+  addDoc, collection, getDocs, query, where, onSnapshot, increment
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ORG_CONFIG } from "./config.js";
 
@@ -39,18 +39,20 @@ const PROP_STEPS = [
 ];
 
 let currentUserRole = "miembro", currentUserProfile = null, currentProfilePhoto = "";
-let avisosCache = [], unsubAvisos = null, unsubPropuestas = null, unsubChat = null;
-let activeChatPartner = null, allUsersDirectory = [];
+let avisosCache = [], unsubAvisos = null, unsubPropuestas = null, unsubChat = null, unsubChatMeta = null;
+let activeChatPartner = null, allUsersDirectory = [], unreadByPartner = {}, totalUnreadChat = 0;
+let chatMetaInitialized = false, lastNotifiedMap = {};
 let currentImages = {}, currentPostImages = [], postsCache = [];
 let currentEventFlyer = "", eventsCache = [], anunciosCache = [], currentAnuncioImg = "";
 let teamCache = [], nuevosMiembrosCache = [], bajasCache = [], pwdRequestsCache = [], propuestasCache = [];
-let activeModalEvent = null, activeModalRows = [], html5QrCode = null, scannerPaused = false, lastScannedRegId = null;
+let activeModalEvent = null, activeModalRows = [], html5QrCode = null, scannerPaused = false;
 
 const setStatus = (id, text, type = "") => {
   const el = document.getElementById(id);
   if (el) { el.textContent = text; el.className = "status-msg" + (type ? " " + type : ""); }
 };
 const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const safeEmailKey = (email) => String(email || "").toLowerCase().replace(/[^a-z0-9]/g, "_");
 const generarContrasenaAzar = (len = 10) => {
   const c = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
   let p = ""; for (let i = 0; i < len; i++) p += c.charAt(Math.floor(Math.random() * c.length)); return p;
@@ -114,11 +116,16 @@ function actualizarBadgeMenuTotal() {
   const canManage = currentUserRole === "master" || currentUserRole === "lider";
   const pCount = canManage ? propuestasCache.filter((p) => p.estado === "recibida").length : 0;
   const eCount = currentUserRole === "master" ? (pwdRequestsCache.length + nuevosMiembrosCache.length) : 0;
-  const total = pCount + eCount;
+  const total = pCount + eCount + totalUnreadChat;
+
   const el = document.getElementById("menu-total-notif");
   el.textContent = total; el.style.display = total > 0 ? "inline-block" : "none";
+
   const eqDot = document.getElementById("equipo-notif-dot");
   eqDot.textContent = eCount; eqDot.style.display = eCount > 0 ? "inline-block" : "none";
+
+  const chatDot = document.getElementById("chat-notif-dot");
+  if (chatDot) { chatDot.textContent = totalUnreadChat; chatDot.style.display = totalUnreadChat > 0 ? "inline-block" : "none"; }
 }
 
 function activarTab(tabName) {
@@ -232,6 +239,11 @@ function aplicarPermisosUI() {
     document.getElementById("prop-proponente-nombre").value = currentUserProfile?.nombre || "";
     document.getElementById("prop-proponente-correo").value = currentUserProfile?.correo || auth.currentUser?.email || "";
   }
+  const searchInput = document.getElementById("chat-search-input");
+  if (searchInput) {
+    searchInput.placeholder = canManageProps ? "Buscar integrante..." : "Buscar otros miembros de MUSA...";
+  }
+  actualizarEstadoBotonNotificaciones();
   activarTab("avisos");
 }
 
@@ -240,7 +252,8 @@ onAuthStateChanged(auth, async (user) => {
     if (unsubAvisos) { unsubAvisos(); unsubAvisos = null; }
     if (unsubPropuestas) { unsubPropuestas(); unsubPropuestas = null; }
     if (unsubChat) { unsubChat(); unsubChat = null; }
-    activeChatPartner = null;
+    if (unsubChatMeta) { unsubChatMeta(); unsubChatMeta = null; }
+    activeChatPartner = null; unreadByPartner = {}; totalUnreadChat = 0; chatMetaInitialized = false;
     document.getElementById("admin-view").style.display = "none";
     document.getElementById("login-view").style.display = "flex";
     return;
@@ -265,7 +278,8 @@ onAuthStateChanged(auth, async (user) => {
 
   loadAvisosFromFirestore();
   loadPropuestasFromFirestore();
-  loadChatDirectory();
+  await loadChatDirectory();
+  iniciarEscuchaNotificacionesChat();
 
   const tareas = [loadEventsFromFirestore()];
   if (currentUserRole === "master" || currentUserRole === "lider") tareas.push(loadPostsFromFirestore());
@@ -276,7 +290,54 @@ onAuthStateChanged(auth, async (user) => {
   actualizarBadgeMenuTotal();
 });
 
-// ================= CHAT INTERNO (TIEMPO REAL) =================
+// ================= NOTIFICACIONES DEL TELÉFONO / NAVEGADOR =================
+const notifBtn = document.getElementById("enable-chat-notif-btn");
+
+function actualizarEstadoBotonNotificaciones() {
+  if (!notifBtn) return;
+  if (!("Notification" in window)) {
+    notifBtn.style.display = "none";
+    return;
+  }
+  if (Notification.permission === "granted") {
+    notifBtn.textContent = "Notificaciones activadas ✓";
+    notifBtn.disabled = true;
+  } else if (Notification.permission === "denied") {
+    notifBtn.textContent = "Notificaciones bloqueadas en navegador";
+    notifBtn.disabled = true;
+  } else {
+    notifBtn.textContent = "Activar notificaciones en teléfono";
+    notifBtn.disabled = false;
+  }
+}
+
+if (notifBtn) {
+  notifBtn.addEventListener("click", async () => {
+    if (!("Notification" in window)) return;
+    try {
+      const perm = await Notification.requestPermission();
+      actualizarEstadoBotonNotificaciones();
+      if (perm === "granted") {
+        mostrarNotificacionTelefono("MUSA La Salle Bajío", "Las notificaciones de mensajes están activas.");
+      }
+    } catch (e) {}
+  });
+}
+
+function mostrarNotificacionTelefono(titulo, cuerpo) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+    navigator.serviceWorker.ready.then((reg) => {
+      reg.showNotification(titulo, { body: cuerpo, tag: "musa-chat-msg" });
+    }).catch(() => {
+      new Notification(titulo, { body: cuerpo });
+    });
+  } else {
+    new Notification(titulo, { body: cuerpo });
+  }
+}
+
+// ================= CHAT INTERNO (FILTRADO, BUSCADOR Y NOTIFICACIONES) =================
 const getChatId = (a, b) => [a.toLowerCase(), b.toLowerCase()].sort().join("__");
 
 async function enviarMensajeChat(destinatarioCorreo, texto, esSistema = false) {
@@ -284,12 +345,112 @@ async function enviarMensajeChat(destinatarioCorreo, texto, esSistema = false) {
   const target = (destinatarioCorreo || "").toLowerCase();
   if (!myEmail || !target || !texto.trim()) return;
   const myName = currentUserProfile?.apodo || currentUserProfile?.nombre || myEmail;
+  const chatId = getChatId(myEmail, target);
+  const ahora = Date.now();
   try {
-    await addDoc(collection(db, "chats", getChatId(myEmail, target), "messages"), {
-      deCorreo: myEmail, deNombre: myName, paraCorreo: target, texto: texto.trim(), esSistema, creadoEn: Date.now()
+    await addDoc(collection(db, "chats", chatId, "messages"), {
+      deCorreo: myEmail, deNombre: myName, paraCorreo: target, texto: texto.trim(), esSistema, creadoEn: ahora
     });
+    await setDoc(doc(db, "chats", chatId), {
+      participantes: [myEmail, target],
+      ultimoMensaje: texto.trim(),
+      ultimoDe: myEmail,
+      ultimoDeNombre: myName,
+      ultimoEn: ahora,
+      unread: { [safeEmailKey(target)]: increment(1) }
+    }, { merge: true });
   } catch (err) { console.error("Error chat:", err); }
 }
+
+function iniciarEscuchaNotificacionesChat() {
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+  const myKey = safeEmailKey(myEmail);
+  if (unsubChatMeta) unsubChatMeta();
+
+  const q = query(collection(db, "chats"), where("participantes", "array-contains", myEmail));
+  unsubChatMeta = onSnapshot(q, (snap) => {
+    unreadByPartner = {};
+    totalUnreadChat = 0;
+
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      const otros = (d.participantes || []).filter((p) => p.toLowerCase() !== myEmail);
+      const partnerEmail = otros[0] ? otros[0].toLowerCase() : "";
+      if (!partnerEmail) return;
+
+      const count = Number(d.unread?.[myKey] || 0);
+      const estaAbierto = activeChatPartner && activeChatPartner.correo === partnerEmail && document.getElementById("tab-chat").classList.contains("is-active");
+
+      if (count > 0 && estaAbierto && !document.hidden) {
+        setDoc(doc(db, "chats", docSnap.id), { unread: { [myKey]: 0 } }, { merge: true }).catch(() => {});
+      } else if (count > 0) {
+        unreadByPartner[partnerEmail] = count;
+        totalUnreadChat += count;
+
+        if (chatMetaInitialized && d.ultimoDe !== myEmail && d.ultimoEn && lastNotifiedMap[docSnap.id] !== d.ultimoEn) {
+          lastNotifiedMap[docSnap.id] = d.ultimoEn;
+          mostrarNotificacionTelefono("Nuevo mensaje en MUSA", `${d.ultimoDeNombre || "Integrante MUSA"}: ${d.ultimoMensaje || "Te envió un mensaje"}`);
+        }
+      }
+      if (!chatMetaInitialized && d.ultimoEn) {
+        lastNotifiedMap[docSnap.id] = d.ultimoEn;
+      }
+    });
+
+    chatMetaInitialized = true;
+    actualizarBadgeMenuTotal();
+    renderChatContacts();
+  });
+}
+
+function renderChatContacts() {
+  const listEl = document.getElementById("chat-contacts-list");
+  const searchVal = (document.getElementById("chat-search-input")?.value || "").trim().toLowerCase();
+  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
+
+  let filtrados = allUsersDirectory.filter((u) => {
+    if (searchVal) {
+      return u.nombre.toLowerCase().includes(searchVal) || u.correo.toLowerCase().includes(searchVal);
+    }
+    if (esLiderOMaster) return true;
+    return u.rolKey === "master" || u.rolKey === "lider" || (unreadByPartner[u.correo] || 0) > 0;
+  });
+
+  filtrados.sort((a, b) => {
+    const ua = unreadByPartner[a.correo] || 0, ub = unreadByPartner[b.correo] || 0;
+    if (ua !== ub) return ub - ua;
+    const rank = { master: 0, lider: 1, miembro: 2 };
+    if (rank[a.rolKey] !== rank[b.rolKey]) return rank[a.rolKey] - rank[b.rolKey];
+    return a.nombre.localeCompare(b.nombre);
+  });
+
+  if (!filtrados.length) {
+    listEl.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">${searchVal ? "No se encontraron integrantes con ese nombre." : "Sin contactos disponibles."}</p>`;
+    return;
+  }
+
+  listEl.innerHTML = filtrados.map((u) => {
+    const unread = unreadByPartner[u.correo] || 0;
+    const activeCls = activeChatPartner && activeChatPartner.correo === u.correo ? "is-active" : "";
+    return `
+      <button type="button" class="chat-contact-btn ${activeCls}" data-correo="${escHtml(u.correo)}">
+        <div class="chat-contact-main">
+          <span class="user-avatar-sm">${u.foto ? `<img src="${u.foto}" alt="">` : escHtml(u.nombre.charAt(0).toUpperCase())}</span>
+          <div><div class="chat-contact-name">${escHtml(u.nombre)}</div><div class="chat-contact-role">${escHtml(u.rol)}</div></div>
+        </div>
+        ${unread > 0 ? `<span class="chat-unread-badge">${unread}</span>` : ""}
+      </button>
+    `;
+  }).join("");
+
+  listEl.querySelectorAll(".chat-contact-btn").forEach((btn) => btn.addEventListener("click", () => {
+    const p = allUsersDirectory.find((x) => x.correo === btn.dataset.correo);
+    if (p) abrirConversacionChat(p);
+  }));
+}
+
+const chatSearchInput = document.getElementById("chat-search-input");
+if (chatSearchInput) chatSearchInput.addEventListener("input", renderChatContacts);
 
 async function loadChatDirectory() {
   const listEl = document.getElementById("chat-contacts-list");
@@ -302,42 +463,37 @@ async function loadChatDirectory() {
       const data = d.data(), correo = (data.correo || d.id).toLowerCase();
       if (correo === MASTER_EMAIL) hasMaster = true;
       if (correo !== myEmail) {
+        const rolKey = correo === MASTER_EMAIL ? "master" : (data.rol === "lider" ? "lider" : "miembro");
         allUsersDirectory.push({
-          correo, nombre: data.apodo || data.nombre || correo,
-          rol: correo === MASTER_EMAIL ? "Administración MUSA" : (data.rol === "lider" ? "Líder MUSA" : "Miembro MUSA"),
+          correo,
+          nombre: data.apodo || data.nombre || correo,
+          rolKey,
+          rol: rolKey === "master" ? "Administración MUSA" : (rolKey === "lider" ? "Líder MUSA" : "Miembro MUSA"),
           foto: data.foto || ""
         });
       }
     });
     if (!hasMaster && myEmail !== MASTER_EMAIL) {
-      allUsersDirectory.unshift({ correo: MASTER_EMAIL, nombre: "Administración MUSA", rol: "Cuenta Maestra", foto: "" });
+      allUsersDirectory.unshift({ correo: MASTER_EMAIL, nombre: "Administración MUSA", rolKey: "master", rol: "Cuenta Maestra", foto: "" });
     }
-    allUsersDirectory.sort((a, b) => a.nombre.localeCompare(b.nombre));
-    if (!allUsersDirectory.length) {
-      listEl.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Sin integrantes registrados.</p>`; return;
-    }
-    listEl.innerHTML = allUsersDirectory.map((u) => `
-      <button type="button" class="chat-contact-btn" data-correo="${escHtml(u.correo)}">
-        <span class="user-avatar-sm">${u.foto ? `<img src="${u.foto}" alt="">` : escHtml(u.nombre.charAt(0).toUpperCase())}</span>
-        <div><div class="chat-contact-name">${escHtml(u.nombre)}</div><div class="chat-contact-role">${escHtml(u.rol)}</div></div>
-      </button>
-    `).join("");
-    listEl.querySelectorAll(".chat-contact-btn").forEach((btn) => btn.addEventListener("click", () => {
-      const p = allUsersDirectory.find((x) => x.correo === btn.dataset.correo);
-      if (p) abrirConversacionChat(p);
-    }));
+    renderChatContacts();
   } catch (e) { listEl.innerHTML = `<p style="font-size:0.84rem; color:var(--danger); padding:0.5rem;">Error al cargar directorio.</p>`; }
 }
 
 function abrirConversacionChat(partner) {
   activeChatPartner = partner;
   const myEmail = (auth.currentUser?.email || "").toLowerCase();
-  document.querySelectorAll(".chat-contact-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.correo === partner.correo));
+  const chatId = getChatId(myEmail, partner.correo);
+
+  setDoc(doc(db, "chats", chatId), { unread: { [safeEmailKey(myEmail)]: 0 } }, { merge: true }).catch(() => {});
+  renderChatContacts();
+
   document.getElementById("chat-active-header").textContent = `${partner.nombre} · ${partner.rol}`;
   document.getElementById("chat-send-form").style.display = "flex";
   const box = document.getElementById("chat-messages-box");
   if (unsubChat) unsubChat();
-  unsubChat = onSnapshot(collection(db, "chats", getChatId(myEmail, partner.correo), "messages"), (snap) => {
+
+  unsubChat = onSnapshot(collection(db, "chats", chatId, "messages"), (snap) => {
     const msgs = []; snap.forEach((d) => msgs.push({ id: d.id, ...d.data() }));
     msgs.sort((a, b) => (a.creadoEn || 0) - (b.creadoEn || 0));
     if (!msgs.length) {
@@ -820,7 +976,7 @@ async function loadTeamFromFirestore() {
     container.querySelectorAll(".view-profile-btn").forEach((b) => b.addEventListener("click", () => { const u = teamCache.find((x) => x.id === b.dataset.id); if (u) abrirModalPerfilMiembro(u); }));
     container.querySelectorAll(".send-cred-btn").forEach((b) => b.addEventListener("click", () => { const u = teamCache.find((x) => x.id === b.dataset.id); if (u) enviarCorreoCredenciales(u); }));
     container.querySelectorAll(".send-reset-btn").forEach((b) => b.addEventListener("click", () => enviarCambioContrasena(b.dataset.correo)));
-    container.querySelectorAll(".toggle-role-btn").forEach((b) => b.addEventListener("click", async () => { const u = teamCache.find((x) => x.id === b.dataset.id); if (u) { await updateDoc(doc(db, "usuarios", u.id), { rol: u.rol === "lider" ? "miembro" : "lider" }); await loadTeamFromFirestore(); } }));
+    container.querySelectorAll(".toggle-role-btn").forEach((b) => b.addEventListener("click", async () => { const u = teamCache.find((x) => x.id === b.dataset.id); if (u) { await updateDoc(doc(db, "usuarios", u.id), { rol: u.rol === "lider" ? "miembro" : "lider" }); await Promise.all([loadTeamFromFirestore(), loadChatDirectory()]); } }));
     container.querySelectorAll(".del-user-btn").forEach((b) => b.addEventListener("click", async () => { const u = teamCache.find((x) => x.id === b.dataset.id); if (u && confirm(`¿Mover a ${u.nombre} al historial de bajas?`)) { await addDoc(collection(db, "bajas_musa"), { ...u, fechaBaja: Date.now(), motivo: "Baja administrativa" }); await deleteDoc(doc(db, "usuarios", u.id)); await Promise.all([loadTeamFromFirestore(), loadBajasFromFirestore(), loadChatDirectory()]); } }));
   } catch (e) {}
 }
