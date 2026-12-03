@@ -11,6 +11,7 @@
   <style>
     :root {
       --musa-deep-purple: #4a145c;
+      --musa-purple-mid: #732d88;
       --musa-lilac: #c59cd9;
       --musa-lilac-soft: #efe5f5;
       --musa-blue: #7d93c8;
@@ -84,20 +85,24 @@
     }
     .topbar-actions { display: flex; align-items: center; gap: 0.5rem; }
 
-    /* MENÚ DESPLEGABLE */
+    /* MENÚ DESPLEGABLE DIVIDIDO POR GRUPOS */
     .admin-menu-dropdown { position: relative; }
     .admin-menu-panel {
       position: absolute; top: calc(100% + 0.5rem); right: 0; background: #ffffff;
       border: 2px solid var(--musa-lilac); border-radius: 18px; padding: 0.55rem;
-      min-width: 245px; display: none; flex-direction: column; gap: 0.25rem;
+      min-width: 255px; display: none; flex-direction: column; gap: 0.2rem;
       box-shadow: 0 14px 30px rgba(74, 20, 92, 0.16); z-index: 80;
     }
     .admin-menu-dropdown.open .admin-menu-panel { display: flex; }
+    .menu-group-title {
+      font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+      color: var(--text-muted); letter-spacing: 0.05em; padding: 0.45rem 0.85rem 0.15rem;
+    }
     .menu-nav-btn {
-      background: transparent; color: var(--musa-deep-purple); border: none; padding: 0.65rem 0.9rem;
+      background: transparent; color: var(--musa-deep-purple); border: none; padding: 0.6rem 0.9rem;
       border-radius: 12px; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-decoration: none;
       display: flex; align-items: center; justify-content: space-between; text-align: left; font-family: inherit;
-      min-height: 40px;
+      min-height: 38px;
     }
     .menu-nav-btn:hover { background: var(--musa-lilac-soft); }
     .menu-nav-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
@@ -175,14 +180,19 @@
       .aviso-comment-form input, .aviso-comment-form button { width: 100%; justify-content: center; }
     }
 
-    /* CHAT INTERNO */
-    .chat-layout { display: grid; grid-template-columns: 270px 1fr; gap: 1.15rem; min-height: 480px; }
+    /* CHAT INTERNO CON BUSCADOR */
+    .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.15rem; min-height: 480px; }
     @media (max-width: 780px) { .chat-layout { grid-template-columns: 1fr; } }
-    .chat-sidebar {
+    .chat-sidebar-wrap {
       border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream);
-      padding: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; max-height: 320px; overflow-y: auto;
+      padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; max-height: 360px;
     }
-    @media (min-width: 781px) { .chat-sidebar { max-height: 480px; } }
+    @media (min-width: 781px) { .chat-sidebar-wrap { max-height: 480px; } }
+    .chat-search-input {
+      width: 100%; padding: 0.52rem 0.85rem; border: 1.5px solid var(--musa-lilac);
+      border-radius: 999px; font-size: 16px; background: #ffffff; font-family: inherit;
+    }
+    .chat-sidebar { display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; flex: 1; }
     .chat-contact-btn {
       width: 100%; text-align: left; background: #ffffff; border: 1.5px solid transparent;
       border-radius: 12px; padding: 0.58rem 0.72rem; display: flex; align-items: center;
@@ -335,13 +345,33 @@
     table.musa-table th { font-size: 0.74rem; text-transform: uppercase; color: var(--musa-deep-purple); background: var(--musa-lilac-soft); }
     .att-checkbox { width: 22px; height: 22px; accent-color: var(--success); cursor: pointer; }
 
-    /* PERFIL Y MODALES */
+    /* PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI) */
+    .perfil-grid-layout { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 780px) { .perfil-grid-layout { grid-template-columns: 1fr; } }
     .profile-avatar-lg {
       width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--musa-deep-purple);
       overflow: hidden; background: var(--musa-lilac-soft); display: flex; align-items: center;
       justify-content: center; font-size: 2rem; font-weight: 800; color: var(--musa-deep-purple); margin-bottom: 0.5rem;
     }
     .profile-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
+
+    .sede-cred-card {
+      background: #ffffff; border: 2px solid var(--musa-deep-purple); border-radius: 20px;
+      overflow: hidden; text-align: center; box-shadow: 0 10px 24px rgba(74, 20, 92, 0.12);
+    }
+    .sede-cred-top { background: linear-gradient(135deg, var(--musa-deep-purple), var(--musa-purple-mid)); color: #ffffff; padding: 1.15rem 1rem 3.1rem; }
+    .sede-cred-top h3 { font-family: 'Anton', sans-serif; font-size: 1.28rem; letter-spacing: 0.03em; }
+    .sede-cred-foto {
+      width: 92px; height: 92px; border-radius: 50%; border: 4px solid #ffffff;
+      margin: -46px auto 0.6rem; background: var(--musa-lilac-soft); color: var(--musa-deep-purple);
+      display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800; overflow: hidden;
+    }
+    .sede-cred-foto img { width: 100%; height: 100%; object-fit: cover; }
+    .sede-cred-body { padding: 0 1.2rem 1.2rem; }
+    .sede-cred-name { font-size: 1.08rem; font-weight: 800; color: var(--musa-deep-purple); }
+    .sede-cred-role { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; margin: 0.25rem 0 0.7rem; text-transform: uppercase; }
+    .sede-cred-mat { background: var(--musa-lilac-soft); border: 1.5px dashed var(--musa-lilac); border-radius: 10px; padding: 0.42rem; font-family: monospace; font-size: 0.92rem; font-weight: 800; color: var(--musa-deep-purple); margin-bottom: 0.65rem; }
+    .sede-cred-foot { background: var(--musa-deep-purple); color: var(--musa-lilac-soft); font-size: 0.68rem; font-weight: 700; padding: 0.5rem; text-transform: uppercase; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(31, 22, 39, 0.72); z-index: 100; display: none; align-items: center; justify-content: center; padding: 0.75rem; }
     .modal-backdrop.open { display: flex; }
@@ -435,22 +465,30 @@
             Menú <span id="menu-total-notif" class="notif-dot" style="display:none;">0</span> ▾
           </button>
           <div class="admin-menu-panel" id="main-tabs">
+            <div class="menu-group-title">Comunicación</div>
             <button type="button" class="menu-nav-btn" data-tab="avisos" id="tab-btn-avisos">Avisos</button>
             <button type="button" class="menu-nav-btn" data-tab="chat" id="tab-btn-chat">Chat Interno</button>
-            <button type="button" class="menu-nav-btn" data-tab="imagenes" id="tab-btn-imagenes">Imágenes del sitio</button>
-            <button type="button" class="menu-nav-btn" data-tab="blog" id="tab-btn-blog">Publicaciones del Blog</button>
+
+            <div class="menu-group-title">Actividades y Propuestas</div>
             <button type="button" class="menu-nav-btn" data-tab="actividades" id="tab-btn-actividades">Próximas Actividades</button>
             <button type="button" class="menu-nav-btn" data-tab="propuestas" id="tab-btn-propuestas">
               <span id="tab-propuestas-label">Propuestas</span>
               <span id="prop-notif-dot" class="notif-dot" style="display:none;">0</span>
             </button>
+
+            <div class="menu-group-title" id="menu-grp-sitio">Sitio y Contenido</div>
+            <button type="button" class="menu-nav-btn" data-tab="imagenes" id="tab-btn-imagenes">Imágenes del sitio</button>
+            <button type="button" class="menu-nav-btn" data-tab="blog" id="tab-btn-blog">Publicaciones del Blog</button>
+
+            <div class="menu-group-title">Equipo y Cuenta</div>
             <button type="button" class="menu-nav-btn" data-tab="equipo" id="tab-btn-equipo">
               <span>Equipo MUSA</span>
               <span id="equipo-notif-dot" class="notif-dot" style="display:none;">0</span>
             </button>
             <button type="button" class="menu-nav-btn" data-tab="perfil" id="tab-btn-perfil">Mi Perfil</button>
             <a href="https://correo.somosmusa.com.mx" target="_blank" rel="noopener" class="menu-nav-btn" id="tab-btn-correo">CORREO MUSA ↗</a>
-            <hr style="border:none; border-top:1px solid var(--musa-lilac-soft); margin:0.2rem 0;">
+
+            <hr style="border:none; border-top:1px solid var(--musa-lilac-soft); margin:0.25rem 0;">
             <a href="/" target="_blank" rel="noopener" class="menu-nav-btn">Ver sitio ↗</a>
             <button type="button" class="menu-nav-btn" id="logout-btn" style="color:var(--danger);">Cerrar sesión</button>
           </div>
@@ -492,15 +530,18 @@
         </details>
       </section>
 
-      <!-- PESTAÑA CHAT INTERNO -->
+      <!-- PESTAÑA CHAT INTERNO CON BUSCADOR -->
       <section id="tab-chat" class="panel-section">
         <details class="card-collapsible" open>
           <summary><span class="summary-title">CHAT INTERNO MUSA</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
             <p class="card-desc">Espacio de comunicación oficial para coordinación de actividades, propuestas y asuntos internos de MUSA.</p>
             <div class="chat-layout">
-              <div class="chat-sidebar" id="chat-contacts-list">
-                <p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Cargando integrantes...</p>
+              <div class="chat-sidebar-wrap">
+                <input type="search" id="chat-search-input" class="chat-search-input" placeholder="Buscar integrante..." autocomplete="off" />
+                <div class="chat-sidebar" id="chat-contacts-list">
+                  <p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Cargando integrantes...</p>
+                </div>
               </div>
               <div class="chat-window">
                 <div class="chat-header" id="chat-active-header">Selecciona una conversación</div>
@@ -799,16 +840,83 @@
         <details class="card-collapsible">
           <summary><span class="summary-title">REGISTRAR LÍDER O MIEMBRO MANUALMENTE</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
+            <p class="card-desc">Crea la cuenta con los mismos datos de <strong>Quiero Unirme</strong> y envía sus credenciales junto con el enlace del grupo de WhatsApp por correo.</p>
             <form id="team-form">
+              <div class="form-row">
+                <div class="form-group"><label for="team-nombre">Nombre completo</label><input type="text" id="team-nombre" required placeholder="Ej. Sofía Martínez López" /></div>
+                <div class="form-group"><label for="team-apodo">¿Cómo te gusta que te digan?</label><input type="text" id="team-apodo" required placeholder="Ej. Sofi" /></div>
+              </div>
               <div class="form-row-3">
-                <div class="form-group"><label for="team-nombre">Nombre completo</label><input type="text" id="team-nombre" required /></div>
-                <div class="form-group"><label for="team-correo">Correo electrónico</label><input type="email" id="team-correo" required /></div>
+                <div class="form-group"><label for="team-matricula">Matrícula (uni)</label><input type="text" id="team-matricula" required placeholder="Ej. 123456" inputmode="numeric" /></div>
+                <div class="form-group">
+                  <label for="team-semestre">Semestre actual</label>
+                  <select id="team-semestre" required>
+                    <option value="" disabled selected>Selecciona...</option>
+                    <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                    <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                    <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+                    <option value="10">10</option>
+                  </select>
+                </div>
                 <div class="form-group">
                   <label for="team-rol">Rol</label>
-                  <select id="team-rol" required><option value="lider">Líder</option><option value="miembro">Miembro</option></select>
+                  <select id="team-rol" required>
+                    <option value="miembro">Miembro</option>
+                    <option value="lider">Líder</option>
+                  </select>
                 </div>
               </div>
-              <button type="submit" class="btn" id="team-submit-btn">Crear cuenta de acceso</button>
+              <div class="form-group">
+                <label for="team-programa">Programa académico</label>
+                <select id="team-programa" required>
+                  <option value="" disabled selected>Selecciona carrera...</option>
+                  <option value="Actuaría">Actuaría</option>
+                  <option value="Administración de Negocios">Administración de Negocios</option>
+                  <option value="Arquitectura">Arquitectura</option>
+                  <option value="Ciencias de la Comunicación">Ciencias de la Comunicación</option>
+                  <option value="Contaduría Pública">Contaduría Pública</option>
+                  <option value="Criminología y Criminalística">Criminología y Criminalística</option>
+                  <option value="Derecho">Derecho</option>
+                  <option value="Diseño Ambiental y de Espacios">Diseño Ambiental y de Espacios</option>
+                  <option value="Diseño de Modas e Imagen">Diseño de Modas e Imagen</option>
+                  <option value="Enfermería">Enfermería</option>
+                  <option value="Finanzas">Finanzas</option>
+                  <option value="Gastronomía y Negocios">Gastronomía y Negocios</option>
+                  <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
+                  <option value="Ingeniería Civil">Ingeniería Civil</option>
+                  <option value="Ingeniería de Software y Sistemas Computacionales">Ingeniería de Software y Sistemas Computacionales</option>
+                  <option value="Ingeniería Electromecánica">Ingeniería Electromecánica</option>
+                  <option value="Ingeniería en Alimentos">Ingeniería en Alimentos</option>
+                  <option value="Ingeniería en Animación Digital">Ingeniería en Animación Digital</option>
+                  <option value="Ingeniería en Inteligencia Artificial y Desarrollo de Software">Ingeniería en Inteligencia Artificial y Desarrollo de Software</option>
+                  <option value="Ingeniería en Robótica">Ingeniería en Robótica</option>
+                  <option value="Ingeniería en Tecnologías y Soluciones de Negocio">Ingeniería en Tecnologías y Soluciones de Negocio</option>
+                  <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+                  <option value="Ingeniero Agrónomo en Producción">Ingeniero Agrónomo en Producción</option>
+                  <option value="Lenguas Modernas e Interculturalidad">Lenguas Modernas e Interculturalidad</option>
+                  <option value="Medicina Veterinaria y Zootecnia">Medicina Veterinaria y Zootecnia</option>
+                  <option value="Médico Cirujano">Médico Cirujano</option>
+                  <option value="Mercadotecnia Estratégica">Mercadotecnia Estratégica</option>
+                  <option value="Negocios Digitales">Negocios Digitales</option>
+                  <option value="Negocios Internacionales">Negocios Internacionales</option>
+                  <option value="Negocios Turísticos">Negocios Turísticos</option>
+                  <option value="Odontología">Odontología</option>
+                  <option value="Pedagogía">Pedagogía</option>
+                  <option value="Políticas Públicas y Gobernanza">Políticas Públicas y Gobernanza</option>
+                  <option value="Psicología">Psicología</option>
+                  <option value="Recursos Humanos">Recursos Humanos</option>
+                  <option value="__OTRO__">No Encuentro Mi Programa</option>
+                </select>
+              </div>
+              <div class="form-group" id="team-programa-otro-wrap" style="display:none;">
+                <label for="team-programa-otro">Escribe el programa académico</label>
+                <input type="text" id="team-programa-otro" placeholder="Ej. Posgrado, Maestría o Licenciatura..." />
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label for="team-whatsapp">Contacto (WhatsApp)</label><input type="tel" id="team-whatsapp" required placeholder="Ej. 477 123 4567" /></div>
+                <div class="form-group"><label for="team-correo">Correo electrónico</label><input type="email" id="team-correo" required placeholder="tu.correo@ejemplo.com" /></div>
+              </div>
+              <button type="submit" class="btn" id="team-submit-btn">Crear cuenta y enviar por correo</button>
               <p id="team-status" class="status-msg"></p>
             </form>
           </div>
@@ -830,30 +938,49 @@
         </details>
       </section>
 
-      <!-- PESTAÑA 6: MI PERFIL -->
+      <!-- PESTAÑA 6: MI PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI) -->
       <section id="tab-perfil" class="panel-section">
         <details class="card-collapsible" open>
-          <summary><span class="summary-title">MI PERFIL</span><span class="summary-chevron">▾</span></summary>
-          <div class="card-body" style="max-width:620px;">
-            <form id="profile-form">
-              <div style="display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap; margin-bottom:1.25rem;">
-                <div class="profile-avatar-lg" id="profile-avatar-preview">M</div>
-                <div>
-                  <div class="img-slot-actions">
-                    <label class="btn outline small" style="cursor:pointer;">Subir foto<input type="file" id="profile-photo-file" accept="image/*" style="display:none;" /></label>
-                    <button type="button" class="btn danger small" id="profile-photo-clear">Quitar foto</button>
+          <summary><span class="summary-title">MI PERFIL Y CREDENCIAL LOCAL</span><span class="summary-chevron">▾</span></summary>
+          <div class="card-body">
+            <div class="perfil-grid-layout">
+              <form id="profile-form">
+                <div style="display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+                  <div class="profile-avatar-lg" id="profile-avatar-preview">M</div>
+                  <div>
+                    <div class="img-slot-actions">
+                      <label class="btn outline small" style="cursor:pointer;">Subir foto<input type="file" id="profile-photo-file" accept="image/*" style="display:none;" /></label>
+                      <button type="button" class="btn danger small" id="profile-photo-clear">Quitar foto</button>
+                    </div>
                   </div>
                 </div>
+                <div class="form-group"><label for="profile-apodo">¿Cómo te gusta que te digan?</label><input type="text" id="profile-apodo" /></div>
+                <div class="form-row">
+                  <div class="form-group"><label>Nombre registrado</label><input type="text" id="profile-nombre-ro" disabled /></div>
+                  <div class="form-group"><label>Rol asignado</label><input type="text" id="profile-rol-ro" disabled /></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label>Correo electrónico</label><input type="email" id="profile-correo-ro" disabled /></div>
+                  <div class="form-group"><label>Matrícula (uni)</label><input type="text" id="profile-matricula-ro" disabled /></div>
+                </div>
+                <button type="submit" class="btn" id="profile-submit-btn">Guardar mi perfil</button>
+                <p id="profile-status" class="status-msg"></p>
+              </form>
+
+              <div class="sede-cred-card">
+                <div class="sede-cred-top">
+                  <h3>MUSA LA SALLE BAJÍO</h3>
+                </div>
+                <div class="sede-cred-foto" id="sede-cred-foto">M</div>
+                <div class="sede-cred-body">
+                  <div class="sede-cred-name" id="sede-cred-nombre">Integrante MUSA</div>
+                  <div class="sede-cred-role" id="sede-cred-rol">MIEMBRO · GRUPO ESTUDIANTIL</div>
+                  <div class="sede-cred-mat" id="sede-cred-mat">MATRÍCULA UNI: -</div>
+                  <div style="font-size:0.8rem; color:var(--text-muted);" id="sede-cred-carrera">Carrera · Semestre</div>
+                </div>
+                <div class="sede-cred-foot">El arte nuestro lenguaje, la salud nuestro mensaje</div>
               </div>
-              <div class="form-group"><label for="profile-apodo">¿Cómo te gusta que te digan?</label><input type="text" id="profile-apodo" /></div>
-              <div class="form-row">
-                <div class="form-group"><label>Nombre registrado</label><input type="text" id="profile-nombre-ro" disabled /></div>
-                <div class="form-group"><label>Rol asignado</label><input type="text" id="profile-rol-ro" disabled /></div>
-              </div>
-              <div class="form-group"><label>Correo electrónico</label><input type="email" id="profile-correo-ro" disabled /></div>
-              <button type="submit" class="btn" id="profile-submit-btn">Guardar mi perfil</button>
-              <p id="profile-status" class="status-msg"></p>
-            </form>
+            </div>
           </div>
         </details>
 
