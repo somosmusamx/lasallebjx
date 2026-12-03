@@ -149,7 +149,10 @@ async function cargarDatos() {
     });
 
     const eventos = [];
-    eventosSnap.forEach((docSnap) => eventos.push({ id: docSnap.id, ...docSnap.data() }));
+    eventosSnap.forEach((docSnap) => {
+      const event = { id: docSnap.id, ...docSnap.data() };
+      if (!event.archivado) eventos.push(event);
+    });
     eventos.sort((a, b) => (a.fechaOrden || "9999-99-99").localeCompare(b.fechaOrden || "9999-99-99"));
 
     const anuncios = [];
@@ -157,10 +160,11 @@ async function cargarDatos() {
     sitioSnap.forEach((docSnap) => {
       const d = docSnap.data();
       if (docSnap.id === "imagenes") fsImages = d || {};
-      else if (docSnap.id.startsWith("anuncio_") || d.tipo === "anuncio") anuncios.push({ id: docSnap.id, ...d });
+      else if ((docSnap.id.startsWith("anuncio_") || d.tipo === "anuncio") && !d.archivado) anuncios.push({ id: docSnap.id, ...d });
     });
     anunciosSnap.forEach((docSnap) => {
-      anuncios.push({ id: docSnap.id, ...docSnap.data() });
+      const anuncio = { id: docSnap.id, ...docSnap.data() };
+      if (!anuncio.archivado) anuncios.push(anuncio);
     });
     anuncios.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
 
@@ -198,7 +202,7 @@ async function cargarDatos() {
         imagen: ev.flyer,
         mostrarBoton: true,
         botonTexto: "Conoce Más",
-        botonLink: `evento?id=${encodeURIComponent(ev.id)}`
+        botonLink: `evento.html?id=${encodeURIComponent(ev.id)}`
       }))
     ];
 
@@ -237,7 +241,7 @@ async function cargarDatos() {
                   </div>
                   <p class="event-desc">${ev.descripcionRapida || ""}</p>
                 </div>
-                <div class="event-actions"><a href="evento?id=${encodeURIComponent(ev.id)}" class="musa-btn">Conoce Más</a></div>
+                <div class="event-actions"><a href="evento.html?id=${encodeURIComponent(ev.id)}" class="musa-btn">Conoce Más</a></div>
               </div>
             </article>
           `).join("")}
