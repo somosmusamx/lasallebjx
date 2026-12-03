@@ -8,6 +8,13 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const MAIL_API_URL = ORG_CONFIG.mailApiUrl;
 
+const escHtml = (s) =>
+  String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
 const comunidadDropdown = document.getElementById("comunidad-dropdown");
 document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
   e.stopPropagation();
@@ -41,11 +48,86 @@ getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
 let currentEvent = null;
 let currentEventId = "";
 let currentOcupadosReal = 0;
+let activeDynamicQuestions = [];
 
 const regModal = document.getElementById("reg-modal");
 const progSelect = document.getElementById("reg-programa");
 const progOtroWrap = document.getElementById("reg-programa-otro-wrap");
 const progOtroInput = document.getElementById("reg-programa-otro");
+
+function renderDynamicForm(containerEl, questions = []) {
+  if (!containerEl) return;
+  if (!Array.isArray(questions) || !questions.length) {
+    containerEl.innerHTML = "";
+    return;
+  }
+
+  containerEl.innerHTML = questions.map((q) => {
+    const reqMark = q.obligatoria ? ' <span style="color:var(--danger);">*</span>' : "";
+    const imgHtml = q.imagen ? `<img src="${escHtml(q.imagen)}" alt="" class="dyn-q-img" />` : "";
+
+    let inputHtml = "";
+    if (q.tipo === "texto") {
+      inputHtml = `<input type="text" data-dyn-input="${escHtml(q.id)}" ${q.obligatoria ? "required" : ""} placeholder="Tu respuesta..." />`;
+    } else if (q.tipo === "parrafo") {
+      inputHtml = `<textarea rows="3" data-dyn-input="${escHtml(q.id)}" ${q.obligatoria ? "required" : ""} placeholder="Escribe tu respuesta..."></textarea>`;
+    } else if (q.tipo === "desplegable") {
+      inputHtml = `<select data-dyn-input="${escHtml(q.id)}" ${q.obligatoria ? "required" : ""}><option value="">Selecciona una opción...</option>${(q.opciones || []).map((op) => `<option value="${escHtml(op)}">${escHtml(op)}</option>`).join("")}</select>`;
+    } else if (q.tipo === "multiple") {
+      inputHtml = `<div class="dyn-options-list">${(q.opciones || []).map((op) => `<label class="dyn-option-label"><input type="radio" name="dyn_${escHtml(q.id)}" data-dyn-input="${escHtml(q.id)}" value="${escHtml(op)}" ${q.obligatoria ? "required" : ""} /> ${escHtml(op)}</label>`).join("")}</div>`;
+    } else if (q.tipo === "casillas") {
+      inputHtml = `<div class="dyn-options-list">${(q.opciones || []).map((op) => `<label class="dyn-option-label"><input type="checkbox" data-dyn-input="${escHtml(q.id)}" value="${escHtml(op)}" /> ${escHtml(op)}</label>`).join("")}</div>`;
+    }
+
+    return `<div class="form-group" data-dyn-wrap="${escHtml(q.id)}" data-req="${q.obligatoria ? "1" : "0"}"><label>${escHtml(q.pregunta)}${reqMark}</label>${imgHtml}${inputHtml}</div>`;
+  }).join("");
+
+  const evaluarCondiciones = () => {
+    const vals = {};
+    questions.forEach((q) => {
+      const inputs = [...containerEl.querySelectorAll(`[data-dyn-input="${q.id}"]`)];
+      if (q.tipo === "multiple") vals[q.id] = inputs.find((i) => i.checked)?.value || "";
+      else if (q.tipo === "casillas") vals[q.id] = inputs.filter((i) => i.checked).map((i) => i.value);
+      else vals[q.id] = inputs[0]?.value?.trim() || "";
+    });
+
+    questions.forEach((q) => {
+      const wrap = containerEl.querySelector(`[data-dyn-wrap="${q.id}"]`);
+      if (!wrap) return;
+      let visible = true;
+      if (q.condicion?.activa && q.condicion.preguntaId) {
+        const parentVal = vals[q.condicion.preguntaId];
+        const esperado = q.condicion.valorEsperado || "";
+        visible = Array.isArray(parentVal)
+          ? parentVal.includes(esperado)
+          : String(parentVal || "").toLowerCase() === esperado.toLowerCase();
+      }
+      wrap.style.display = visible ? "block" : "none";
+      const isReq = wrap.dataset.req === "1";
+      wrap.querySelectorAll("input, select, textarea").forEach((el) => {
+        if (q.tipo !== "casillas") el.required = visible && isReq;
+      });
+    });
+  };
+
+  containerEl.oninput = evaluarCondiciones;
+  containerEl.onchange = evaluarCondiciones;
+  evaluarCondiciones();
+}
+
+function collectDynamicFormAnswers(containerEl, questions = []) {
+  const result = {};
+  if (!containerEl || !Array.isArray(questions)) return result;
+  questions.forEach((q) => {
+    const wrap = containerEl.querySelector(`[data-dyn-wrap="${q.id}"]`);
+    if (!wrap || wrap.style.display === "none") return;
+    const inputs = [...containerEl.querySelectorAll(`[data-dyn-input="${q.id}"]`)];
+    if (q.tipo === "multiple") result[q.pregunta] = inputs.find((i) => i.checked)?.value || "";
+    else if (q.tipo === "casillas") result[q.pregunta] = inputs.filter((i) => i.checked).map((i) => i.value).join(", ");
+    else result[q.pregunta] = inputs[0]?.value?.trim() || "";
+  });
+  return result;
+}
 
 async function obtenerConteoRealInscritos(eventoId) {
   try {
@@ -72,18 +154,14 @@ function actualizarEstadoCupoUI() {
 
   if (currentEvent && pillsEl) {
     const basePills = [];
-    if (currentEvent.fecha) basePills.push(`<span class="ev-pill">${currentEvent.fecha}</span>`);
-    if (currentEvent.hora) basePills.push(`<span class="ev-pill">${currentEvent.hora}</span>`);
-    if (currentEvent.lugar) basePills.push(`<span class="ev-pill">${currentEvent.lugar}</span>`);
+    if (currentEvent.fecha) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.fecha)}</span>`);
+    if (currentEvent.hora) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.hora)}</span>`);
+    if (currentEvent.lugar) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.lugar)}</span>`);
 
     if (tieneCupo) {
-      if (lleno) {
-        basePills.push(`<span class="ev-pill cupo-full">CUPO LLENO</span>`);
-      } else if (pocos) {
-        basePills.push(`<span class="ev-pill" style="background:#fffaeb; color:#b54708; border:1.5px solid #b54708;">POCOS LUGARES (${disponibles})</span>`);
-      } else {
-        basePills.push(`<span class="ev-pill cupo-ok">CUPO LIMITADO (${disponibles} disp.)</span>`);
-      }
+      if (lleno) basePills.push(`<span class="ev-pill cupo-full">CUPO LLENO</span>`);
+      else if (pocos) basePills.push(`<span class="ev-pill" style="background:#fffaeb; color:#b54708; border:1.5px solid #b54708;">POCOS LUGARES (${disponibles})</span>`);
+      else basePills.push(`<span class="ev-pill cupo-ok">CUPO LIMITADO (${disponibles} disp.)</span>`);
     }
     pillsEl.innerHTML = basePills.join("");
   }
@@ -164,19 +242,18 @@ function renderMasInformacion(ev) {
     const tab = tabs.find((t) => t.id === tabId) || tabs[0];
     if (tab.tipo === "programa") {
       tabsContent.innerHTML = `
-        <h3 class="more-panel-title">${tab.titulo}</h3>
+        <h3 class="more-panel-title">${escHtml(tab.titulo)}</h3>
         <div class="program-grid">
           ${tab.items.map((row) => row.tipo === "descanso"
-            ? `<div class="program-break">${row.texto || "Descanso"}</div>`
-            : `<div class="program-row"><div class="program-cell">${row.hora || "-"}</div><div class="program-cell">${row.actividad || "-"}</div><div class="program-cell">${row.imparte || "-"}</div></div>`
+            ? `<div class="program-break">${escHtml(row.texto || "Descanso")}</div>`
+            : `<div class="program-row"><div class="program-cell">${escHtml(row.hora || "-")}</div><div class="program-cell">${escHtml(row.actividad || "-")}</div><div class="program-cell">${escHtml(row.imparte || "-")}</div></div>`
           ).join("")}
-        </div>
-      `;
+        </div>`;
     } else {
-      tabsContent.innerHTML = `<h3 class="more-panel-title">${tab.titulo}</h3><div class="more-panel-text">${marked.parse(tab.contenido || "")}</div>`;
+      tabsContent.innerHTML = `<h3 class="more-panel-title">${escHtml(tab.titulo)}</h3><div class="more-panel-text">${marked.parse(tab.contenido || "")}</div>`;
     }
   }
-  tabsBar.innerHTML = tabs.map((t) => `<button type="button" class="more-tab-btn" data-tab="${t.id}">${t.label}</button>`).join("");
+  tabsBar.innerHTML = tabs.map((t) => `<button type="button" class="more-tab-btn" data-tab="${t.id}">${escHtml(t.label)}</button>`).join("");
   tabsBar.querySelectorAll(".more-tab-btn").forEach((btn) => btn.addEventListener("click", () => activarTab(btn.dataset.tab)));
   activarTab(tabs[0].id);
 }
@@ -220,15 +297,22 @@ async function cargarEvento() {
     document.getElementById("ev-info-body").innerHTML = marked.parse(currentEvent.infoCompleta || currentEvent.descripcionRapida || "");
 
     const extraContainer = document.getElementById("ev-extra-questions");
-    const preguntas = Array.isArray(currentEvent.preguntasExtra) ? currentEvent.preguntasExtra : [];
-    if (preguntas.length) {
-      extraContainer.innerHTML = preguntas.map((preg, idx) => `
-        <div class="form-group">
-          <label for="extra-q-${idx}">${preg}</label>
-          <input type="text" id="extra-q-${idx}" class="extra-q-input" data-question="${preg.replace(/"/g, '&quot;')}" required placeholder="Tu respuesta..." />
-        </div>
-      `).join("");
+    if (Array.isArray(currentEvent.formularioExtra) && currentEvent.formularioExtra.length) {
+      activeDynamicQuestions = currentEvent.formularioExtra;
+    } else if (Array.isArray(currentEvent.preguntasExtra) && currentEvent.preguntasExtra.length) {
+      activeDynamicQuestions = currentEvent.preguntasExtra.map((preg, idx) => ({
+        id: `q_legacy_${idx}`,
+        tipo: "texto",
+        pregunta: preg,
+        obligatoria: true,
+        imagen: "",
+        opciones: [],
+        condicion: { activa: false, preguntaId: "", valorEsperado: "" }
+      }));
+    } else {
+      activeDynamicQuestions = [];
     }
+    renderDynamicForm(extraContainer, activeDynamicQuestions);
 
     renderMasInformacion(currentEvent);
     loading.style.display = "none";
@@ -275,10 +359,7 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
     const semestre = document.getElementById("reg-semestre").value;
     const programaFinal = progSelect.value === "__OTRO__" ? progOtroInput.value.trim() : progSelect.value;
 
-    const respuestasExtra = {};
-    document.querySelectorAll(".extra-q-input").forEach((inp) => {
-      respuestasExtra[inp.dataset.question] = inp.value.trim();
-    });
+    const respuestasExtra = collectDynamicFormAnswers(document.getElementById("ev-extra-questions"), activeDynamicQuestions);
 
     const docRef = await addDoc(collection(db, "registros_eventos"), {
       eventoId: currentEventId,
@@ -320,6 +401,7 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
     document.getElementById("ev-reg-form").reset();
     progOtroWrap.style.display = "none";
     progOtroInput.required = false;
+    renderDynamicForm(document.getElementById("ev-extra-questions"), activeDynamicQuestions);
     status.textContent = "";
 
     document.getElementById("ev-form-header").style.display = "none";
