@@ -314,6 +314,7 @@
           <button type="button" class="menu-nav-btn" data-tab="propuestas">Propuestas de Actividades</button>
           <button type="button" class="menu-nav-btn" data-tab="chat">Chat del Equipo</button>
           <button type="button" class="menu-nav-btn" data-tab="perfil">Mi Perfil</button>
+          <button type="button" class="menu-nav-btn" data-tab="asistencia-miembro" id="nav-btn-asistencia-miembro" style="display:none;">Pase de Asistencia (QR / Manual)</button>
           <button type="button" class="menu-nav-btn" data-tab="eventos" id="nav-btn-eventos" style="display:none;">Eventos y Asistencia</button>
           <button type="button" class="menu-nav-btn" data-tab="equipo" id="nav-btn-equipo" style="display:none;">Equipo y Padrón</button>
           <button type="button" class="menu-nav-btn" data-tab="sitio" id="nav-btn-sitio" style="display:none;">Blog, Imágenes y Textos</button>
@@ -461,7 +462,25 @@
         </details>
       </section>
 
-      <!-- SECCIÓN 5: EVENTOS Y ASISTENCIA -->
+      <!-- SECCIÓN EXCLUSIVA MIEMBRO LOCAL: SOLO PASAR ASISTENCIA (MANUAL O QR) -->
+      <section id="tab-asistencia-miembro" class="panel-section">
+        <details class="card-collapsible" open>
+          <summary><span class="summary-title">PASE DE ASISTENCIA LOCAL (MANUAL / QR)</span><span class="summary-chevron">▾</span></summary>
+          <div class="card-body">
+            <p class="card-desc">Elige la actividad local para pasar asistencia manual o escanear QR. Esta sección es únicamente para registro de asistencia.</p>
+            <div class="form-group">
+              <label for="miembro-ev-select">Actividad local</label>
+              <select id="miembro-ev-select"><option value="">Cargando actividades...</option></select>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+              <button type="button" class="btn small" id="miembro-scan-qr-btn">Escanear QR de asistencia</button>
+            </div>
+            <div id="miembro-asistencia-lista"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- SECCIÓN 5: EVENTOS Y ASISTENCIA (LÍDER / MASTER) -->
       <section id="tab-eventos" class="panel-section">
         <details class="card-collapsible" open>
           <summary><span class="summary-title">CREAR / EDITAR ACTIVIDAD</span><span class="summary-chevron">▾</span></summary>
@@ -646,7 +665,7 @@
         </details>
 
         <details class="card-collapsible" open>
-          <summary><span class="summary-title">IMÁGENES DEL SITIO (LOGOS Y PORTADA)</span><span class="summary-chevron">▾</span></summary>
+          <summary><span class="summary-title">IMÁGENES DEL SITIO (LOGOS, PORTADA, IDENTIDAD Y EJES)</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
             <form id="imgs-form">
               <div class="form-row">
@@ -654,30 +673,59 @@
                   <label for="img-logo-musa">Logo MUSA (encabezado / general — URL)</label>
                   <input type="url" id="img-logo-musa" placeholder="https://..." />
                   <input type="file" id="img-logo-musa-file" accept="image/*" style="margin-top:0.35rem;" />
-                  <div class="img-preview-box">
-                    <img id="prev-img-logo-musa" src="" alt="Vista previa logo MUSA" />
-                    <span class="img-preview-label">Logo principal MUSA</span>
-                  </div>
+                  <div class="img-preview-box"><img id="prev-img-logo-musa" src="" alt="Vista previa logo MUSA" /><span class="img-preview-label">Logo principal MUSA</span></div>
                 </div>
                 <div class="form-group">
                   <label for="img-logo-grupos">Logo Grupos Estudiantiles (URL)</label>
                   <input type="url" id="img-logo-grupos" placeholder="https://..." />
                   <input type="file" id="img-logo-grupos-file" accept="image/*" style="margin-top:0.35rem;" />
-                  <div class="img-preview-box">
-                    <img id="prev-img-logo-grupos" src="" alt="Vista previa logo Grupos" />
-                    <span class="img-preview-label">Logo Grupos Estudiantiles</span>
-                  </div>
+                  <div class="img-preview-box"><img id="prev-img-logo-grupos" src="" alt="Vista previa logo Grupos" /><span class="img-preview-label">Logo Grupos Estudiantiles</span></div>
                 </div>
               </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="img-portada">Foto principal de portada (URL)</label>
+                  <input type="url" id="img-portada" placeholder="https://..." />
+                  <input type="file" id="img-portada-file" accept="image/*" style="margin-top:0.35rem;" />
+                  <div class="img-preview-box"><img id="prev-img-portada" src="" alt="Vista previa portada" /><span class="img-preview-label">Imagen principal de portada</span></div>
+                </div>
+                <div class="form-group">
+                  <label for="img-quienes">Foto ¿Quiénes somos? (URL)</label>
+                  <input type="url" id="img-quienes" placeholder="https://..." />
+                  <input type="file" id="img-quienes-file" accept="image/*" style="margin-top:0.35rem;" />
+                  <div class="img-preview-box"><img id="prev-img-quienes" src="" alt="Vista previa Quiénes somos" /><span class="img-preview-label">Foto ¿Quiénes somos?</span></div>
+                </div>
+              </div>
+
               <div class="form-group">
-                <label for="img-portada">Foto principal de portada (URL)</label>
-                <input type="url" id="img-portada" placeholder="https://..." />
-                <input type="file" id="img-portada-file" accept="image/*" style="margin-top:0.35rem;" />
-                <div class="img-preview-box">
-                  <img id="prev-img-portada" src="" alt="Vista previa portada" />
-                  <span class="img-preview-label">Imagen principal de portada</span>
+                <label for="img-enfermeria">Foto Liderazgo / Núcleo de Enfermería (URL)</label>
+                <input type="url" id="img-enfermeria" placeholder="https://..." />
+                <input type="file" id="img-enfermeria-file" accept="image/*" style="margin-top:0.35rem;" />
+                <div class="img-preview-box"><img id="prev-img-enfermeria" src="" alt="Vista previa Enfermería" /><span class="img-preview-label">Foto Núcleo de Enfermería</span></div>
+              </div>
+
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="img-eje1">Foto Eje 1 (URL)</label>
+                  <input type="url" id="img-eje1" placeholder="https://..." />
+                  <input type="file" id="img-eje1-file" accept="image/*" style="margin-top:0.35rem;" />
+                  <div class="img-preview-box"><img id="prev-img-eje1" src="" alt="Eje 1" /><span class="img-preview-label">Eje 1</span></div>
+                </div>
+                <div class="form-group">
+                  <label for="img-eje2">Foto Eje 2 (URL)</label>
+                  <input type="url" id="img-eje2" placeholder="https://..." />
+                  <input type="file" id="img-eje2-file" accept="image/*" style="margin-top:0.35rem;" />
+                  <div class="img-preview-box"><img id="prev-img-eje2" src="" alt="Eje 2" /><span class="img-preview-label">Eje 2</span></div>
+                </div>
+                <div class="form-group">
+                  <label for="img-eje3">Foto Eje 3 (URL)</label>
+                  <input type="url" id="img-eje3" placeholder="https://..." />
+                  <input type="file" id="img-eje3-file" accept="image/*" style="margin-top:0.35rem;" />
+                  <div class="img-preview-box"><img id="prev-img-eje3" src="" alt="Eje 3" /><span class="img-preview-label">Eje 3</span></div>
                 </div>
               </div>
+
               <button type="submit" class="btn" id="imgs-save-btn">Guardar imágenes</button>
               <p id="imgs-status" class="status-msg"></p>
             </form>
