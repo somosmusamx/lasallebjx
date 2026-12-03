@@ -16,8 +16,8 @@ const db = getFirestore(app);
 const secondaryApp = initializeApp(firebaseConfig, "SecondaryAuthApp");
 const secondaryAuth = getAuth(secondaryApp);
 
-const MASTER_EMAIL = ORG_CONFIG.masterEmail.toLowerCase();
-const CREDENTIALS_API_URL = ORG_CONFIG.credentialsApiUrl;
+const MASTER_EMAIL = (ORG_CONFIG?.masterEmail || "lasallebjx@somosmusa.com.mx").toLowerCase();
+const CREDENTIALS_API_URL = ORG_CONFIG?.credentialsApiUrl || "https://api.somosmusa.com.mx/enviar_credenciales.php";
 
 let currentUserDocId = null;
 let currentUserData = null;
@@ -29,6 +29,14 @@ let currentRegistradosEventId = null;
 let currentRegistradosEventTitle = "";
 let currentRegistradosList = [];
 let qrScanner = null;
+
+let perfilFotoBase64 = "";
+let blogImagenSubidaBase64 = "";
+let imgsSubidasBase64 = {
+  logoHeaderMusa: "",
+  logoGrupos: "",
+  fotoPortada: ""
+};
 
 function generarPassword(length = 10) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$";
@@ -43,6 +51,26 @@ function escHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function leerImagenComprimida(file, maxDim = 640, quality = 0.78, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+      callback(canvas.toDataURL(mime, quality));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 // MENÚ DESPLEGABLE
@@ -96,6 +124,32 @@ document.getElementById("forgot-pass-form").addEventListener("submit", async (e)
   }
 });
 
+// MODAL VER PERFIL DE INTEGRANTE
+window.verPerfilIntegrante = (userId) => {
+  const u = allUsersCache.find((x) => x.id === userId);
+  if (!u) return;
+  const nombre = u.nombre || u.apodo || u.correo;
+  const inicial = nombre.charAt(0).toUpperCase();
+  document.getElementById("member-profile-content").innerHTML = `
+    <div style="text-align:center; margin-bottom:1rem;">
+      <div class="sede-id-avatar" style="margin:0 auto 0.6rem;">
+        ${u.foto ? `<img src="${escHtml(u.foto)}" alt="Foto">` : escHtml(inicial)}
+      </div>
+      <h4 style="color:var(--musa-deep-purple); font-size:1.15rem;">${escHtml(nombre)}</h4>
+      <span class="aviso-badge">${escHtml((u.rol || "miembro").toUpperCase())}</span>
+    </div>
+    <p><strong>Correo:</strong> ${escHtml(u.correo || "-")}</p>
+    <p><strong>Matrícula:</strong> ${escHtml(u.matricula || "-")}</p>
+    <p><strong>Carrera:</strong> ${escHtml(u.carrera || "-")}</p>
+    <p><strong>Semestre:</strong> ${escHtml(u.semestre || "-")}</p>
+  `;
+  document.getElementById("member-profile-modal").classList.add("open");
+};
+
+window.cerrarPerfilIntegrante = () => {
+  document.getElementById("member-profile-modal").classList.remove("open");
+};
+
 // LOGIN / LOGOUT
 document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -145,11 +199,13 @@ onAuthStateChanged(auth, async (user) => {
   if (email === MASTER_EMAIL) {
     currentUserRole = "master";
     if (!currentUserData) {
-      currentUserData = { nombre: "Dirección MUSA", apodo: "MUSA Master", correo: email, rol: "master" };
+      currentUserData = { nombre: "Administración MUSA", apodo: "MUSA - Admin", correo: email, rol: "master" };
     }
   } else {
     currentUserRole = (currentUserData?.rol || "miembro").toLowerCase();
   }
+
+  perfilFotoBase64 = currentUserData?.foto || "";
 
   document.getElementById("login-view").style.display = "none";
   document.getElementById("admin-view").style.display = "block";
@@ -271,7 +327,7 @@ window.eliminarAviso = async (id) => {
   await deleteDoc(doc(db, "avisos", id));
 };
 
-// ================= 2. PROPUESTAS =================
+// ================= 2. PROPUESTAS (CAMPOS COMPLETOS LA SALLE) =================
 const ESTADOS_PROPUESTA = [
   { key: "recibida", label: "1. Recibida" },
   { key: "revisada_lider", label: "2. Revisada por líder" },
@@ -310,8 +366,16 @@ function cargarPropuestas() {
           <strong style="font-size:1.05rem; color:var(--musa-deep-purple);">${escHtml(p.titulo)}</strong>
           <span class="aviso-badge">${escHtml(p.tipo || "Actividad")}</span>
         </div>
-        <div class="aviso-meta">Propuesta por ${escHtml(p.autorNombre || "")} · Fecha tentativa: ${escHtml(p.fecha || "-")} · Lugar: ${escHtml(p.lugar || "-")}</div>
+        <div class="aviso-meta">Propuesta por ${escHtml(p.autorNombre || "")}</div>
+        <div class="propuesta-grid-meta">
+          <div><strong>Fecha:</strong> ${escHtml(p.fecha || "-")}</div>
+          <div><strong>Horario:</strong> ${escHtml(p.horario || "-")}</div>
+          <div><strong>Lugar:</strong> ${escHtml(p.lugar || "-")}</div>
+          <div><strong>Población:</strong> ${escHtml(p.poblacion || "-")}</div>
+          <div style="grid-column: 1 / -1;"><strong>Materiales:</strong> ${escHtml(p.materiales || "-")}</div>
+        </div>
         ${renderStepper(p.estado || "recibida")}
+        ${p.objetivo ? `<p style="font-size:0.88rem; margin-bottom:0.45rem;"><strong>Objetivo:</strong> ${escHtml(p.objetivo)}</p>` : ""}
         <p style="font-size:0.9rem; white-space:pre-wrap; margin-bottom:0.65rem;">${escHtml(p.descripcion)}</p>
         ${p.notaLider ? `<p style="font-size:0.84rem; background:var(--musa-lilac-soft); padding:0.55rem 0.8rem; border-radius:10px; margin-bottom:0.65rem;"><strong>Nota de liderazgo:</strong> ${escHtml(p.notaLider)}</p>` : ""}
         ${esLiderOMaster ? `
@@ -344,7 +408,11 @@ document.getElementById("propuesta-form").addEventListener("submit", async (e) =
       titulo: document.getElementById("prop-titulo").value.trim(),
       tipo: document.getElementById("prop-tipo").value,
       fecha: document.getElementById("prop-fecha").value.trim(),
+      horario: document.getElementById("prop-horario").value.trim(),
       lugar: document.getElementById("prop-lugar").value.trim(),
+      poblacion: document.getElementById("prop-poblacion").value.trim(),
+      materiales: document.getElementById("prop-materiales").value.trim(),
+      objetivo: document.getElementById("prop-objetivo").value.trim(),
       descripcion: document.getElementById("prop-desc").value.trim(),
       autorNombre: currentUserData?.apodo || currentUserData?.nombre || "Integrante",
       autorCorreo: auth.currentUser?.email || "",
@@ -369,10 +437,18 @@ window.actualizarPropuesta = async (id) => {
   await updateDoc(doc(db, "propuestas", id), { estado, notaLider });
 };
 
-// ================= 3. CHAT DEL EQUIPO =================
+// ================= 3. CHAT DEL EQUIPO (CON FOTO DE PERFIL) =================
 document.getElementById("chat-search-input").addEventListener("input", (e) => {
   renderChatSidebar(e.target.value.trim().toLowerCase());
 });
+
+function renderAvatarHtml(foto, nombre) {
+  if (foto) {
+    return `<span class="chat-avatar"><img src="${escHtml(foto)}" alt="${escHtml(nombre)}" /></span>`;
+  }
+  const inicial = (nombre || "M").charAt(0).toUpperCase();
+  return `<span class="chat-avatar">${escHtml(inicial)}</span>`;
+}
 
 function renderChatSidebar(filtro) {
   const box = document.getElementById("chat-contacts-list");
@@ -382,15 +458,21 @@ function renderChatSidebar(filtro) {
   let html = `<div class="chat-section-lbl">Canales grupales</div>`;
   html += `
     <button type="button" class="chat-contact-btn ${activeChatRoomId === "general" ? "is-active" : ""}" onclick="abrirSalaChat('general', '#Chat General MUSA')">
-      <span class="chat-contact-name">#Chat General MUSA</span>
-      <span class="chat-contact-sub">Todo el equipo</span>
+      <span class="chat-avatar">#</span>
+      <span class="chat-contact-info">
+        <span class="chat-contact-name">#Chat General MUSA</span>
+        <span class="chat-contact-sub">Todo el equipo</span>
+      </span>
     </button>
   `;
   if (esLiderOMaster) {
     html += `
       <button type="button" class="chat-contact-btn ${activeChatRoomId === "lideres" ? "is-active" : ""}" onclick="abrirSalaChat('lideres', '#Coordinación Líderes')">
-        <span class="chat-contact-name">#Coordinación Líderes</span>
-        <span class="chat-contact-sub">Solo líderes y dirección</span>
+        <span class="chat-avatar">★</span>
+        <span class="chat-contact-info">
+          <span class="chat-contact-name">#Coordinación Líderes</span>
+          <span class="chat-contact-sub">Solo líderes y dirección</span>
+        </span>
       </button>
     `;
   }
@@ -409,10 +491,14 @@ function renderChatSidebar(filtro) {
     html += companeros.map((u) => {
       const dmId = "dm_" + [myEmail, u.correo.toLowerCase()].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
       const label = u.apodo || u.nombre;
+      const detalle = [u.carrera, u.rol].filter(Boolean).join(" · ");
       return `
         <button type="button" class="chat-contact-btn ${activeChatRoomId === dmId ? "is-active" : ""}" onclick="abrirSalaChat('${dmId}', '${escHtml(label)}')">
-          <span class="chat-contact-name">${escHtml(label)}</span>
-          <span class="chat-contact-sub">${escHtml(u.carrera || u.rol || "Miembro")}</span>
+          ${renderAvatarHtml(u.foto, label)}
+          <span class="chat-contact-info">
+            <span class="chat-contact-name">${escHtml(label)}</span>
+            <span class="chat-contact-sub">${escHtml(detalle || "Miembro")}</span>
+          </span>
         </button>
       `;
     }).join("");
@@ -466,7 +552,26 @@ document.getElementById("chat-send-form").addEventListener("submit", async (e) =
   });
 });
 
-// ================= 4. MI PERFIL =================
+// ================= 4. MI PERFIL + CREDENCIAL =================
+function renderCredencialSede() {
+  const nombreVisible = document.getElementById("perf-apodo")?.value.trim() || document.getElementById("perf-nombre")?.value.trim() || "Integrante MUSA";
+  const mat = currentUserData?.matricula || "N/A";
+  const carrera = currentUserData?.carrera || "N/A";
+  const sem = currentUserData?.semestre || "N/A";
+
+  document.getElementById("sede-cred-nombre").textContent = nombreVisible;
+  document.getElementById("sede-cred-rol").textContent = `${currentUserRole.toUpperCase()} · MUSA LA SALLE BAJÍO`;
+  document.getElementById("sede-cred-mat").textContent = `MATRÍCULA: ${mat}`;
+  document.getElementById("sede-cred-carrera").textContent = `${carrera} · Semestre ${sem}`;
+
+  const av = document.getElementById("sede-cred-avatar");
+  if (perfilFotoBase64) {
+    av.innerHTML = `<img src="${perfilFotoBase64}" alt="Foto" />`;
+  } else {
+    av.textContent = nombreVisible.charAt(0).toUpperCase();
+  }
+}
+
 function cargarPerfil() {
   const email = auth.currentUser?.email || "";
   document.getElementById("perf-correo").value = email;
@@ -475,7 +580,18 @@ function cargarPerfil() {
   document.getElementById("perf-matricula").value = currentUserData?.matricula || "N/A";
   document.getElementById("perf-carrera").value = currentUserData?.carrera || "N/A";
   document.getElementById("perf-semestre").value = currentUserData?.semestre || "N/A";
+  renderCredencialSede();
 }
+
+document.getElementById("perf-foto-file").addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files[0], 300, 0.78, (dataUrl) => {
+    perfilFotoBase64 = dataUrl;
+    renderCredencialSede();
+  });
+});
+
+document.getElementById("perf-nombre").addEventListener("input", renderCredencialSede);
+document.getElementById("perf-apodo").addEventListener("input", renderCredencialSede);
 
 document.getElementById("perfil-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -491,13 +607,17 @@ document.getElementById("perfil-form").addEventListener("submit", async (e) => {
 
   try {
     if (currentUserDocId) {
-      await updateDoc(doc(db, "usuarios", currentUserDocId), { nombre, apodo });
+      await updateDoc(doc(db, "usuarios", currentUserDocId), { nombre, apodo, foto: perfilFotoBase64 });
+      const cached = allUsersCache.find((x) => x.id === currentUserDocId);
+      if (cached) { cached.nombre = nombre; cached.apodo = apodo; cached.foto = perfilFotoBase64; }
     }
     if (newPass) {
       await updatePassword(auth.currentUser, newPass);
       document.getElementById("perf-password").value = "";
     }
     document.getElementById("topbar-user-name").textContent = apodo || nombre;
+    renderCredencialSede();
+    renderChatSidebar(document.getElementById("chat-search-input").value.trim().toLowerCase());
     statusEl.textContent = "¡Perfil actualizado correctamente!";
     statusEl.className = "status-msg ok";
   } catch (err) {
@@ -840,7 +960,7 @@ document.getElementById("alta-miembro-form").addEventListener("submit", async (e
     }
 
     await addDoc(collection(db, "usuarios"), {
-      nombre, correo, matricula, semestre, carrera, rol, creadoEn: Date.now()
+      nombre, correo, matricula, semestre, carrera, rol, foto: "", creadoEn: Date.now()
     });
 
     await fetch(CREDENTIALS_API_URL, {
@@ -896,14 +1016,20 @@ async function cargarPadronYSolicitudes() {
 
   const uSnap = await getDocs(collection(db, "usuarios"));
   const padron = [];
-  uSnap.forEach((d) => padron.push({ id: d.id, ...d.data() }));
+  allUsersCache = [];
+  uSnap.forEach((d) => {
+    const row = { id: d.id, ...d.data() };
+    padron.push(row);
+    allUsersCache.push(row);
+  });
   window.__padronCache = padron;
+  renderChatSidebar(document.getElementById("chat-search-input").value.trim().toLowerCase());
 
   const padWrap = document.getElementById("padron-table-wrap");
   padWrap.innerHTML = `
     <div class="table-wrap">
       <table class="musa-table">
-        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera</th><th>Sem.</th><th>Rol</th><th>Correo</th><th>Acción</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera</th><th>Sem.</th><th>Rol</th><th>Correo</th><th>Acciones</th></tr></thead>
         <tbody>
           ${padron.map((u) => `
             <tr>
@@ -913,7 +1039,10 @@ async function cargarPadronYSolicitudes() {
               <td>${escHtml(u.semestre || "-")}</td>
               <td>${escHtml((u.rol || "miembro").toUpperCase())}</td>
               <td>${escHtml(u.correo)}</td>
-              <td><button type="button" class="btn danger small" onclick="darDeBajaMiembro('${u.id}')">Baja</button></td>
+              <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                <button type="button" class="btn outline small" onclick="verPerfilIntegrante('${u.id}')">Ver perfil</button>
+                <button type="button" class="btn danger small" onclick="darDeBajaMiembro('${u.id}')">Baja</button>
+              </td>
             </tr>
           `).join("")}
         </tbody>
@@ -943,6 +1072,7 @@ window.aceptarNuevoMiembro = async (id) => {
     carrera: s.carrera,
     semestre: s.semestre,
     rol: "miembro",
+    foto: "",
     creadoEn: Date.now()
   });
 
@@ -990,6 +1120,12 @@ document.getElementById("export-padron-btn").addEventListener("click", () => {
 });
 
 // ================= 7. BLOG, IMÁGENES Y TEXTOS =================
+document.getElementById("blog-imagen-file").addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files[0], 900, 0.8, (dataUrl) => {
+    blogImagenSubidaBase64 = dataUrl;
+  });
+});
+
 document.getElementById("blog-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("blog-status");
@@ -998,7 +1134,8 @@ document.getElementById("blog-form").addEventListener("submit", async (e) => {
   statusEl.textContent = "Guardando artículo...";
   statusEl.className = "status-msg";
 
-  const imagenes = document.getElementById("blog-imagenes").value.split("\n").map((u) => u.trim()).filter(Boolean);
+  const urls = document.getElementById("blog-imagenes").value.split("\n").map((u) => u.trim()).filter(Boolean);
+  const imagenes = blogImagenSubidaBase64 ? [blogImagenSubidaBase64, ...urls] : urls;
   const tags = document.getElementById("blog-tags").value.split(",").map((t) => t.trim()).filter(Boolean);
 
   const payload = {
@@ -1022,6 +1159,7 @@ document.getElementById("blog-form").addEventListener("submit", async (e) => {
       await setDoc(doc(db, "sitio", `post_${Date.now()}`), payload);
     }
     e.target.reset();
+    blogImagenSubidaBase64 = "";
     document.getElementById("blog-edit-id").value = "";
     document.getElementById("blog-cancel-edit-btn").style.display = "none";
     statusEl.textContent = "¡Artículo guardado!";
@@ -1037,6 +1175,7 @@ document.getElementById("blog-form").addEventListener("submit", async (e) => {
 
 document.getElementById("blog-cancel-edit-btn").addEventListener("click", () => {
   document.getElementById("blog-form").reset();
+  blogImagenSubidaBase64 = "";
   document.getElementById("blog-edit-id").value = "";
   document.getElementById("blog-cancel-edit-btn").style.display = "none";
 });
@@ -1052,17 +1191,23 @@ async function cargarBlogAdmin() {
   posts.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
   window.__blogPostsCache = posts;
 
-  cont.innerHTML = posts.map((p) => `
-    <div class="aviso-card">
-      <div class="aviso-head">
-        <div><strong>${escHtml(p.titulo)}</strong><div class="aviso-meta">${escHtml(p.fecha)}</div></div>
-        <div style="display:flex; gap:0.4rem;">
-          <button type="button" class="btn outline small" onclick="editarPostBlog('${p.id}')">Editar</button>
-          <button type="button" class="btn danger small" onclick="eliminarPostBlog('${p.id}')">Eliminar</button>
+  cont.innerHTML = posts.map((p) => {
+    const imgSrc = (Array.isArray(p.imagenes) && p.imagenes[0]) || p.imagen || "";
+    return `
+      <div class="aviso-card">
+        <div class="aviso-head">
+          <div style="display:flex; gap:0.75rem; align-items:center;">
+            ${imgSrc ? `<img src="${escHtml(imgSrc)}" alt="" style="width:64px; height:48px; object-fit:cover; border-radius:8px; border:1px solid var(--musa-lilac);" />` : ""}
+            <div><strong>${escHtml(p.titulo)}</strong><div class="aviso-meta">${escHtml(p.fecha)}</div></div>
+          </div>
+          <div style="display:flex; gap:0.4rem;">
+            <button type="button" class="btn outline small" onclick="editarPostBlog('${p.id}')">Editar</button>
+            <button type="button" class="btn danger small" onclick="eliminarPostBlog('${p.id}')">Eliminar</button>
+          </div>
         </div>
       </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 window.editarPostBlog = (id) => {
@@ -1073,7 +1218,9 @@ window.editarPostBlog = (id) => {
   document.getElementById("blog-fecha").value = p.fecha || "";
   document.getElementById("blog-fecha-orden").value = p.fechaOrden || "";
   document.getElementById("blog-tags").value = (p.tags || []).join(", ");
-  document.getElementById("blog-imagenes").value = (p.imagenes || (p.imagen ? [p.imagen] : [])).join("\n");
+  const imgsArr = Array.isArray(p.imagenes) ? p.imagenes : (p.imagen ? [p.imagen] : []);
+  document.getElementById("blog-imagenes").value = imgsArr.filter((u) => !u.startsWith("data:")).join("\n");
+  blogImagenSubidaBase64 = imgsArr.find((u) => u.startsWith("data:")) || "";
   document.getElementById("blog-resumen").value = p.resumen || "";
   document.getElementById("blog-contenido").value = p.contenido || "";
   document.getElementById("blog-cancel-edit-btn").style.display = "inline-flex";
@@ -1085,13 +1232,52 @@ window.eliminarPostBlog = async (id) => {
   cargarBlogAdmin();
 };
 
+function actualizarPreviewsSitio() {
+  const mUrl = document.getElementById("img-logo-musa").value.trim();
+  const gUrl = document.getElementById("img-logo-grupos").value.trim();
+  const pUrl = document.getElementById("img-portada").value.trim();
+  document.getElementById("prev-img-logo-musa").src = imgsSubidasBase64.logoHeaderMusa || mUrl || "";
+  document.getElementById("prev-img-logo-grupos").src = imgsSubidasBase64.logoGrupos || gUrl || "";
+  document.getElementById("prev-img-portada").src = imgsSubidasBase64.fotoPortada || pUrl || "";
+}
+
+document.getElementById("img-logo-musa").addEventListener("input", actualizarPreviewsSitio);
+document.getElementById("img-logo-grupos").addEventListener("input", actualizarPreviewsSitio);
+document.getElementById("img-portada").addEventListener("input", actualizarPreviewsSitio);
+
+document.getElementById("img-logo-musa-file").addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files[0], 500, 0.82, (dataUrl) => {
+    imgsSubidasBase64.logoHeaderMusa = dataUrl;
+    actualizarPreviewsSitio();
+  });
+});
+document.getElementById("img-logo-grupos-file").addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files[0], 500, 0.82, (dataUrl) => {
+    imgsSubidasBase64.logoGrupos = dataUrl;
+    actualizarPreviewsSitio();
+  });
+});
+document.getElementById("img-portada-file").addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files[0], 960, 0.8, (dataUrl) => {
+    imgsSubidasBase64.fotoPortada = dataUrl;
+    actualizarPreviewsSitio();
+  });
+});
+
 async function cargarSitioTextosYImagenes() {
   const imgSnap = await getDoc(doc(db, "sitio", "imagenes"));
   if (imgSnap.exists()) {
     const d = imgSnap.data();
-    document.getElementById("img-logo-musa").value = d.logoHeaderMusa || d.logo || "";
-    document.getElementById("img-logo-grupos").value = d.logoGrupos || "";
-    document.getElementById("img-portada").value = d.fotoPortada || "";
+    const mVal = d.logoHeaderMusa || d.logo || "";
+    const gVal = d.logoGrupos || "";
+    const pVal = d.fotoPortada || "";
+    document.getElementById("img-logo-musa").value = mVal.startsWith("data:") ? "" : mVal;
+    document.getElementById("img-logo-grupos").value = gVal.startsWith("data:") ? "" : gVal;
+    document.getElementById("img-portada").value = pVal.startsWith("data:") ? "" : pVal;
+    imgsSubidasBase64.logoHeaderMusa = mVal.startsWith("data:") ? mVal : "";
+    imgsSubidasBase64.logoGrupos = gVal.startsWith("data:") ? gVal : "";
+    imgsSubidasBase64.fotoPortada = pVal.startsWith("data:") ? pVal : "";
+    actualizarPreviewsSitio();
   }
 
   const txtSnap = await getDoc(doc(db, "sitio", "contenido"));
@@ -1109,12 +1295,14 @@ async function cargarSitioTextosYImagenes() {
 document.getElementById("imgs-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("imgs-status");
-  const logoMusa = document.getElementById("img-logo-musa").value.trim();
+  const logoMusa = imgsSubidasBase64.logoHeaderMusa || document.getElementById("img-logo-musa").value.trim();
+  const logoGrupos = imgsSubidasBase64.logoGrupos || document.getElementById("img-logo-grupos").value.trim();
+  const fotoPortada = imgsSubidasBase64.fotoPortada || document.getElementById("img-portada").value.trim();
   await setDoc(doc(db, "sitio", "imagenes"), {
     logoHeaderMusa: logoMusa,
     logo: logoMusa,
-    logoGrupos: document.getElementById("img-logo-grupos").value.trim(),
-    fotoPortada: document.getElementById("img-portada").value.trim()
+    logoGrupos,
+    fotoPortada
   }, { merge: true });
   statusEl.textContent = "¡Imágenes guardadas!";
   statusEl.className = "status-msg ok";
