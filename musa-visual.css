@@ -188,10 +188,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     width: 100% !important;
     margin-left: 0 !important;
   }
+  .comunidad-dropdown {
+    position: relative !important;
+  }
   .comunidad-menu {
-    left: 50% !important;
-    right: auto !important;
-    transform: translateX(-50%) !important;
-    min-width: 165px !important;
+    position: absolute !important;
+    top: calc(100% + 0.45rem) !important;
+    right: 0 !important;
+    left: auto !important;
+    transform: none !important;
+    width: max-content !important;
+    min-width: 160px !important;
+    max-width: calc(100vw - 2rem) !important;
   }
 }
