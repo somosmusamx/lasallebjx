@@ -1,5 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getFirestore, doc, getDoc, collection, addDoc, getDocs, query, where
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ORG_CONFIG } from "./config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -38,11 +40,23 @@ getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
 
 let currentEvent = null;
 let currentEventId = "";
+let currentOcupadosReal = 0;
 
 const regModal = document.getElementById("reg-modal");
 const progSelect = document.getElementById("reg-programa");
 const progOtroWrap = document.getElementById("reg-programa-otro-wrap");
 const progOtroInput = document.getElementById("reg-programa-otro");
+
+async function obtenerConteoRealInscritos(eventoId) {
+  try {
+    const q = query(collection(db, "registros_eventos"), where("eventoId", "==", eventoId));
+    const snap = await getDocs(q);
+    return snap.size;
+  } catch (err) {
+    console.warn("Error leyendo registros del evento:", err);
+    return Number(currentEvent?.inscritosCount || 0);
+  }
+}
 
 function actualizarEstadoCupoUI() {
   const pillsEl = document.getElementById("ev-pills");
@@ -50,23 +64,26 @@ function actualizarEstadoCupoUI() {
   const openBtn = document.getElementById("open-reg-modal-btn");
   const fullNote = document.getElementById("ev-full-note");
 
-  const cupoMax = Number(currentEvent?.cupoMaximo || 0);
-  const ocupados = Number(currentEvent?.inscritosCount || 0);
+  const cupoMax = parseInt(currentEvent?.cupo || currentEvent?.cupoMaximo || "0", 10) || 0;
   const tieneCupo = cupoMax > 0;
-  const disponibles = tieneCupo ? Math.max(0, cupoMax - ocupados) : null;
+  const disponibles = tieneCupo ? Math.max(0, cupoMax - currentOcupadosReal) : null;
   const lleno = tieneCupo && disponibles <= 0;
+  const pocos = tieneCupo && !lleno && (disponibles <= 5 || disponibles / cupoMax <= 0.25);
 
   if (currentEvent && pillsEl) {
     const basePills = [];
     if (currentEvent.fecha) basePills.push(`<span class="ev-pill">${currentEvent.fecha}</span>`);
     if (currentEvent.hora) basePills.push(`<span class="ev-pill">${currentEvent.hora}</span>`);
     if (currentEvent.lugar) basePills.push(`<span class="ev-pill">${currentEvent.lugar}</span>`);
+
     if (tieneCupo) {
-      basePills.push(
-        lleno
-          ? `<span class="ev-pill cupo-full">CUPO LLENO</span>`
-          : `<span class="ev-pill cupo-ok">${disponibles} ${disponibles === 1 ? "lugar disponible" : "lugares disponibles"}</span>`
-      );
+      if (lleno) {
+        basePills.push(`<span class="ev-pill cupo-full">CUPO LLENO</span>`);
+      } else if (pocos) {
+        basePills.push(`<span class="ev-pill" style="background:#fffaeb; color:#b54708; border:1.5px solid #b54708;">POCOS LUGARES (${disponibles})</span>`);
+      } else {
+        basePills.push(`<span class="ev-pill cupo-ok">CUPO LIMITADO (${disponibles} disp.)</span>`);
+      }
     }
     pillsEl.innerHTML = basePills.join("");
   }
@@ -86,9 +103,8 @@ function actualizarEstadoCupoUI() {
 }
 
 function abrirModalRegistro() {
-  const cupoMax = Number(currentEvent?.cupoMaximo || 0);
-  const ocupados = Number(currentEvent?.inscritosCount || 0);
-  if (cupoMax > 0 && ocupados >= cupoMax) {
+  const cupoMax = parseInt(currentEvent?.cupo || currentEvent?.cupoMaximo || "0", 10) || 0;
+  if (cupoMax > 0 && currentOcupadosReal >= cupoMax) {
     actualizarEstadoCupoUI();
     return;
   }
@@ -174,12 +190,17 @@ async function cargarEvento() {
   }
 
   try {
-    const snap = await getDoc(doc(db, "eventos", currentEventId));
+    const [snap, ocupados] = await Promise.all([
+      getDoc(doc(db, "eventos", currentEventId)),
+      obtenerConteoRealInscritos(currentEventId)
+    ]);
+
     if (!snap.exists()) {
       loading.textContent = "No se encontró el evento solicitado.";
       return;
     }
     currentEvent = snap.data();
+    currentOcupadosReal = ocupados;
 
     document.documentElement.style.setProperty("--ev-bg", currentEvent.colorFondo || "#fcfbf5");
     document.documentElement.style.setProperty("--ev-accent", currentEvent.colorAcento || "#4a145c");
@@ -223,13 +244,18 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
   status.className = "status-msg";
 
   try {
-    const freshSnap = await getDoc(doc(db, "eventos", currentEventId));
+    const [freshSnap, ocupadosActuales] = await Promise.all([
+      getDoc(doc(db, "eventos", currentEventId)),
+      obtenerConteoRealInscritos(currentEventId)
+    ]);
+
     if (freshSnap.exists()) {
       currentEvent = { ...currentEvent, ...freshSnap.data() };
     }
-    const cupoMax = Number(currentEvent?.cupoMaximo || 0);
-    const ocupados = Number(currentEvent?.inscritosCount || 0);
-    if (cupoMax > 0 && ocupados >= cupoMax) {
+    currentOcupadosReal = ocupadosActuales;
+
+    const cupoMax = parseInt(currentEvent?.cupo || currentEvent?.cupoMaximo || "0", 10) || 0;
+    if (cupoMax > 0 && currentOcupadosReal >= cupoMax) {
       actualizarEstadoCupoUI();
       cerrarModalRegistro();
       return;
@@ -259,11 +285,7 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
       registradoEn: Date.now()
     });
 
-    await updateDoc(doc(db, "eventos", currentEventId), {
-      inscritosCount: increment(1)
-    }).catch((incErr) => console.warn("Error actualizando contador:", incErr));
-
-    currentEvent.inscritosCount = ocupados + 1;
+    currentOcupadosReal += 1;
     actualizarEstadoCupoUI();
 
     const requiereQR = Boolean(currentEvent?.requiereQR);
