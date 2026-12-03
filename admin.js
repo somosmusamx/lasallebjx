@@ -29,13 +29,14 @@ let unsubscribeChat = null;
 let currentRegistradosEventId = null;
 let currentRegistradosEventTitle = "";
 let currentRegistradosList = [];
-let miembroAsistenciaList = [];
 let qrScanner = null;
-let qrScanMode = "lider";
+let lastScannedInfo = null;
 
 let perfilFotoBase64 = "";
-let blogImagenSubidaBase64 = "";
-let imgsSubidasBase64 = {
+let postImagenesLista = [];
+let evFlyerBase64 = "";
+let anuncioImgBase64 = "";
+let imgsEditState = {
   logoHeaderMusa: "",
   logoGrupos: "",
   fotoPortada: "",
@@ -46,13 +47,6 @@ let imgsSubidasBase64 = {
   fotoEje3: ""
 };
 
-function generarPassword(length = 10) {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$";
-  let pass = "";
-  for (let i = 0; i < length; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
-  return pass;
-}
-
 function escHtml(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -61,7 +55,14 @@ function escHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function leerImagenComprimida(file, maxDim = 640, quality = 0.78, callback) {
+function generarPassword(length = 10) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$";
+  let pass = "";
+  for (let i = 0; i < length; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
+  return pass;
+}
+
+function leerImagenComprimida(file, maxDim = 800, quality = 0.8, callback) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
@@ -81,7 +82,7 @@ function leerImagenComprimida(file, maxDim = 640, quality = 0.78, callback) {
   reader.readAsDataURL(file);
 }
 
-// MENÚ DESPLEGABLE
+// Menú desplegable
 const adminMenuDropdown = document.getElementById("admin-menu-dropdown");
 document.getElementById("admin-menu-trigger").addEventListener("click", (e) => {
   e.stopPropagation();
@@ -91,86 +92,64 @@ document.addEventListener("click", (e) => {
   if (!adminMenuDropdown.contains(e.target)) adminMenuDropdown.classList.remove("open");
 });
 
-document.querySelectorAll(".menu-nav-btn[data-tab]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const tabName = btn.getAttribute("data-tab");
-    document.querySelectorAll(".panel-section").forEach((sec) => sec.classList.remove("is-active"));
-    document.getElementById(`tab-${tabName}`).classList.add("is-active");
-    document.querySelectorAll(".menu-nav-btn[data-tab]").forEach((b) => b.classList.toggle("is-active", b === btn));
-    adminMenuDropdown.classList.remove("open");
+function activarPestana(tabName) {
+  document.querySelectorAll(".panel-section").forEach((sec) => sec.classList.remove("is-active"));
+  const sec = document.getElementById(`tab-${tabName}`);
+  if (sec) sec.classList.add("is-active");
+  document.querySelectorAll(".menu-nav-btn[data-tab]").forEach((b) => {
+    b.classList.toggle("is-active", b.getAttribute("data-tab") === tabName);
   });
+  adminMenuDropdown.classList.remove("open");
+}
+
+document.querySelectorAll(".menu-nav-btn[data-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => activarPestana(btn.getAttribute("data-tab")));
 });
 
-// MODAL OLVIDÉ CONTRASEÑA
-const forgotModal = document.getElementById("forgot-pass-modal");
-document.getElementById("open-forgot-pass-btn").addEventListener("click", () => forgotModal.classList.add("open"));
-document.getElementById("close-forgot-pass-btn").addEventListener("click", () => forgotModal.classList.remove("open"));
+// Modal olvidé contraseña
+const forgotModal = document.getElementById("forgot-modal");
+document.getElementById("open-forgot-btn").addEventListener("click", () => forgotModal.classList.add("open"));
+document.getElementById("close-forgot-modal").addEventListener("click", () => forgotModal.classList.remove("open"));
 forgotModal.addEventListener("click", (e) => { if (e.target === forgotModal) forgotModal.classList.remove("open"); });
 
-document.getElementById("forgot-pass-form").addEventListener("submit", async (e) => {
+document.getElementById("forgot-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const statusEl = document.getElementById("fp-status");
-  const btn = document.getElementById("fp-submit-btn");
+  const st = document.getElementById("forgot-status");
+  const btn = document.getElementById("forgot-submit-btn");
   btn.disabled = true;
-  statusEl.textContent = "Enviando solicitud...";
-  statusEl.className = "status-msg";
+  st.textContent = "Enviando solicitud...";
+  st.className = "status-msg";
   try {
     await addDoc(collection(db, "solicitudes_password"), {
-      nombre: document.getElementById("fp-nombre").value.trim(),
-      correo: document.getElementById("fp-correo").value.trim().toLowerCase(),
+      correo: document.getElementById("forgot-email").value.trim().toLowerCase(),
+      motivo: document.getElementById("forgot-motivo").value.trim(),
       estado: "pendiente",
       solicitadoEn: Date.now()
     });
-    statusEl.textContent = "¡Solicitud enviada! Un líder te hará llegar tu nueva contraseña.";
-    statusEl.className = "status-msg ok";
+    st.textContent = "¡Solicitud enviada a liderazgo!";
+    st.className = "status-msg success";
     e.target.reset();
   } catch (err) {
-    statusEl.textContent = "No se pudo enviar la solicitud.";
-    statusEl.className = "status-msg err";
+    st.textContent = "Error al enviar solicitud.";
+    st.className = "status-msg error";
   } finally {
     btn.disabled = false;
   }
 });
 
-// MODAL VER PERFIL DE INTEGRANTE
-window.verPerfilIntegrante = (userId) => {
-  const u = allUsersCache.find((x) => x.id === userId);
-  if (!u) return;
-  const nombre = u.nombre || u.apodo || u.correo;
-  const inicial = nombre.charAt(0).toUpperCase();
-  document.getElementById("member-profile-content").innerHTML = `
-    <div style="text-align:center; margin-bottom:1rem;">
-      <div class="sede-id-avatar" style="margin:0 auto 0.6rem;">
-        ${u.foto ? `<img src="${escHtml(u.foto)}" alt="Foto">` : escHtml(inicial)}
-      </div>
-      <h4 style="color:var(--musa-deep-purple); font-size:1.15rem;">${escHtml(nombre)}</h4>
-      <span class="aviso-badge">${escHtml((u.rol || "miembro").toUpperCase())}</span>
-    </div>
-    <p><strong>Correo:</strong> ${escHtml(u.correo || "-")}</p>
-    <p><strong>Matrícula:</strong> ${escHtml(u.matricula || "-")}</p>
-    <p><strong>Carrera:</strong> ${escHtml(u.carrera || "-")}</p>
-    <p><strong>Semestre:</strong> ${escHtml(u.semestre || "-")}</p>
-  `;
-  document.getElementById("member-profile-modal").classList.add("open");
-};
-
-window.cerrarPerfilIntegrante = () => {
-  document.getElementById("member-profile-modal").classList.remove("open");
-};
-
-// LOGIN / LOGOUT
+// Login / Logout
 document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const statusEl = document.getElementById("login-status");
+  const st = document.getElementById("login-status");
   const btn = document.getElementById("login-btn");
   btn.disabled = true;
-  statusEl.textContent = "Verificando credenciales...";
-  statusEl.className = "status-msg";
+  st.textContent = "Verificando acceso...";
+  st.className = "status-msg";
   try {
     await signInWithEmailAndPassword(auth, document.getElementById("login-email").value.trim(), document.getElementById("login-password").value);
   } catch (err) {
-    statusEl.textContent = "Correo o contraseña incorrectos.";
-    statusEl.className = "status-msg err";
+    st.textContent = "Correo o contraseña incorrectos.";
+    st.className = "status-msg error";
   } finally {
     btn.disabled = false;
   }
@@ -180,6 +159,18 @@ document.getElementById("logout-btn").addEventListener("click", () => {
   if (unsubscribeChat) unsubscribeChat();
   signOut(auth);
 });
+
+function actualizarTopbarUsuario() {
+  const nombreVisible = currentUserData?.apodo || currentUserData?.nombre || auth.currentUser?.email || "Usuario";
+  document.getElementById("topbar-user-name").textContent = nombreVisible;
+  document.getElementById("topbar-role-badge").textContent = currentUserRole.toUpperCase();
+  const av = document.getElementById("topbar-avatar");
+  if (perfilFotoBase64) {
+    av.innerHTML = `<img src="${escHtml(perfilFotoBase64)}" alt="" />`;
+  } else {
+    av.textContent = nombreVisible.charAt(0).toUpperCase();
+  }
+}
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
@@ -217,121 +208,172 @@ onAuthStateChanged(auth, async (user) => {
 
   document.getElementById("login-view").style.display = "none";
   document.getElementById("admin-view").style.display = "block";
-  document.getElementById("topbar-user-name").textContent = currentUserData?.apodo || currentUserData?.nombre || email;
-  document.getElementById("topbar-role-badge").textContent = currentUserRole.toUpperCase();
+  actualizarTopbarUsuario();
 
   const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
-  document.getElementById("nav-btn-asistencia-miembro").style.display = !esLiderOMaster ? "flex" : "none";
-  document.getElementById("aviso-form-wrap").style.display = esLiderOMaster ? "block" : "none";
-  document.getElementById("nav-btn-eventos").style.display = esLiderOMaster ? "flex" : "none";
-  document.getElementById("nav-btn-equipo").style.display = esLiderOMaster ? "flex" : "none";
-  document.getElementById("nav-btn-sitio").style.display = esLiderOMaster ? "flex" : "none";
+  document.getElementById("avisos-create-card").style.display = esLiderOMaster ? "block" : "none";
+  document.getElementById("tab-btn-imagenes").style.display = esLiderOMaster ? "flex" : "none";
+  document.getElementById("tab-btn-blog").style.display = esLiderOMaster ? "flex" : "none";
+  document.getElementById("tab-btn-equipo").style.display = esLiderOMaster ? "flex" : "none";
+  document.getElementById("ev-create-card").style.display = esLiderOMaster ? "block" : "none";
+  document.getElementById("anuncios-card").style.display = esLiderOMaster ? "block" : "none";
 
-  cargarPerfil();
-  cargarAvisosNacionalesEnSede();
-  cargarAvisos();
+  document.getElementById("propuestas-master-view").style.display = esLiderOMaster ? "block" : "none";
+  document.getElementById("propuestas-member-view").style.display = !esLiderOMaster ? "block" : "none";
+  document.getElementById("tab-propuestas-label").textContent = esLiderOMaster ? "Propuestas" : "Proponer Actividad";
+
+  cargarLogosHeaderAdmin();
+  cargarPerfilTab();
+  cargarAvisosSede();
+  renderChatSidebar();
   cargarPropuestas();
-  renderChatSidebar("");
+  cargarEventosAdmin();
 
-  if (!esLiderOMaster) {
-    await cargarEventosParaMiembro();
-  } else {
-    cargarEventosAdmin();
-    cargarPadronYSolicitudes();
-    cargarBlogAdmin();
-    cargarSitioTextosYImagenes();
+  if (esLiderOMaster) {
+    renderImagesGrid();
+    await cargarImagenesSitio();
+    cargarPostsAdmin();
+    cargarAnunciosAdmin();
+    cargarEquipoYBajas();
   }
+
+  activarPestana("avisos");
 });
 
-// ================= AVISOS DE DIRECCIÓN NACIONAL (FILTRADOS POR ROL) =================
-function cargarAvisosNacionalesEnSede() {
-  const cont = document.getElementById("nacional-avisos-sede-list");
-  if (!cont) return;
-  onSnapshot(collection(db, "nacional_avisos"), (snap) => {
-    const lista = [];
-    snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
-    lista.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
-
-    const filtrados = lista.filter((av) => {
-      const aud = av.audiencia || "ambos";
-      if (aud === "ambos") return true;
-      if (aud === "lideres") return currentUserRole === "master" || currentUserRole === "lider";
-      if (aud === "miembros") return currentUserRole === "miembro" || currentUserRole === "master";
-      return true;
-    });
-
-    cont.innerHTML = filtrados.length
-      ? filtrados.map((av) => `
-          <div class="aviso-card ${av.prioridad === "importante" ? "is-importante" : ""}">
-            <div class="aviso-head">
-              <div>
-                <span class="aviso-badge ${av.prioridad === "importante" ? "importante" : ""}">RED NACIONAL</span>
-                <h3 class="aviso-title">${escHtml(av.titulo)}</h3>
-              </div>
-            </div>
-            <div class="aviso-body">${escHtml(av.texto)}</div>
-          </div>`).join("")
-      : `<p style="color:var(--text-muted); font-size:0.88rem;">Sin avisos nacionales dirigidos a tu rol por ahora.</p>`;
-  }, () => {
-    cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem;">No se pudieron cargar los avisos nacionales.</p>`;
-  });
+async function cargarLogosHeaderAdmin() {
+  try {
+    const snap = await getDoc(doc(db, "sitio", "imagenes"));
+    if (!snap.exists()) return;
+    const d = snap.data() || {};
+    const mSrc = d.logoHeaderMusa || d.logo || "";
+    const gSrc = d.logoGrupos || "";
+    let any = false;
+    if (mSrc) { const el = document.getElementById("admin-header-logo-musa"); el.src = mSrc; el.style.display = "block"; any = true; }
+    if (gSrc) { const el = document.getElementById("admin-header-logo-grupos"); el.src = gSrc; el.style.display = "block"; any = true; }
+    if (any) document.getElementById("admin-brand-fallback").style.display = "none";
+  } catch (e) {}
 }
 
-// ================= 1. AVISOS LOCALES =================
-function cargarAvisos() {
+// ================= AVISOS LOCALES + NACIONALES =================
+function cargarAvisosSede() {
   const cont = document.getElementById("avisos-list");
-  onSnapshot(collection(db, "avisos"), (snap) => {
-    const lista = [];
-    snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
-    lista.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+  const myNombre = currentUserData?.apodo || currentUserData?.nombre || myEmail;
+  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
 
-    if (!lista.length) {
+  let locales = [];
+  let nacionales = [];
+
+  function pintarCombinados() {
+    const combinados = [
+      ...nacionales.map((n) => ({ ...n, _esNacional: true, tipo: n.prioridad || "normal", mensaje: n.texto || "" })),
+      ...locales.map((l) => ({ ...l, _esNacional: false }))
+    ];
+    combinados.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+
+    if (!combinados.length) {
       cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">No hay avisos publicados aún.</p>`;
       return;
     }
-    const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
-    cont.innerHTML = lista.map((av) => {
+
+    cont.innerHTML = combinados.map((av) => {
+      const enterados = Array.isArray(av.enterados) ? av.enterados : [];
+      const yaEnterado = enterados.some((x) => (x.correo || "").toLowerCase() === myEmail);
+      const comentarios = Array.isArray(av.comentarios) ? av.comentarios : [];
       const fechaTxt = av.creadoEn ? new Date(av.creadoEn).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "";
+
       return `
         <div class="aviso-card ${av.tipo === "importante" ? "is-importante" : ""}">
           <div class="aviso-head">
             <div>
-              <span class="aviso-badge ${av.tipo === "importante" ? "importante" : ""}">${av.tipo === "importante" ? "Importante" : "Aviso"}</span>
+              <span class="aviso-badge ${av.tipo === "importante" ? "importante" : ""}">${av._esNacional ? "RED NACIONAL" : (av.tipo === "importante" ? "Importante" : "Aviso")}</span>
               <h3 class="aviso-title">${escHtml(av.titulo)}</h3>
             </div>
-            ${esLiderOMaster ? `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>` : ""}
+            ${!av._esNacional && esLiderOMaster ? `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>` : ""}
           </div>
-          <div class="aviso-meta">Publicado por ${escHtml(av.autor || "Liderazgo MUSA")} · ${fechaTxt}</div>
+          <div class="post-meta">Publicado por ${escHtml(av.autor || (av._esNacional ? "Dirección Nacional MUSA" : "Liderazgo MUSA"))} · ${fechaTxt}</div>
           <div class="aviso-body">${escHtml(av.mensaje)}</div>
+          ${!av._esNacional ? `
+            <div class="aviso-footer">
+              <button type="button" class="enterado-btn ${yaEnterado ? "is-checked" : ""}" onclick="toggleEnterado('${av.id}', ${yaEnterado})">
+                ${yaEnterado ? "✓ Enterado" : "Marcar enterado"} (${enterados.length})
+              </button>
+              <span class="enterados-names">${enterados.length ? "Enterados: " + enterados.map((x) => escHtml(x.nombre)).join(", ") : "Nadie ha marcado enterado aún"}</span>
+            </div>
+            <div class="aviso-comments">
+              ${comentarios.map((c, idx) => {
+                const esMio = (c.correo || "").toLowerCase() === myEmail;
+                return `
+                  <div class="aviso-comment-item">
+                    <div class="aviso-comment-content">
+                      <div class="aviso-comment-meta">${escHtml(c.autor)}</div>
+                      <div>${escHtml(c.texto)}</div>
+                    </div>
+                    ${(esMio || esLiderOMaster) ? `
+                      <div class="aviso-comment-actions">
+                        ${esMio ? `<button type="button" class="comment-mini-btn edit" onclick="editarComentarioAviso('${av.id}', ${idx})">Editar</button>` : ""}
+                        <button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx})">Borrar</button>
+                      </div>
+                    ` : ""}
+                  </div>
+                `;
+              }).join("")}
+              <form class="aviso-comment-form" onsubmit="comentarAviso(event, '${av.id}')">
+                <input type="text" required placeholder="Escribe un comentario o duda..." />
+                <button type="submit" class="btn outline small">Comentar</button>
+              </form>
+            </div>
+          ` : ""}
         </div>
       `;
     }).join("");
-  }, () => {
-    cont.innerHTML = `<p style="color:var(--danger); font-size:0.9rem;">Error al cargar avisos locales.</p>`;
+  }
+
+  onSnapshot(collection(db, "avisos"), (snap) => {
+    locales = [];
+    snap.forEach((d) => locales.push({ id: d.id, ...d.data() }));
+    pintarCombinados();
   });
+
+  onSnapshot(collection(db, "nacional_avisos"), (snap) => {
+    nacionales = [];
+    snap.forEach((d) => {
+      const data = d.data();
+      const aud = data.audiencia || "ambos";
+      if (aud === "ambos" || (aud === "lideres" && esLiderOMaster) || (aud === "miembros" && !esLiderOMaster)) {
+        nacionales.push({ id: d.id, ...data });
+      }
+    });
+    pintarCombinados();
+  });
+
+  window.__myNombreAviso = myNombre;
+  window.__myEmailAviso = myEmail;
 }
 
 document.getElementById("aviso-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const statusEl = document.getElementById("av-status");
+  const st = document.getElementById("av-status");
   const btn = document.getElementById("av-submit-btn");
   btn.disabled = true;
-  statusEl.textContent = "Publicando aviso...";
-  statusEl.className = "status-msg";
+  st.textContent = "Publicando aviso...";
+  st.className = "status-msg";
   try {
     await addDoc(collection(db, "avisos"), {
       titulo: document.getElementById("av-titulo").value.trim(),
       tipo: document.getElementById("av-tipo").value,
       mensaje: document.getElementById("av-mensaje").value.trim(),
       autor: currentUserData?.apodo || currentUserData?.nombre || "Líder MUSA",
+      enterados: [],
+      comentarios: [],
       creadoEn: Date.now()
     });
     e.target.reset();
-    statusEl.textContent = "¡Aviso publicado!";
-    statusEl.className = "status-msg ok";
+    st.textContent = "¡Aviso publicado!";
+    st.className = "status-msg success";
   } catch (err) {
-    statusEl.textContent = "Error al publicar aviso.";
-    statusEl.className = "status-msg err";
+    st.textContent = "Error al publicar aviso.";
+    st.className = "status-msg error";
   } finally {
     btn.disabled = false;
   }
@@ -342,208 +384,111 @@ window.eliminarAviso = async (id) => {
   await deleteDoc(doc(db, "avisos", id));
 };
 
-// ================= 2. PROPUESTAS (CAMPOS COMPLETOS LA SALLE) =================
-const ESTADOS_PROPUESTA = [
-  { key: "recibida", label: "1. Recibida" },
-  { key: "revisada_lider", label: "2. Revisada por líder" },
-  { key: "enviada_jefatura", label: "3. Enviada a Jefatura" },
-  { key: "aprobada", label: "4. Aprobada" }
-];
-
-function renderStepper(estadoActual) {
-  if (estadoActual === "rechazada") {
-    return `<div class="stepper"><div class="step-pill rejected" style="grid-column: 1 / -1;">Propuesta no aprobada / requiere replanteamiento</div></div>`;
+window.toggleEnterado = async (id, yaEnterado) => {
+  const ref = doc(db, "avisos", id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  let arr = Array.isArray(snap.data().enterados) ? snap.data().enterados : [];
+  if (yaEnterado) {
+    arr = arr.filter((x) => (x.correo || "").toLowerCase() !== window.__myEmailAviso);
+  } else {
+    arr.push({ correo: window.__myEmailAviso, nombre: window.__myNombreAviso });
   }
-  const idx = ESTADOS_PROPUESTA.findIndex((s) => s.key === estadoActual);
-  const activo = idx >= 0 ? idx : 0;
-  return `<div class="stepper">${ESTADOS_PROPUESTA.map((st, i) => {
-    const cls = i < activo ? "done" : (i === activo ? "active" : "");
-    return `<div class="step-pill ${cls}">${st.label}</div>`;
-  }).join("")}</div>`;
-}
-
-function cargarPropuestas() {
-  const cont = document.getElementById("propuestas-list");
-  onSnapshot(collection(db, "propuestas"), (snap) => {
-    const lista = [];
-    snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
-    lista.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
-
-    if (!lista.length) {
-      cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Aún no hay propuestas enviadas.</p>`;
-      return;
-    }
-
-    const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
-    cont.innerHTML = lista.map((p) => `
-      <div class="propuesta-card">
-        <div style="display:flex; justify-content:space-between; gap:0.5rem; flex-wrap:wrap;">
-          <strong style="font-size:1.05rem; color:var(--musa-deep-purple);">${escHtml(p.titulo)}</strong>
-          <span class="aviso-badge">${escHtml(p.tipo || "Actividad")}</span>
-        </div>
-        <div class="aviso-meta">Propuesta por ${escHtml(p.autorNombre || "")}</div>
-        <div class="propuesta-grid-meta">
-          <div><strong>Fecha:</strong> ${escHtml(p.fecha || "-")}</div>
-          <div><strong>Horario:</strong> ${escHtml(p.horario || "-")}</div>
-          <div><strong>Lugar:</strong> ${escHtml(p.lugar || "-")}</div>
-          <div><strong>Población:</strong> ${escHtml(p.poblacion || "-")}</div>
-          <div style="grid-column: 1 / -1;"><strong>Materiales:</strong> ${escHtml(p.materiales || "-")}</div>
-        </div>
-        ${renderStepper(p.estado || "recibida")}
-        ${p.objetivo ? `<p style="font-size:0.88rem; margin-bottom:0.45rem;"><strong>Objetivo:</strong> ${escHtml(p.objetivo)}</p>` : ""}
-        <p style="font-size:0.9rem; white-space:pre-wrap; margin-bottom:0.65rem;">${escHtml(p.descripcion)}</p>
-        ${p.notaLider ? `<p style="font-size:0.84rem; background:var(--musa-lilac-soft); padding:0.55rem 0.8rem; border-radius:10px; margin-bottom:0.65rem;"><strong>Nota de liderazgo:</strong> ${escHtml(p.notaLider)}</p>` : ""}
-        ${esLiderOMaster ? `
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; border-top:1px solid var(--musa-lilac-soft); padding-top:0.65rem;">
-            <select id="est-${p.id}" style="padding:0.4rem 0.65rem; border-radius:999px; border:1.5px solid var(--musa-lilac); font-size:0.8rem;">
-              <option value="recibida" ${p.estado === "recibida" ? "selected" : ""}>1. Recibida</option>
-              <option value="revisada_lider" ${p.estado === "revisada_lider" ? "selected" : ""}>2. Revisada por líder</option>
-              <option value="enviada_jefatura" ${p.estado === "enviada_jefatura" ? "selected" : ""}>3. Enviada a Jefatura</option>
-              <option value="aprobada" ${p.estado === "aprobada" ? "selected" : ""}>4. Aprobada</option>
-              <option value="rechazada" ${p.estado === "rechazada" ? "selected" : ""}>No aprobada</option>
-            </select>
-            <input type="text" id="nota-${p.id}" value="${escHtml(p.notaLider || "")}" placeholder="Comentario opcional..." style="flex:1; min-width:160px; padding:0.4rem 0.75rem; border-radius:999px; border:1.5px solid var(--musa-lilac); font-size:0.82rem;" />
-            <button type="button" class="btn small" onclick="actualizarPropuesta('${p.id}')">Actualizar</button>
-          </div>
-        ` : ""}
-      </div>
-    `).join("");
-  });
-}
-
-document.getElementById("propuesta-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const statusEl = document.getElementById("prop-status");
-  const btn = document.getElementById("prop-submit-btn");
-  btn.disabled = true;
-  statusEl.textContent = "Enviando propuesta...";
-  statusEl.className = "status-msg";
-  try {
-    await addDoc(collection(db, "propuestas"), {
-      titulo: document.getElementById("prop-titulo").value.trim(),
-      tipo: document.getElementById("prop-tipo").value,
-      fecha: document.getElementById("prop-fecha").value.trim(),
-      horario: document.getElementById("prop-horario").value.trim(),
-      lugar: document.getElementById("prop-lugar").value.trim(),
-      poblacion: document.getElementById("prop-poblacion").value.trim(),
-      materiales: document.getElementById("prop-materiales").value.trim(),
-      objetivo: document.getElementById("prop-objetivo").value.trim(),
-      descripcion: document.getElementById("prop-desc").value.trim(),
-      autorNombre: currentUserData?.apodo || currentUserData?.nombre || "Integrante",
-      autorCorreo: auth.currentUser?.email || "",
-      estado: "recibida",
-      notaLider: "",
-      creadoEn: Date.now()
-    });
-    e.target.reset();
-    statusEl.textContent = "¡Propuesta enviada! Podrás ver su avance aquí abajo.";
-    statusEl.className = "status-msg ok";
-  } catch (err) {
-    statusEl.textContent = "Error al enviar propuesta.";
-    statusEl.className = "status-msg err";
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-window.actualizarPropuesta = async (id) => {
-  const estado = document.getElementById(`est-${id}`).value;
-  const notaLider = document.getElementById(`nota-${id}`).value.trim();
-  await updateDoc(doc(db, "propuestas", id), { estado, notaLider });
+  await updateDoc(ref, { enterados: arr });
 };
 
-// ================= 3. CHAT DEL EQUIPO (CON FOTO DE PERFIL) =================
-document.getElementById("chat-search-input").addEventListener("input", (e) => {
-  renderChatSidebar(e.target.value.trim().toLowerCase());
-});
+window.comentarAviso = async (e, id) => {
+  e.preventDefault();
+  const inp = e.target.querySelector("input");
+  const texto = inp.value.trim();
+  if (!texto) return;
+  const ref = doc(db, "avisos", id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const comentarios = Array.isArray(snap.data().comentarios) ? snap.data().comentarios : [];
+  comentarios.push({
+    autor: window.__myNombreAviso,
+    correo: window.__myEmailAviso,
+    texto,
+    creadoEn: Date.now()
+  });
+  await updateDoc(ref, { comentarios });
+  inp.value = "";
+};
 
-function renderAvatarHtml(foto, nombre) {
-  if (foto) {
-    return `<span class="chat-avatar"><img src="${escHtml(foto)}" alt="${escHtml(nombre)}" /></span>`;
-  }
-  const inicial = (nombre || "M").charAt(0).toUpperCase();
-  return `<span class="chat-avatar">${escHtml(inicial)}</span>`;
-}
+window.editarComentarioAviso = async (id, idx) => {
+  const ref = doc(db, "avisos", id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const comentarios = Array.isArray(snap.data().comentarios) ? [...snap.data().comentarios] : [];
+  if (!comentarios[idx]) return;
+  const nuevo = prompt("Editar comentario:", comentarios[idx].texto);
+  if (nuevo === null || !nuevo.trim()) return;
+  comentarios[idx] = { ...comentarios[idx], texto: nuevo.trim() };
+  await updateDoc(ref, { comentarios });
+};
 
-function renderChatSidebar(filtro) {
+window.borrarComentarioAviso = async (id, idx) => {
+  if (!confirm("¿Borrar este comentario?")) return;
+  const ref = doc(db, "avisos", id);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const comentarios = Array.isArray(snap.data().comentarios) ? [...snap.data().comentarios] : [];
+  comentarios.splice(idx, 1);
+  await updateDoc(ref, { comentarios });
+};
+
+// ================= CHAT INTERNO =================
+function renderChatSidebar() {
   const box = document.getElementById("chat-contacts-list");
   const myEmail = (auth.currentUser?.email || "").toLowerCase();
-  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
-
-  let html = `<div class="chat-section-lbl">Canales grupales</div>`;
-  html += `
-    <button type="button" class="chat-contact-btn ${activeChatRoomId === "general" ? "is-active" : ""}" onclick="abrirSalaChat('general', '#Chat General MUSA')">
-      <span class="chat-avatar">#</span>
-      <span class="chat-contact-info">
-        <span class="chat-contact-name">#Chat General MUSA</span>
-        <span class="chat-contact-sub">Todo el equipo</span>
-      </span>
-    </button>
-  `;
-  if (esLiderOMaster) {
-    html += `
-      <button type="button" class="chat-contact-btn ${activeChatRoomId === "lideres" ? "is-active" : ""}" onclick="abrirSalaChat('lideres', '#Coordinación Líderes')">
-        <span class="chat-avatar">★</span>
-        <span class="chat-contact-info">
-          <span class="chat-contact-name">#Coordinación Líderes</span>
-          <span class="chat-contact-sub">Solo líderes y dirección</span>
-        </span>
+  const lista = allUsersCache.filter((u) => (u.correo || "").toLowerCase() !== myEmail);
+  if (!lista.length) {
+    box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">No hay otros integrantes registrados.</p>`;
+    return;
+  }
+  box.innerHTML = lista.map((u) => {
+    const dmId = "dm_" + [myEmail, (u.correo || "").toLowerCase()].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
+    const label = u.apodo || u.nombre || u.correo;
+    const inicial = label.charAt(0).toUpperCase();
+    return `
+      <button type="button" class="chat-contact-btn ${activeChatRoomId === dmId ? "is-active" : ""}" onclick="abrirChatDirecto('${dmId}', '${escHtml(label)}')">
+        <span class="user-avatar-sm">${u.foto ? `<img src="${escHtml(u.foto)}" alt="" />` : escHtml(inicial)}</span>
+        <div>
+          <div class="chat-contact-name">${escHtml(label)}</div>
+          <div class="chat-contact-role">${escHtml(u.rol || "miembro")}</div>
+        </div>
       </button>
     `;
-  }
-
-  const companeros = allUsersCache.filter((u) => {
-    const mail = (u.correo || "").toLowerCase();
-    if (!mail || mail === myEmail) return false;
-    if (!filtro) return true;
-    return (u.nombre || "").toLowerCase().includes(filtro) || (u.apodo || "").toLowerCase().includes(filtro) || (u.carrera || "").toLowerCase().includes(filtro);
-  });
-
-  html += `<div class="chat-section-lbl">Mensajes directos</div>`;
-  if (!companeros.length) {
-    html += `<p style="font-size:0.78rem; color:var(--text-muted); padding:0.4rem;">Sin coincidencias.</p>`;
-  } else {
-    html += companeros.map((u) => {
-      const dmId = "dm_" + [myEmail, u.correo.toLowerCase()].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
-      const label = u.apodo || u.nombre;
-      const detalle = [u.carrera, u.rol].filter(Boolean).join(" · ");
-      return `
-        <button type="button" class="chat-contact-btn ${activeChatRoomId === dmId ? "is-active" : ""}" onclick="abrirSalaChat('${dmId}', '${escHtml(label)}')">
-          ${renderAvatarHtml(u.foto, label)}
-          <span class="chat-contact-info">
-            <span class="chat-contact-name">${escHtml(label)}</span>
-            <span class="chat-contact-sub">${escHtml(detalle || "Miembro")}</span>
-          </span>
-        </button>
-      `;
-    }).join("");
-  }
-  box.innerHTML = html;
+  }).join("");
 }
 
-window.abrirSalaChat = (roomId, titulo) => {
+window.abrirChatDirecto = (roomId, nombre) => {
   activeChatRoomId = roomId;
-  document.getElementById("chat-active-header").textContent = titulo;
+  document.getElementById("chat-active-header").textContent = `Chat con ${nombre}`;
   document.getElementById("chat-send-form").style.display = "flex";
-  renderChatSidebar(document.getElementById("chat-search-input").value.trim().toLowerCase());
+  renderChatSidebar();
 
   if (unsubscribeChat) unsubscribeChat();
   const msgBox = document.getElementById("chat-messages-box");
-  msgBox.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); margin:auto;">Cargando mensajes...</p>`;
+  msgBox.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); margin:auto;">Cargando conversación...</p>`;
 
   const q = query(collection(db, "chats", roomId, "messages"), orderBy("creadoEn", "asc"));
   unsubscribeChat = onSnapshot(q, (snap) => {
     const myEmail = (auth.currentUser?.email || "").toLowerCase();
     if (snap.empty) {
-      msgBox.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); margin:auto;">Inicia la conversación en ${escHtml(titulo)}.</p>`;
+      msgBox.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); margin:auto;">Aún no hay mensajes. ¡Saluda!</p>`;
       return;
     }
     msgBox.innerHTML = snap.docs.map((d) => {
       const m = d.data();
+      if (m.tipo === "sistema") {
+        return `<div class="chat-bubble system"><div>${escHtml(m.texto)}</div></div>`;
+      }
       const mine = (m.correo || "").toLowerCase() === myEmail;
       return `
         <div class="chat-bubble ${mine ? "mine" : ""}">
-          <div class="chat-bubble-meta">${escHtml(m.autor || "Integrante")}</div>
+          <div class="chat-bubble-meta">${escHtml(m.autor || "")}</div>
           <div>${escHtml(m.texto)}</div>
         </div>
       `;
@@ -555,375 +500,520 @@ window.abrirSalaChat = (roomId, titulo) => {
 document.getElementById("chat-send-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!activeChatRoomId) return;
-  const input = document.getElementById("chat-message-input");
-  const texto = input.value.trim();
+  const inp = document.getElementById("chat-message-input");
+  const texto = inp.value.trim();
   if (!texto) return;
-  input.value = "";
+  inp.value = "";
   await addDoc(collection(db, "chats", activeChatRoomId, "messages"), {
-    autor: currentUserData?.apodo || currentUserData?.nombre || "Integrante",
+    autor: currentUserData?.apodo || currentUserData?.nombre || auth.currentUser?.email || "Integrante",
     correo: auth.currentUser?.email || "",
     texto,
     creadoEn: Date.now()
   });
 });
 
-// ================= 4. MI PERFIL + CREDENCIAL =================
-function renderCredencialSede() {
-  const nombreVisible = document.getElementById("perf-apodo")?.value.trim() || document.getElementById("perf-nombre")?.value.trim() || "Integrante MUSA";
-  const mat = currentUserData?.matricula || "N/A";
-  const carrera = currentUserData?.carrera || "N/A";
-  const sem = currentUserData?.semestre || "N/A";
+// ================= IMÁGENES DEL SITIO =================
+const SITIO_IMG_SLOTS = [
+  { key: "logoHeaderMusa", label: "Logo MUSA (Header)", isLogo: true },
+  { key: "logoGrupos", label: "Logo Grupos Estudiantiles (Header)", isLogo: true },
+  { key: "fotoPortada", label: "Foto principal de portada", isLogo: false },
+  { key: "fotoQuienes", label: "Foto ¿Quiénes somos?", isLogo: false },
+  { key: "fotoEnfermeria", label: "Foto Núcleo de Enfermería", isLogo: false },
+  { key: "fotoEje1", label: "Foto Eje 1", isLogo: false },
+  { key: "fotoEje2", label: "Foto Eje 2", isLogo: false },
+  { key: "fotoEje3", label: "Foto Eje 3", isLogo: false }
+];
 
-  document.getElementById("sede-cred-nombre").textContent = nombreVisible;
-  document.getElementById("sede-cred-rol").textContent = `${currentUserRole.toUpperCase()} · MUSA LA SALLE BAJÍO`;
-  document.getElementById("sede-cred-mat").textContent = `MATRÍCULA: ${mat}`;
-  document.getElementById("sede-cred-carrera").textContent = `${carrera} · Semestre ${sem}`;
-
-  const av = document.getElementById("sede-cred-avatar");
-  if (perfilFotoBase64) {
-    av.innerHTML = `<img src="${perfilFotoBase64}" alt="Foto" />`;
-  } else {
-    av.textContent = nombreVisible.charAt(0).toUpperCase();
-  }
+function renderImagesGrid() {
+  const grid = document.getElementById("images-grid");
+  grid.innerHTML = SITIO_IMG_SLOTS.map((slot) => {
+    const val = imgsEditState[slot.key] || "";
+    return `
+      <div class="img-slot">
+        <div class="img-slot-title">${escHtml(slot.label)}</div>
+        <div class="img-preview-box ${slot.isLogo ? "is-logo" : ""}">
+          ${val ? `<img src="${escHtml(val)}" alt="" />` : "Sin imagen"}
+        </div>
+        <div class="img-slot-actions">
+          <label class="btn outline small" style="cursor:pointer;">
+            Subir archivo
+            <input type="file" accept="image/*" style="display:none;" onchange="onSlotImgFileChange(event, '${slot.key}')" />
+          </label>
+          <button type="button" class="btn danger small" onclick="limpiarSlotImg('${slot.key}')">Quitar</button>
+        </div>
+        <input type="url" value="${val.startsWith("data:") ? "" : escHtml(val)}" placeholder="O URL directa (https://...)" oninput="onSlotImgUrlChange(event, '${slot.key}')" />
+      </div>
+    `;
+  }).join("");
 }
 
-function cargarPerfil() {
-  const email = auth.currentUser?.email || "";
-  document.getElementById("perf-correo").value = email;
-  document.getElementById("perf-nombre").value = currentUserData?.nombre || "";
-  document.getElementById("perf-apodo").value = currentUserData?.apodo || "";
-  document.getElementById("perf-matricula").value = currentUserData?.matricula || "N/A";
-  document.getElementById("perf-carrera").value = currentUserData?.carrera || "N/A";
-  document.getElementById("perf-semestre").value = currentUserData?.semestre || "N/A";
-  renderCredencialSede();
-}
-
-document.getElementById("perf-foto-file").addEventListener("change", (e) => {
-  leerImagenComprimida(e.target.files[0], 300, 0.78, (dataUrl) => {
-    perfilFotoBase64 = dataUrl;
-    renderCredencialSede();
+window.onSlotImgFileChange = (e, key) => {
+  leerImagenComprimida(e.target.files[0], key.startsWith("logo") ? 500 : 900, 0.8, (dataUrl) => {
+    imgsEditState[key] = dataUrl;
+    renderImagesGrid();
   });
+};
+
+window.onSlotImgUrlChange = (e, key) => {
+  imgsEditState[key] = e.target.value.trim();
+};
+
+window.limpiarSlotImg = (key) => {
+  imgsEditState[key] = "";
+  renderImagesGrid();
+};
+
+async function cargarImagenesSitio() {
+  try {
+    const snap = await getDoc(doc(db, "sitio", "imagenes"));
+    if (snap.exists()) {
+      const d = snap.data() || {};
+      SITIO_IMG_SLOTS.forEach((s) => {
+        imgsEditState[s.key] = s.key === "logoHeaderMusa" ? (d.logoHeaderMusa || d.logo || "") : (d[s.key] || "");
+      });
+    }
+    renderImagesGrid();
+  } catch (e) {}
+}
+
+document.getElementById("save-images-btn").addEventListener("click", async () => {
+  const st = document.getElementById("images-status");
+  st.textContent = "Guardando imágenes...";
+  st.className = "status-msg";
+  try {
+    const payload = { ...imgsEditState, logo: imgsEditState.logoHeaderMusa || "" };
+    await setDoc(doc(db, "sitio", "imagenes"), payload, { merge: true });
+    st.textContent = "¡Imágenes guardadas correctamente!";
+    st.className = "status-msg success";
+    cargarLogosHeaderAdmin();
+  } catch (err) {
+    st.textContent = "Error al guardar imágenes.";
+    st.className = "status-msg error";
+  }
 });
 
-document.getElementById("perf-nombre").addEventListener("input", renderCredencialSede);
-document.getElementById("perf-apodo").addEventListener("input", renderCredencialSede);
+// ================= PUBLICACIONES DEL BLOG =================
+function renderPostGallery() {
+  const gal = document.getElementById("post-img-gallery");
+  const empty = document.getElementById("post-img-empty");
+  if (!postImagenesLista.length) {
+    gal.innerHTML = "";
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+  gal.innerHTML = postImagenesLista.map((src, idx) => `
+    <div class="post-thumb">
+      <img src="${escHtml(src)}" alt="" />
+      <button type="button" class="post-thumb-remove" onclick="quitarImgPost(${idx})">✕</button>
+    </div>
+  `).join("");
+}
 
-document.getElementById("perfil-form").addEventListener("submit", async (e) => {
+window.quitarImgPost = (idx) => {
+  postImagenesLista.splice(idx, 1);
+  renderPostGallery();
+};
+
+document.getElementById("post-img-file").addEventListener("change", (e) => {
+  [...(e.target.files || [])].forEach((file) => {
+    leerImagenComprimida(file, 900, 0.8, (dataUrl) => {
+      postImagenesLista.push(dataUrl);
+      renderPostGallery();
+    });
+  });
+  e.target.value = "";
+});
+
+document.getElementById("post-img-add-url").addEventListener("click", () => {
+  const inp = document.getElementById("post-img-url");
+  const url = inp.value.trim();
+  if (!url) return;
+  postImagenesLista.push(url);
+  inp.value = "";
+  renderPostGallery();
+});
+
+document.getElementById("post-img-clear").addEventListener("click", () => {
+  postImagenesLista = [];
+  renderPostGallery();
+});
+
+function limpiarFormPost() {
+  document.getElementById("post-form").reset();
+  document.getElementById("post-id").value = "";
+  postImagenesLista = [];
+  renderPostGallery();
+  document.getElementById("post-form-heading").textContent = "NUEVA PUBLICACIÓN";
+  document.getElementById("post-submit-btn").textContent = "Publicar entrada";
+  document.getElementById("post-cancel-btn").style.display = "none";
+}
+
+document.getElementById("post-cancel-btn").addEventListener("click", limpiarFormPost);
+
+document.getElementById("post-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const statusEl = document.getElementById("perf-status");
-  const btn = document.getElementById("perf-submit-btn");
+  const st = document.getElementById("post-status");
+  const btn = document.getElementById("post-submit-btn");
   btn.disabled = true;
-  statusEl.textContent = "Guardando cambios...";
-  statusEl.className = "status-msg";
+  st.textContent = "Guardando publicación...";
+  st.className = "status-msg";
 
-  const nombre = document.getElementById("perf-nombre").value.trim();
-  const apodo = document.getElementById("perf-apodo").value.trim();
-  const newPass = document.getElementById("perf-password").value;
+  const payload = {
+    tipo: "post",
+    titulo: document.getElementById("post-titulo").value.trim(),
+    fechaOrden: document.getElementById("post-fecha-orden").value,
+    fecha: document.getElementById("post-fecha").value.trim(),
+    tags: document.getElementById("post-tags").value.split(",").map((t) => t.trim()).filter(Boolean),
+    imagenes: [...postImagenesLista],
+    imagen: postImagenesLista[0] || "",
+    resumen: document.getElementById("post-resumen").value.trim(),
+    contenido: document.getElementById("post-contenido").value.trim(),
+    creadoEn: Date.now()
+  };
 
   try {
-    if (currentUserDocId) {
-      await updateDoc(doc(db, "usuarios", currentUserDocId), { nombre, apodo, foto: perfilFotoBase64 });
-      const cached = allUsersCache.find((x) => x.id === currentUserDocId);
-      if (cached) { cached.nombre = nombre; cached.apodo = apodo; cached.foto = perfilFotoBase64; }
+    const editId = document.getElementById("post-id").value;
+    if (editId) {
+      await setDoc(doc(db, "sitio", editId), payload, { merge: true });
+    } else {
+      await setDoc(doc(db, "sitio", `post_${Date.now()}`), payload);
     }
-    if (newPass) {
-      await updatePassword(auth.currentUser, newPass);
-      document.getElementById("perf-password").value = "";
-    }
-    document.getElementById("topbar-user-name").textContent = apodo || nombre;
-    renderCredencialSede();
-    renderChatSidebar(document.getElementById("chat-search-input").value.trim().toLowerCase());
-    statusEl.textContent = "¡Perfil actualizado correctamente!";
-    statusEl.className = "status-msg ok";
+    st.textContent = "¡Publicación guardada!";
+    st.className = "status-msg success";
+    limpiarFormPost();
+    cargarPostsAdmin();
   } catch (err) {
-    statusEl.textContent = err.code === "auth/requires-recent-login"
-      ? "Para cambiar la contraseña vuelve a iniciar sesión e intenta de nuevo."
-      : "No se pudieron guardar los cambios.";
-    statusEl.className = "status-msg err";
+    st.textContent = "Error al guardar publicación.";
+    st.className = "status-msg error";
   } finally {
     btn.disabled = false;
   }
 });
 
-// ================= PASE DE ASISTENCIA PARA MIEMBRO LOCAL (SOLO ASISTENCIA) =================
-async function cargarEventosParaMiembro() {
-  const sel = document.getElementById("miembro-ev-select");
-  if (!sel) return;
-  const snap = await getDocs(collection(db, "eventos"));
-  allEventsCache = [];
-  snap.forEach((d) => allEventsCache.push({ id: d.id, ...d.data() }));
-  allEventsCache.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
-
-  if (!allEventsCache.length) {
-    sel.innerHTML = `<option value="">No hay actividades disponibles</option>`;
-    document.getElementById("miembro-asistencia-lista").innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem;">Sin actividades locales registradas.</p>`;
-    return;
-  }
-
-  sel.innerHTML = allEventsCache.map((ev) => `<option value="${escHtml(ev.id)}">${escHtml(ev.titulo)} (${escHtml(ev.fecha || "")})</option>`).join("");
-  sel.onchange = () => cargarListaAsistenciaMiembro(sel.value);
-  await cargarListaAsistenciaMiembro(sel.value);
-}
-
-async function cargarListaAsistenciaMiembro(eventId) {
-  const wrap = document.getElementById("miembro-asistencia-lista");
-  if (!eventId) return;
-  wrap.innerHTML = `<p style="font-size:0.85rem; color:var(--text-muted);">Cargando lista...</p>`;
-  const snap = await getDocs(collection(db, "registros_eventos"));
-  miembroAsistenciaList = [];
+async function cargarPostsAdmin() {
+  const cont = document.getElementById("posts-admin-list");
+  const snap = await getDocs(collection(db, "sitio"));
+  const posts = [];
   snap.forEach((d) => {
     const data = d.data();
-    if (data.eventoId === eventId) miembroAsistenciaList.push({ id: d.id, ...data });
+    if (d.id.startsWith("post_") || data.tipo === "post") posts.push({ id: d.id, ...data });
   });
+  posts.sort((a, b) => (b.fechaOrden || "").localeCompare(a.fechaOrden || "") || (b.creadoEn || 0) - (a.creadoEn || 0));
+  window.__postsAdminCache = posts;
 
-  if (!miembroAsistenciaList.length) {
-    wrap.innerHTML = `<p style="font-size:0.88rem; color:var(--text-muted);">Aún no hay inscritos en esta actividad.</p>`;
-    return;
-  }
-
-  wrap.innerHTML = `
-    <div class="table-wrap">
-      <table class="musa-table">
-        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Asistencia</th></tr></thead>
-        <tbody>
-          ${miembroAsistenciaList.map((r) => `
-            <tr>
-              <td><strong>${escHtml(r.nombre)}</strong></td>
-              <td>${escHtml(r.matricula || "-")}</td>
-              <td>
-                <button type="button" class="btn small ${r.asistio ? "success" : "outline"}" onclick="marcarAsistenciaMiembro('${r.id}', ${!r.asistio})">
-                  ${r.asistio ? "✓ Asistió" : "Marcar asistencia"}
-                </button>
-              </td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
+  cont.innerHTML = posts.length ? posts.map((p) => `
+    <div class="post-item">
+      <div class="post-item-info">
+        <div class="post-meta">${escHtml(p.fecha || p.fechaOrden || "")}</div>
+        <h3>${escHtml(p.titulo)}</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">${escHtml(p.resumen || "")}</p>
+      </div>
+      <div class="post-item-actions">
+        <button type="button" class="btn outline small" onclick="editarPostAdmin('${p.id}')">Editar</button>
+        <button type="button" class="btn danger small" onclick="eliminarPostAdmin('${p.id}')">Eliminar</button>
+      </div>
     </div>
-  `;
+  `).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay publicaciones en el blog.</p>`;
 }
 
-window.marcarAsistenciaMiembro = async (regId, estado) => {
-  await updateDoc(doc(db, "registros_eventos", regId), { asistio: estado });
-  const item = miembroAsistenciaList.find((r) => r.id === regId);
-  if (item) item.asistio = estado;
-  const selVal = document.getElementById("miembro-ev-select")?.value;
-  if (selVal) await cargarListaAsistenciaMiembro(selVal);
+window.editarPostAdmin = (id) => {
+  const p = (window.__postsAdminCache || []).find((x) => x.id === id);
+  if (!p) return;
+  document.getElementById("post-form-details").open = true;
+  document.getElementById("post-id").value = p.id;
+  document.getElementById("post-titulo").value = p.titulo || "";
+  document.getElementById("post-fecha-orden").value = p.fechaOrden || "";
+  document.getElementById("post-fecha").value = p.fecha || "";
+  document.getElementById("post-tags").value = (p.tags || []).join(", ");
+  postImagenesLista = Array.isArray(p.imagenes) ? [...p.imagenes] : (p.imagen ? [p.imagen] : []);
+  renderPostGallery();
+  document.getElementById("post-resumen").value = p.resumen || "";
+  document.getElementById("post-contenido").value = p.contenido || "";
+  document.getElementById("post-form-heading").textContent = "EDITAR PUBLICACIÓN";
+  document.getElementById("post-submit-btn").textContent = "Guardar cambios";
+  document.getElementById("post-cancel-btn").style.display = "inline-flex";
 };
 
-document.getElementById("miembro-scan-qr-btn")?.addEventListener("click", () => {
-  const evId = document.getElementById("miembro-ev-select")?.value;
-  if (!evId) return;
-  qrScanMode = "miembro";
-  currentRegistradosEventId = evId;
-  abrirModalQR();
-});
+window.eliminarPostAdmin = async (id) => {
+  if (!confirm("¿Eliminar esta publicación?")) return;
+  await deleteDoc(doc(db, "sitio", id));
+  cargarPostsAdmin();
+};
 
-// ================= 5. EVENTOS Y ASISTENCIA (LÍDER / MASTER) =================
-function agregarPreguntaExtraRow(texto = "") {
-  const wrap = document.getElementById("ev-extra-q-list");
+// ================= PRÓXIMAS ACTIVIDADES + ANUNCIOS + ASISTENCIA =================
+function agregarPanelEv(titulo = "", contenido = "") {
+  const list = document.getElementById("ev-paneles-list");
+  document.getElementById("ev-paneles-empty").style.display = "none";
   const div = document.createElement("div");
-  div.style.cssText = "display:flex; gap:0.5rem; margin-bottom:0.5rem;";
-  div.innerHTML = `<input type="text" class="ev-extra-q-inp" value="${escHtml(texto)}" placeholder="Ej. ¿Tienes alguna alergia o restricción alimentaria?" style="flex:1;" /><button type="button" class="btn danger small" onclick="this.parentElement.remove()">✕</button>`;
-  wrap.appendChild(div);
-}
-
-function agregarPanelInfoRow(titulo = "", contenido = "") {
-  const wrap = document.getElementById("ev-panels-list");
-  const div = document.createElement("div");
-  div.className = "panel-row-box";
+  div.className = "builder-item";
   div.innerHTML = `
-    <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-bottom:0.45rem;">
-      <input type="text" class="ev-panel-tit" value="${escHtml(titulo)}" placeholder="Título de la pestaña (Ej. Requisitos)" style="flex:1;" />
-      <button type="button" class="btn danger small" onclick="this.closest('.panel-row-box').remove()">Eliminar</button>
-    </div>
-    <textarea class="ev-panel-cont" rows="2" placeholder="Contenido (soporta Markdown)...">${escHtml(contenido)}</textarea>
+    <div class="builder-item-top"><span>Pestaña</span><button type="button" class="btn danger small" onclick="this.closest('.builder-item').remove()">Quitar</button></div>
+    <div class="form-group"><input type="text" class="ev-p-tit" value="${escHtml(titulo)}" placeholder="Título (Ej. Requisitos)" /></div>
+    <div class="form-group" style="margin-bottom:0;"><textarea class="ev-p-cont" rows="2" placeholder="Contenido (Markdown)">${escHtml(contenido)}</textarea></div>
   `;
-  wrap.appendChild(div);
+  list.appendChild(div);
 }
 
-function agregarProgramaRow(tipo = "actividad", data = {}) {
-  const wrap = document.getElementById("ev-program-list");
+function agregarProgEv(tipo = "actividad", item = {}) {
+  const list = document.getElementById("ev-programa-list");
+  document.getElementById("ev-programa-empty").style.display = "none";
   const div = document.createElement("div");
-  div.className = "prog-row-box";
+  div.className = "builder-item";
   div.dataset.tipo = tipo;
   if (tipo === "descanso") {
     div.innerHTML = `
-      <input type="text" class="prog-texto" value="${escHtml(data.texto || "Receso / Descanso")}" placeholder="Texto del descanso" style="grid-column: 1 / 4;" />
-      <button type="button" class="btn danger small" onclick="this.parentElement.remove()">✕</button>
+      <div class="builder-item-top"><span>Descanso</span><button type="button" class="btn danger small" onclick="this.closest('.builder-item').remove()">Quitar</button></div>
+      <input type="text" class="ev-pr-txt" value="${escHtml(item.texto || "Receso")}" placeholder="Texto del descanso" />
     `;
   } else {
     div.innerHTML = `
-      <input type="text" class="prog-hora" value="${escHtml(data.hora || "")}" placeholder="Hora (Ej. 10:00 - 11:00)" />
-      <input type="text" class="prog-act" value="${escHtml(data.actividad || "")}" placeholder="Actividad o ponencia" />
-      <input type="text" class="prog-imp" value="${escHtml(data.imparte || "")}" placeholder="Imparte / Ponente" />
-      <button type="button" class="btn danger small" onclick="this.parentElement.remove()">✕</button>
+      <div class="builder-item-top"><span>Actividad</span><button type="button" class="btn danger small" onclick="this.closest('.builder-item').remove()">Quitar</button></div>
+      <div class="form-row-3" style="margin-bottom:0;">
+        <input type="text" class="ev-pr-hora" value="${escHtml(item.hora || "")}" placeholder="Hora" />
+        <input type="text" class="ev-pr-act" value="${escHtml(item.actividad || "")}" placeholder="Actividad" />
+        <input type="text" class="ev-pr-imp" value="${escHtml(item.imparte || "")}" placeholder="Imparte" />
+      </div>
     `;
   }
-  wrap.appendChild(div);
+  list.appendChild(div);
 }
 
-document.getElementById("add-extra-q-btn").addEventListener("click", () => agregarPreguntaExtraRow());
-document.getElementById("add-panel-btn").addEventListener("click", () => agregarPanelInfoRow());
-document.getElementById("add-prog-row-btn").addEventListener("click", () => agregarProgramaRow("actividad"));
-document.getElementById("add-prog-break-btn").addEventListener("click", () => agregarProgramaRow("descanso"));
+document.getElementById("add-panel-btn").addEventListener("click", () => agregarPanelEv());
+document.getElementById("add-prog-act-btn").addEventListener("click", () => agregarProgEv("actividad"));
+document.getElementById("add-prog-break-btn").addEventListener("click", () => agregarProgEv("descanso"));
+
+function renderEvFlyerPreview() {
+  const box = document.getElementById("ev-flyer-preview");
+  const url = document.getElementById("ev-flyer-url").value.trim();
+  const src = evFlyerBase64 || url;
+  box.innerHTML = src ? `<img src="${escHtml(src)}" alt="" />` : "Sin flyer seleccionado";
+}
+
+document.getElementById("ev-flyer-file").addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files[0], 900, 0.8, (dataUrl) => {
+    evFlyerBase64 = dataUrl;
+    renderEvFlyerPreview();
+  });
+});
+document.getElementById("ev-flyer-url").addEventListener("input", renderEvFlyerPreview);
+document.getElementById("ev-flyer-clear").addEventListener("click", () => {
+  evFlyerBase64 = "";
+  document.getElementById("ev-flyer-url").value = "";
+  renderEvFlyerPreview();
+});
 
 function limpiarFormEvento() {
-  document.getElementById("evento-form").reset();
-  document.getElementById("ev-edit-id").value = "";
-  document.getElementById("ev-color-bg").value = "#fcfbf5";
-  document.getElementById("ev-color-accent").value = "#4a145c";
-  document.getElementById("ev-habilitar-reg").checked = true;
-  document.getElementById("ev-extra-q-list").innerHTML = "";
-  document.getElementById("ev-panels-list").innerHTML = "";
-  document.getElementById("ev-program-list").innerHTML = "";
-  document.getElementById("ev-cancel-edit-btn").style.display = "none";
+  document.getElementById("ev-form").reset();
+  document.getElementById("ev-id").value = "";
+  evFlyerBase64 = "";
+  renderEvFlyerPreview();
+  document.getElementById("ev-paneles-list").innerHTML = "";
+  document.getElementById("ev-programa-list").innerHTML = "";
+  document.getElementById("ev-paneles-empty").style.display = "block";
+  document.getElementById("ev-programa-empty").style.display = "block";
+  document.getElementById("ev-form-heading").textContent = "NUEVA ACTIVIDAD / EVENTO";
+  document.getElementById("ev-submit-btn").textContent = "Publicar actividad";
+  document.getElementById("ev-cancel-btn").style.display = "none";
 }
-document.getElementById("ev-cancel-edit-btn").addEventListener("click", limpiarFormEvento);
+document.getElementById("ev-cancel-btn").addEventListener("click", limpiarFormEvento);
 
-document.getElementById("evento-form").addEventListener("submit", async (e) => {
+document.getElementById("ev-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const statusEl = document.getElementById("ev-status");
-  const btn = document.getElementById("ev-save-btn");
+  const st = document.getElementById("ev-status");
+  const btn = document.getElementById("ev-submit-btn");
   btn.disabled = true;
-  statusEl.textContent = "Guardando actividad...";
-  statusEl.className = "status-msg";
+  st.textContent = "Guardando actividad...";
+  st.className = "status-msg";
 
-  const preguntasExtra = [...document.querySelectorAll(".ev-extra-q-inp")].map((i) => i.value.trim()).filter(Boolean);
-  const panelesInfo = [...document.querySelectorAll("#ev-panels-list .panel-row-box")].map((box) => ({
-    titulo: box.querySelector(".ev-panel-tit").value.trim(),
-    contenido: box.querySelector(".ev-panel-cont").value.trim()
+  const panelesInfo = [...document.querySelectorAll("#ev-paneles-list .builder-item")].map((b) => ({
+    titulo: b.querySelector(".ev-p-tit").value.trim(),
+    contenido: b.querySelector(".ev-p-cont").value.trim()
   })).filter((p) => p.titulo || p.contenido);
 
-  const programaEvento = [...document.querySelectorAll("#ev-program-list .prog-row-box")].map((row) => {
-    if (row.dataset.tipo === "descanso") {
-      return { tipo: "descanso", texto: row.querySelector(".prog-texto").value.trim() };
-    }
+  const programaEvento = [...document.querySelectorAll("#ev-programa-list .builder-item")].map((b) => {
+    if (b.dataset.tipo === "descanso") return { tipo: "descanso", texto: b.querySelector(".ev-pr-txt").value.trim() };
     return {
       tipo: "actividad",
-      hora: row.querySelector(".prog-hora").value.trim(),
-      actividad: row.querySelector(".prog-act").value.trim(),
-      imparte: row.querySelector(".prog-imp").value.trim()
+      hora: b.querySelector(".ev-pr-hora").value.trim(),
+      actividad: b.querySelector(".ev-pr-act").value.trim(),
+      imparte: b.querySelector(".ev-pr-imp").value.trim()
     };
   }).filter((r) => r.texto || r.actividad);
 
+  const preguntasExtra = document.getElementById("ev-preguntas-extra").value.split("\n").map((x) => x.trim()).filter(Boolean);
+  const flyer = evFlyerBase64 || document.getElementById("ev-flyer-url").value.trim();
+
   const payload = {
+    destacar: document.getElementById("ev-destacar").checked,
+    requiereQR: document.getElementById("ev-requiere-qr").checked,
     titulo: document.getElementById("ev-titulo").value.trim(),
-    mes: document.getElementById("ev-mes").value.trim(),
     fechaOrden: document.getElementById("ev-fecha-orden").value,
     fecha: document.getElementById("ev-fecha").value.trim(),
     hora: document.getElementById("ev-hora").value.trim(),
     lugar: document.getElementById("ev-lugar").value.trim(),
-    cupoMaximo: Number(document.getElementById("ev-cupo").value || 0),
-    flyer: document.getElementById("ev-flyer").value.trim(),
+    colorFondo: document.getElementById("ev-color-fondo").value,
+    colorAcento: document.getElementById("ev-color-acento").value,
+    habilitarRegistro: document.getElementById("ev-registro").value === "true",
+    flyer,
     descripcionRapida: document.getElementById("ev-desc-rapida").value.trim(),
     infoCompleta: document.getElementById("ev-info-completa").value.trim(),
-    colorFondo: document.getElementById("ev-color-bg").value,
-    colorAcento: document.getElementById("ev-color-accent").value,
-    destacar: document.getElementById("ev-destacar").checked,
-    habilitarRegistro: document.getElementById("ev-habilitar-reg").checked,
-    requiereQR: document.getElementById("ev-requiere-qr").checked,
-    preguntasExtra,
     panelesInfo,
-    programaEvento
+    programaEvento,
+    preguntasExtra
   };
 
   try {
-    const editId = document.getElementById("ev-edit-id").value;
+    const editId = document.getElementById("ev-id").value;
     if (editId) {
       await updateDoc(doc(db, "eventos", editId), payload);
-      statusEl.textContent = "¡Actividad actualizada!";
     } else {
-      await addDoc(collection(db, "eventos"), { ...payload, inscritosCount: 0, creadoEn: Date.now() });
-      statusEl.textContent = "¡Actividad publicada!";
+      await addDoc(collection(db, "eventos"), { ...payload, creadoEn: Date.now() });
     }
-    statusEl.className = "status-msg ok";
+    st.textContent = "¡Actividad guardada!";
+    st.className = "status-msg success";
     limpiarFormEvento();
     cargarEventosAdmin();
   } catch (err) {
-    statusEl.textContent = "Error al guardar actividad.";
-    statusEl.className = "status-msg err";
+    st.textContent = "Error al guardar actividad.";
+    st.className = "status-msg error";
   } finally {
     btn.disabled = false;
   }
 });
 
 async function cargarEventosAdmin() {
-  const cont = document.getElementById("eventos-admin-list");
+  const cont = document.getElementById("events-admin-list");
   const snap = await getDocs(collection(db, "eventos"));
-  const lista = [];
-  snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
-  lista.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
-  allEventsCache = lista;
+  allEventsCache = [];
+  snap.forEach((d) => allEventsCache.push({ id: d.id, ...d.data() }));
+  allEventsCache.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
 
-  if (!lista.length) {
-    cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">No hay eventos creados aún.</p>`;
-    return;
-  }
-
-  cont.innerHTML = lista.map((ev) => `
-    <div class="aviso-card">
-      <div class="aviso-head">
-        <div>
-          <h3 class="aviso-title">${escHtml(ev.titulo)}</h3>
-          <div class="aviso-meta">${escHtml(ev.fecha)} · ${escHtml(ev.hora)} · ${escHtml(ev.lugar)} · Inscritos: ${ev.inscritosCount || 0}</div>
-        </div>
-        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-          <button type="button" class="btn small" onclick="verRegistradosEvento('${ev.id}', '${escHtml(ev.titulo)}')">Inscritos y QR</button>
-          <button type="button" class="btn outline small" onclick="editarEvento('${ev.id}')">Editar</button>
-          <button type="button" class="btn danger small" onclick="eliminarEvento('${ev.id}')">Eliminar</button>
-        </div>
+  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
+  cont.innerHTML = allEventsCache.length ? allEventsCache.map((ev) => `
+    <div class="post-item">
+      <div class="post-item-info">
+        <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.hora || "")} · ${escHtml(ev.lugar || "")}</div>
+        <h3>
+          ${escHtml(ev.titulo)}
+          ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""}
+          ${ev.requiereQR ? `<span class="pill-tag qr">QR</span>` : ""}
+        </h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">${escHtml(ev.descripcionRapida || "")}</p>
+      </div>
+      <div class="post-item-actions">
+        <button type="button" class="btn small" onclick="abrirInscritosEvento('${ev.id}', '${escHtml(ev.titulo)}')">
+          ${esLiderOMaster ? "Inscritos y Asistencia" : "Pasar Asistencia"}
+        </button>
+        ${esLiderOMaster ? `
+          <button type="button" class="btn outline small" onclick="editarEventoAdmin('${ev.id}')">Editar</button>
+          <button type="button" class="btn danger small" onclick="eliminarEventoAdmin('${ev.id}')">Eliminar</button>
+        ` : ""}
       </div>
     </div>
-  `).join("");
+  `).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades registradas.</p>`;
 }
 
-window.editarEvento = (id) => {
+window.editarEventoAdmin = (id) => {
   const ev = allEventsCache.find((x) => x.id === id);
   if (!ev) return;
-  document.getElementById("ev-edit-id").value = ev.id;
+  document.getElementById("ev-create-card").open = true;
+  document.getElementById("ev-id").value = ev.id;
+  document.getElementById("ev-destacar").checked = Boolean(ev.destacar);
+  document.getElementById("ev-requiere-qr").checked = Boolean(ev.requiereQR);
   document.getElementById("ev-titulo").value = ev.titulo || "";
-  document.getElementById("ev-mes").value = ev.mes || "";
   document.getElementById("ev-fecha-orden").value = ev.fechaOrden || "";
   document.getElementById("ev-fecha").value = ev.fecha || "";
   document.getElementById("ev-hora").value = ev.hora || "";
   document.getElementById("ev-lugar").value = ev.lugar || "";
-  document.getElementById("ev-cupo").value = ev.cupoMaximo || 0;
-  document.getElementById("ev-flyer").value = ev.flyer || "";
+  document.getElementById("ev-color-fondo").value = ev.colorFondo || "#fcfbf5";
+  document.getElementById("ev-color-acento").value = ev.colorAcento || "#4a145c";
+  document.getElementById("ev-registro").value = ev.habilitarRegistro === false ? "false" : "true";
+  evFlyerBase64 = (ev.flyer || "").startsWith("data:") ? ev.flyer : "";
+  document.getElementById("ev-flyer-url").value = (ev.flyer || "").startsWith("data:") ? "" : (ev.flyer || "");
+  renderEvFlyerPreview();
   document.getElementById("ev-desc-rapida").value = ev.descripcionRapida || "";
   document.getElementById("ev-info-completa").value = ev.infoCompleta || "";
-  document.getElementById("ev-color-bg").value = ev.colorFondo || "#fcfbf5";
-  document.getElementById("ev-color-accent").value = ev.colorAcento || "#4a145c";
-  document.getElementById("ev-destacar").checked = Boolean(ev.destacar);
-  document.getElementById("ev-habilitar-reg").checked = ev.habilitarRegistro !== false;
-  document.getElementById("ev-requiere-qr").checked = Boolean(ev.requiereQR);
 
-  document.getElementById("ev-extra-q-list").innerHTML = "";
-  (ev.preguntasExtra || []).forEach((q) => agregarPreguntaExtraRow(q));
+  document.getElementById("ev-paneles-list").innerHTML = "";
+  (ev.panelesInfo || []).forEach((p) => agregarPanelEv(p.titulo, p.contenido));
+  document.getElementById("ev-programa-list").innerHTML = "";
+  (ev.programaEvento || []).forEach((r) => agregarProgEv(r.tipo || "actividad", r));
+  document.getElementById("ev-preguntas-extra").value = (ev.preguntasExtra || []).join("\n");
 
-  document.getElementById("ev-panels-list").innerHTML = "";
-  (ev.panelesInfo || []).forEach((p) => agregarPanelInfoRow(p.titulo, p.contenido));
-
-  document.getElementById("ev-program-list").innerHTML = "";
-  (ev.programaEvento || []).forEach((r) => agregarProgramaRow(r.tipo || "actividad", r));
-
-  document.getElementById("ev-cancel-edit-btn").style.display = "inline-flex";
-  document.getElementById("evento-form").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("ev-form-heading").textContent = "EDITAR ACTIVIDAD / EVENTO";
+  document.getElementById("ev-submit-btn").textContent = "Guardar cambios";
+  document.getElementById("ev-cancel-btn").style.display = "inline-flex";
 };
 
-window.eliminarEvento = async (id) => {
+window.eliminarEventoAdmin = async (id) => {
   if (!confirm("¿Eliminar este evento?")) return;
   await deleteDoc(doc(db, "eventos", id));
   cargarEventosAdmin();
 };
 
-window.verRegistradosEvento = async (eventId, titulo) => {
+// Anuncios del carrusel
+document.getElementById("anuncio-mostrar-btn").addEventListener("change", (e) => {
+  document.getElementById("anuncio-btn-fields").style.display = e.target.checked ? "grid" : "none";
+});
+
+function renderAnuncioImgPreview() {
+  const box = document.getElementById("anuncio-img-preview");
+  const src = anuncioImgBase64 || document.getElementById("anuncio-img-url").value.trim();
+  box.innerHTML = src ? `<img src="${escHtml(src)}" alt="" />` : "Sin imagen";
+}
+document.getElementById("anuncio-img-file").addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files[0], 800, 0.8, (dataUrl) => { anuncioImgBase64 = dataUrl; renderAnuncioImgPreview(); });
+});
+document.getElementById("anuncio-img-url").addEventListener("input", renderAnuncioImgPreview);
+document.getElementById("anuncio-img-clear").addEventListener("click", () => { anuncioImgBase64 = ""; document.getElementById("anuncio-img-url").value = ""; renderAnuncioImgPreview(); });
+
+document.getElementById("anuncio-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    titulo: document.getElementById("anuncio-titulo").value.trim(),
+    descripcionRapida: document.getElementById("anuncio-desc").value.trim(),
+    imagen: anuncioImgBase64 || document.getElementById("anuncio-img-url").value.trim(),
+    mostrarBoton: document.getElementById("anuncio-mostrar-btn").checked,
+    botonTexto: document.getElementById("anuncio-btn-texto").value.trim(),
+    botonLink: document.getElementById("anuncio-btn-link").value.trim()
+  };
+  const editId = document.getElementById("anuncio-id").value;
+  if (editId) await updateDoc(doc(db, "anuncios_carrusel", editId), payload);
+  else await addDoc(collection(db, "anuncios_carrusel"), { ...payload, creadoEn: Date.now() });
+  e.target.reset();
+  anuncioImgBase64 = "";
+  document.getElementById("anuncio-id").value = "";
+  renderAnuncioImgPreview();
+  cargarAnunciosAdmin();
+});
+
+async function cargarAnunciosAdmin() {
+  const cont = document.getElementById("anuncios-admin-list");
+  const snap = await getDocs(collection(db, "anuncios_carrusel"));
+  const arr = [];
+  snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
+  cont.innerHTML = arr.length ? arr.map((a) => `
+    <div class="post-item">
+      <div class="post-item-info"><h3>${escHtml(a.titulo)}</h3><p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(a.descripcionRapida || "")}</p></div>
+      <div class="post-item-actions"><button type="button" class="btn danger small" onclick="borrarAnuncio('${a.id}')">Eliminar</button></div>
+    </div>
+  `).join("") : `<p style="font-size:0.86rem; color:var(--text-muted);">Sin anuncios extra en el carrusel.</p>`;
+}
+window.borrarAnuncio = async (id) => { await deleteDoc(doc(db, "anuncios_carrusel", id)); cargarAnunciosAdmin(); };
+
+// Inscritos y asistencia (manual y QR para líder, master y miembro)
+const regModal = document.getElementById("registrations-modal");
+document.getElementById("close-reg-modal").addEventListener("click", () => regModal.classList.remove("open"));
+regModal.addEventListener("click", (e) => { if (e.target === regModal) regModal.classList.remove("open"); });
+
+window.abrirInscritosEvento = async (eventId, titulo) => {
   currentRegistradosEventId = eventId;
   currentRegistradosEventTitle = titulo;
-  const card = document.getElementById("registrados-card");
-  document.getElementById("registrados-title").textContent = `INSCRITOS: ${titulo}`;
-  card.style.display = "block";
-  card.open = true;
+  document.getElementById("reg-modal-title").textContent = titulo;
+  const body = document.getElementById("reg-modal-body");
+  body.innerHTML = "Cargando inscritos...";
+  regModal.classList.add("open");
 
   const snap = await getDocs(collection(db, "registros_eventos"));
   currentRegistradosList = [];
@@ -932,52 +1022,49 @@ window.verRegistradosEvento = async (eventId, titulo) => {
     if (data.eventoId === eventId) currentRegistradosList.push({ id: d.id, ...data });
   });
 
-  renderTablaRegistrados();
-  card.scrollIntoView({ behavior: "smooth" });
+  renderInscritosModalBody();
 };
 
-function renderTablaRegistrados() {
-  const wrap = document.getElementById("registrados-table-wrap");
-  if (!currentRegistradosList.length) {
-    wrap.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Aún no hay inscritos en este evento.</p>`;
-    return;
-  }
-  wrap.innerHTML = `
-    <div class="table-wrap">
-      <table class="musa-table">
-        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera / Sem.</th><th>Correo</th><th>Asistencia</th></tr></thead>
-        <tbody>
-          ${currentRegistradosList.map((r) => `
-            <tr>
-              <td><strong>${escHtml(r.nombre)}</strong></td>
-              <td>${escHtml(r.matricula || "-")}</td>
-              <td>${escHtml(r.programa || "-")} (${escHtml(r.semestre || "-")}°)</td>
-              <td>${escHtml(r.correo || "-")}</td>
-              <td>
-                <button type="button" class="btn small ${r.asistio ? "success" : "outline"}" onclick="toggleAsistencia('${r.id}', ${!r.asistio})">
-                  ${r.asistio ? "✓ Asistió" : "Marcar asistencia"}
-                </button>
-              </td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
+function renderInscritosModalBody() {
+  const body = document.getElementById("reg-modal-body");
+  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
+  const ev = allEventsCache.find((x) => x.id === currentRegistradosEventId);
+
+  body.innerHTML = `
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+      ${ev?.requiereQR ? `<button type="button" class="btn small" onclick="abrirEscanerQR()">Escanear QR</button>` : ""}
+      ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="descargarCsvInscritos()">Exportar CSV</button>` : ""}
     </div>
+    ${!currentRegistradosList.length ? `<p style="color:var(--text-muted);">Sin inscritos registrados.</p>` : `
+      <div class="table-wrap">
+        <table class="musa-table">
+          <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera / Sem.</th>${esLiderOMaster ? "<th>Correo</th>" : ""}<th>Asistencia</th></tr></thead>
+          <tbody>
+            ${currentRegistradosList.map((r) => `
+              <tr>
+                <td><strong>${escHtml(r.nombre)}</strong></td>
+                <td>${escHtml(r.matricula || "-")}</td>
+                <td>${escHtml(r.programa || "-")} (${escHtml(r.semestre || "-")}°)</td>
+                ${esLiderOMaster ? `<td>${escHtml(r.correo || "-")}</td>` : ""}
+                <td>
+                  <input type="checkbox" class="att-checkbox" ${r.asistio ? "checked" : ""} onchange="marcarAsistenciaManual('${r.id}', this.checked)" />
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `}
   `;
 }
 
-window.toggleAsistencia = async (regId, estado) => {
+window.marcarAsistenciaManual = async (regId, estado) => {
   await updateDoc(doc(db, "registros_eventos", regId), { asistio: estado });
   const item = currentRegistradosList.find((r) => r.id === regId);
   if (item) item.asistio = estado;
-  renderTablaRegistrados();
 };
 
-document.getElementById("close-registrados-btn").addEventListener("click", () => {
-  document.getElementById("registrados-card").style.display = "none";
-});
-
-document.getElementById("export-csv-btn").addEventListener("click", () => {
+window.descargarCsvInscritos = () => {
   if (!currentRegistradosList.length) return;
   const rows = [["Nombre", "Correo", "Matricula", "Programa", "Semestre", "Asistio"]];
   currentRegistradosList.forEach((r) => rows.push([r.nombre, r.correo, r.matricula, r.programa, r.semestre, r.asistio ? "SI" : "NO"]));
@@ -987,191 +1074,323 @@ document.getElementById("export-csv-btn").addEventListener("click", () => {
   a.href = URL.createObjectURL(blob);
   a.download = `inscritos-${currentRegistradosEventTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`;
   a.click();
-});
+};
 
-// ESCÁNER QR EVENTOS LOCALES (MIEMBRO Y LÍDER)
-const qrModal = document.getElementById("qr-scanner-modal");
-function abrirModalQR() {
-  qrModal.classList.add("open");
-  const resEl = document.getElementById("qr-scan-result");
-  resEl.style.display = "none";
+// Escáner QR de asistencia
+const scannerModal = document.getElementById("scanner-modal");
+window.abrirEscanerQR = () => {
+  scannerModal.classList.add("open");
+  document.getElementById("scan-result-card").style.display = "none";
   qrScanner = new Html5Qrcode("qr-reader");
   qrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, async (decodedText) => {
     const parts = decodedText.split("|");
+    const resCard = document.getElementById("scan-result-card");
     if (parts[0] === "MUSA" && parts[1] === currentRegistradosEventId && parts[2]) {
       await updateDoc(doc(db, "registros_eventos", parts[2]), { asistio: true });
       const reg = currentRegistradosList.find((r) => r.id === parts[2]);
       if (reg) reg.asistio = true;
-      if (qrScanMode === "miembro") {
-        const selVal = document.getElementById("miembro-ev-select")?.value;
-        if (selVal) await cargarListaAsistenciaMiembro(selVal);
-      } else {
-        renderTablaRegistrados();
-      }
-      resEl.textContent = `✓ Asistencia registrada: ${reg?.nombre || parts[2]}`;
-      resEl.className = "scan-result ok";
-      resEl.style.display = "block";
+      lastScannedInfo = parts[2];
+      resCard.className = "scan-result-card";
+      resCard.style.display = "block";
+      document.getElementById("scan-result-title").textContent = "✓ Asistencia registrada";
+      document.getElementById("scan-result-info").innerHTML = `
+        <div><strong>Nombre:</strong> ${escHtml(reg?.nombre || parts[2])}</div>
+        <div><strong>Matrícula:</strong> ${escHtml(reg?.matricula || "-")}</div>
+      `;
+      document.getElementById("scan-undo-btn").style.display = "inline-flex";
+      renderInscritosModalBody();
     } else {
-      resEl.textContent = "QR no válido para este evento.";
-      resEl.className = "scan-result err";
-      resEl.style.display = "block";
+      resCard.className = "scan-result-card is-error";
+      resCard.style.display = "block";
+      document.getElementById("scan-result-title").textContent = "QR no válido";
+      document.getElementById("scan-result-info").innerHTML = `<div>El código no corresponde a este evento.</div>`;
     }
   }).catch(() => {});
+};
+
+document.getElementById("scan-undo-btn").addEventListener("click", async () => {
+  if (!lastScannedInfo) return;
+  await updateDoc(doc(db, "registros_eventos", lastScannedInfo), { asistio: false });
+  const reg = currentRegistradosList.find((r) => r.id === lastScannedInfo);
+  if (reg) reg.asistio = false;
+  document.getElementById("scan-result-card").style.display = "none";
+  renderInscritosModalBody();
+});
+
+document.getElementById("scan-next-btn").addEventListener("click", () => {
+  document.getElementById("scan-result-card").style.display = "none";
+});
+
+async function cerrarEscanerQR() {
+  if (qrScanner) { try { await qrScanner.stop(); } catch (e) {} qrScanner = null; }
+  scannerModal.classList.remove("open");
+}
+document.getElementById("close-scanner-modal").addEventListener("click", cerrarEscanerQR);
+
+// ================= PROPUESTAS (FORMATO MUSA + JEFATURA + OBSERVACIONES) =================
+const PASOS_PROP = ["Recibida", "Revisión liderazgo", "Jefatura Grupos Estudiantiles", "Aprobada"];
+
+function renderStepperProp(estado, motivoRechazo) {
+  if (estado === "rechazada") {
+    return `
+      <div class="prop-rejected-wrap">
+        <div class="prop-rejected-circle">✕</div>
+        <div class="prop-rejected-title">Propuesta no aprobada</div>
+        <div class="prop-rejected-box">
+          <div class="prop-rejected-motivo">${escHtml(motivoRechazo || "Sin motivo especificado.")}</div>
+        </div>
+      </div>
+    `;
+  }
+  const mapIdx = { recibida: 0, revision_lideres: 1, jefatura: 2, aprobada: 3 };
+  const idx = mapIdx[estado] ?? 0;
+  return `
+    <div class="prop-stepper">
+      ${PASOS_PROP.map((lbl, i) => `
+        <div class="prop-step ${i <= idx ? "is-done" : ""}">
+          <div class="prop-circle">${i <= idx ? "✓" : (i + 1)}</div>
+          <div class="prop-step-label">${lbl}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
 }
 
-document.getElementById("open-qr-scanner-btn").addEventListener("click", () => {
-  qrScanMode = "lider";
-  abrirModalQR();
-});
+function cargarPropuestas() {
+  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
 
-document.getElementById("close-qr-scanner-btn").addEventListener("click", async () => {
-  if (qrScanner) { try { await qrScanner.stop(); } catch (e) {} qrScanner = null; }
-  qrModal.classList.remove("open");
-});
+  onSnapshot(collection(db, "propuestas"), (snap) => {
+    const lista = [];
+    snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
+    lista.sort((a, b) => (b.actualizadoEn || b.creadoEn || 0) - (a.actualizadoEn || a.creadoEn || 0));
+    window.__propuestasCache = lista;
 
-// ================= 6. EQUIPO Y PADRÓN =================
-const altCarreraSel = document.getElementById("alt-carrera");
-altCarreraSel.addEventListener("change", () => {
-  const otra = altCarreraSel.value === "__OTRA__";
-  document.getElementById("alt-carrera-otra-wrap").style.display = otra ? "block" : "none";
-});
-
-document.getElementById("alta-miembro-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const statusEl = document.getElementById("alt-status");
-  const btn = document.getElementById("alt-submit-btn");
-  btn.disabled = true;
-  statusEl.textContent = "Registrando integrante y enviando correo...";
-  statusEl.className = "status-msg";
-
-  const nombre = document.getElementById("alt-nombre").value.trim();
-  const correo = document.getElementById("alt-correo").value.trim().toLowerCase();
-  const matricula = document.getElementById("alt-matricula").value.trim();
-  const semestre = document.getElementById("alt-semestre").value;
-  const rol = document.getElementById("alt-rol").value;
-  const carrera = altCarreraSel.value === "__OTRA__" ? document.getElementById("alt-carrera-otra").value.trim() : altCarreraSel.value;
-  const password = generarPassword(10);
-
-  try {
-    try {
-      await createUserWithEmailAndPassword(secondaryAuth, correo, password);
-      await signOut(secondaryAuth);
-    } catch (authErr) {
-      if (authErr.code !== "auth/email-already-in-use") throw authErr;
+    if (esLiderOMaster) {
+      const box = document.getElementById("master-propuestas-list");
+      box.innerHTML = lista.length ? lista.map((p) => `
+        <div class="prop-card">
+          <div class="prop-card-header">
+            <div>
+              <h3 style="color:var(--musa-deep-purple);">${escHtml(p.nombreActividad)}</h3>
+              <div class="post-meta">Por ${escHtml(p.proponenteNombre)} (${escHtml(p.proponenteCorreo)}) · ${escHtml(p.tipoActividad || "")} · Lugar: ${escHtml(p.lugarTentativo || "-")}</div>
+            </div>
+            <button type="button" class="btn outline small" onclick="verDetallePropuesta('${p.id}')">Ver detalle</button>
+          </div>
+          ${renderStepperProp(p.estado || "recibida", p.motivoRechazo)}
+          <div class="form-group" style="margin-top:0.75rem; margin-bottom:0.65rem;">
+            <label for="obs-${p.id}">Observaciones (responsables / Jefatura — no editable por el proponente)</label>
+            <input type="text" id="obs-${p.id}" value="${escHtml(p.observacionesResponsables || "")}" placeholder="Escribe observaciones o acuerdos..." />
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'revision_lideres')">Revisión liderazgo</button>
+            <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'jefatura')">Jefatura Grupos Estudiantiles</button>
+            <button type="button" class="btn success small" onclick="cambiarEstadoPropuesta('${p.id}', 'aprobada')">Aprobar</button>
+            <button type="button" class="btn danger small" onclick="rechazarPropuesta('${p.id}')">No aprobar</button>
+          </div>
+        </div>
+      `).join("") : `<p style="color:var(--text-muted);">No hay propuestas enviadas.</p>`;
+    } else {
+      const mias = lista.filter((p) => (p.proponenteCorreo || "").toLowerCase() === myEmail);
+      const box = document.getElementById("my-propuestas-list");
+      box.innerHTML = mias.length ? mias.map((p) => `
+        <div class="prop-card">
+          <div class="prop-card-header">
+            <div>
+              <h3 style="color:var(--musa-deep-purple);">${escHtml(p.nombreActividad)}</h3>
+              <div class="post-meta">${escHtml(p.fechasTentativas || "")} · ${escHtml(p.lugarTentativo || "")}</div>
+            </div>
+            <button type="button" class="btn outline small" onclick="verDetallePropuesta('${p.id}')">Ver detalle</button>
+          </div>
+          ${renderStepperProp(p.estado || "recibida", p.motivoRechazo)}
+          ${p.observacionesResponsables ? `<div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0;"><strong>Observaciones (no editable)</strong>${escHtml(p.observacionesResponsables)}</div>` : ""}
+        </div>
+      `).join("") : `<p style="color:var(--text-muted);">Aún no has enviado propuestas.</p>`;
     }
+  });
+}
 
-    await addDoc(collection(db, "usuarios"), {
-      nombre, correo, matricula, semestre, carrera, rol, foto: "", creadoEn: Date.now()
+window.verDetallePropuesta = (id) => {
+  const p = (window.__propuestasCache || []).find((x) => x.id === id);
+  if (!p) return;
+  document.getElementById("prop-modal-title").textContent = p.nombreActividad || "Detalle de Propuesta";
+  document.getElementById("prop-modal-body").innerHTML = `
+    <div class="prop-detail-block"><strong>Datos del proponente</strong>${escHtml(p.proponenteNombre)} · ${escHtml(p.proponenteCorreo)} · Tel: ${escHtml(p.telefono || "-")}</div>
+    <div class="prop-detail-block"><strong>Datos generales</strong>Tipo: ${escHtml(p.tipoActividad || "-")} · Pilar: ${escHtml(p.pilarMusa || "-")}<br>Fechas tentativas: ${escHtml(p.fechasTentativas || "-")} · Lugar requerido: ${escHtml(p.lugarTentativo || "-")}<br>Créditos: ${escHtml((p.creditos || []).join(", ") || "No aplica")}</div>
+    <div class="prop-detail-block"><strong>Objetivo general</strong>${escHtml(p.objetivoGeneral || "-")}</div>
+    <div class="prop-detail-block"><strong>Justificación y población</strong>${escHtml(p.justificacion || "-")}<br><br>Población objetivo: ${escHtml(p.poblacionObjetivo || "-")} · Asistentes esperados: ${escHtml(p.asistentesEsperados || "-")}</div>
+    <div class="prop-detail-block"><strong>Descripción detallada y cronograma</strong>${escHtml(p.descripcionDetallada || "-")}<hr style="margin:0.55rem 0;"><strong>Cronograma:</strong><br>${escHtml(p.cronograma || "-")}</div>
+    <div class="prop-detail-block"><strong>Recursos y presupuesto</strong>Humanos: ${escHtml(p.recursosHumanos || "-")}<br>Materiales / Técnicos: ${escHtml(p.recursosMateriales || "-")}<br>Presupuesto: ${escHtml(p.presupuesto || "No aplica")}</div>
+    <div class="prop-detail-block"><strong>Indicadores y anexos</strong>Indicadores: ${escHtml(p.indicadores || "-")}<br>Anexos: ${escHtml(p.anexos || "Ninguno")}</div>
+    <div class="prop-detail-block"><strong>Observaciones (no editable)</strong>${escHtml(p.observacionesResponsables || "Sin observaciones registradas.")}</div>
+  `;
+  document.getElementById("prop-detail-modal").classList.add("open");
+};
+
+document.getElementById("close-prop-modal").addEventListener("click", () => {
+  document.getElementById("prop-detail-modal").classList.remove("open");
+});
+
+window.cambiarEstadoPropuesta = async (id, nuevoEstado) => {
+  const obsVal = document.getElementById(`obs-${id}`)?.value.trim() || "";
+  await updateDoc(doc(db, "propuestas", id), {
+    estado: nuevoEstado,
+    observacionesResponsables: obsVal,
+    actualizadoEn: Date.now()
+  });
+};
+
+window.rechazarPropuesta = async (id) => {
+  const motivo = prompt("Motivo por el que no se aprueba:");
+  if (motivo === null) return;
+  const obsVal = document.getElementById(`obs-${id}`)?.value.trim() || "";
+  await updateDoc(doc(db, "propuestas", id), {
+    estado: "rechazada",
+    motivoRechazo: motivo.trim(),
+    observacionesResponsables: obsVal || motivo.trim(),
+    actualizadoEn: Date.now()
+  });
+};
+
+document.getElementById("prop-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const st = document.getElementById("prop-status");
+  const btn = document.getElementById("prop-submit-btn");
+  btn.disabled = true;
+  st.textContent = "Enviando propuesta...";
+  st.className = "status-msg";
+
+  const creditos = [...document.querySelectorAll(".prop-credito-chk:checked")].map((c) => c.value);
+  try {
+    await addDoc(collection(db, "propuestas"), {
+      proponenteNombre: currentUserData?.nombre || currentUserData?.apodo || "",
+      proponenteCorreo: (auth.currentUser?.email || "").toLowerCase(),
+      telefono: document.getElementById("prop-telefono").value.trim(),
+      nombreActividad: document.getElementById("prop-nombre").value.trim(),
+      tipoActividad: document.getElementById("prop-tipo").value,
+      creditos,
+      fechasTentativas: document.getElementById("prop-fechas").value.trim(),
+      lugarTentativo: document.getElementById("prop-lugar").value.trim(),
+      pilarMusa: document.getElementById("prop-pilar").value,
+      objetivoGeneral: document.getElementById("prop-objetivo").value.trim(),
+      justificacion: document.getElementById("prop-justificacion").value.trim(),
+      poblacionObjetivo: document.getElementById("prop-poblacion").value.trim(),
+      asistentesEsperados: document.getElementById("prop-asistentes").value.trim(),
+      descripcionDetallada: document.getElementById("prop-descripcion").value.trim(),
+      cronograma: document.getElementById("prop-cronograma").value.trim(),
+      recursosHumanos: document.getElementById("prop-rec-humanos").value.trim(),
+      recursosMateriales: document.getElementById("prop-rec-materiales").value.trim(),
+      presupuesto: document.getElementById("prop-presupuesto").value.trim(),
+      indicadores: document.getElementById("prop-indicadores").value.trim(),
+      anexos: document.getElementById("prop-anexos").value.trim(),
+      observacionesResponsables: "",
+      estado: "recibida",
+      creadoEn: Date.now(),
+      actualizadoEn: Date.now()
     });
-
-    await fetch(CREDENTIALS_API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        nombre, correo, rol, password,
-        panelUrl: `${window.location.origin}/admin.html`
-      })
-    }).catch(() => {});
-
     e.target.reset();
-    document.getElementById("alt-carrera-otra-wrap").style.display = "none";
-    statusEl.textContent = `¡Integrante registrado! Credenciales enviadas a ${correo}.`;
-    statusEl.className = "status-msg ok";
-    cargarPadronYSolicitudes();
+    document.getElementById("prop-proponente-nombre").value = currentUserData?.nombre || "";
+    document.getElementById("prop-proponente-correo").value = auth.currentUser?.email || "";
+    st.textContent = "¡Propuesta enviada!";
+    st.className = "status-msg success";
   } catch (err) {
-    statusEl.textContent = "Error al dar de alta: " + err.message;
-    statusEl.className = "status-msg err";
+    st.textContent = "Error al enviar propuesta.";
+    st.className = "status-msg error";
   } finally {
     btn.disabled = false;
   }
 });
 
-async function cargarPadronYSolicitudes() {
-  const passWrap = document.getElementById("pass-requests-list");
-  const passSnap = await getDocs(collection(db, "solicitudes_password"));
-  const passList = [];
-  passSnap.forEach((d) => { if (d.data().estado !== "resuelta") passList.push({ id: d.id, ...d.data() }); });
-  passWrap.innerHTML = passList.length ? passList.map((p) => `
-    <div class="aviso-card">
-      <strong>${escHtml(p.nombre)}</strong> (${escHtml(p.correo)})
-      <div style="margin-top:0.5rem;"><button type="button" class="btn small" onclick="marcarPassResuelta('${p.id}')">Marcar atendida</button></div>
+// ================= EQUIPO MUSA + PADRÓN + BAJAS =================
+async function cargarEquipoYBajas() {
+  const pwdCard = document.getElementById("pwd-requests-card");
+  const pwdSnap = await getDocs(collection(db, "solicitudes_password"));
+  const pwdList = [];
+  pwdSnap.forEach((d) => { if (d.data().estado !== "resuelta") pwdList.push({ id: d.id, ...d.data() }); });
+  pwdCard.style.display = pwdList.length ? "block" : "none";
+  document.getElementById("pwd-requests-list").innerHTML = pwdList.map((p) => `
+    <div class="post-item is-alert">
+      <div class="post-item-info"><h3>${escHtml(p.correo)}</h3><p style="font-size:0.86rem;">${escHtml(p.motivo || "Solicitud de cambio de contraseña")}</p></div>
+      <div class="post-item-actions"><button type="button" class="btn small" onclick="resolverPwdReq('${p.id}')">Marcar resuelta</button></div>
     </div>
-  `).join("") : `<p style="color:var(--text-muted); font-size:0.88rem;">Sin solicitudes de contraseña pendientes.</p>`;
+  `).join("");
+  window.resolverPwdReq = async (id) => { await updateDoc(doc(db, "solicitudes_password", id), { estado: "resuelta" }); cargarEquipoYBajas(); };
 
-  const solWrap = document.getElementById("solicitudes-list");
-  const solSnap = await getDocs(collection(db, "nuevos_miembros"));
-  const solList = [];
-  solSnap.forEach((d) => solList.push({ id: d.id, ...d.data() }));
-  solWrap.innerHTML = solList.length ? solList.map((s) => `
-    <div class="aviso-card">
-      <strong>${escHtml(s.nombre)}</strong> · ${escHtml(s.carrera)} (${escHtml(s.semestre)}° sem) · Mat: ${escHtml(s.matricula)}
-      <div class="aviso-meta">${escHtml(s.correo)} · WhatsApp: ${escHtml(s.telefono || "-")}</div>
-      <p style="font-size:0.86rem; margin-bottom:0.55rem;">${escHtml(s.motivo || "")}</p>
-      <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-        <button type="button" class="btn success small" onclick="aceptarNuevoMiembro('${s.id}')">Aceptar y dar de alta</button>
-        <button type="button" class="btn danger small" onclick="rechazarSolicitudMiembro('${s.id}')">Descartar</button>
+  const nuevosSnap = await getDocs(collection(db, "nuevos_miembros"));
+  const nuevosList = [];
+  nuevosSnap.forEach((d) => nuevosList.push({ id: d.id, ...d.data() }));
+  window.__nuevosCache = nuevosList;
+
+  const badge = document.getElementById("nuevos-badge-count");
+  if (nuevosList.length) { badge.textContent = nuevosList.length; badge.style.display = "inline-block"; }
+  else badge.style.display = "none";
+
+  document.getElementById("nuevos-miembros-list").innerHTML = nuevosList.length ? nuevosList.map((n) => `
+    <div class="post-item">
+      <div class="post-item-info">
+        <h3>${escHtml(n.nombre)}</h3>
+        <div class="post-meta">${escHtml(n.correo)} · Mat: ${escHtml(n.matricula || "-")} · ${escHtml(n.carrera || "")} (${escHtml(n.semestre || "")}° sem)</div>
+      </div>
+      <div class="post-item-actions">
+        <button type="button" class="btn success small" onclick="aprobarNuevoMiembro('${n.id}')">Enviar Credenciales</button>
+        <button type="button" class="btn danger small" onclick="rechazarNuevoMiembro('${n.id}')">Rechazar</button>
       </div>
     </div>
-  `).join("") : `<p style="color:var(--text-muted); font-size:0.88rem;">No hay solicitudes de ingreso pendientes.</p>`;
-  window.__solMiembrosCache = solList;
+  `).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay solicitudes nuevas pendientes.</p>`;
 
   const uSnap = await getDocs(collection(db, "usuarios"));
-  const padron = [];
   allUsersCache = [];
-  uSnap.forEach((d) => {
-    const row = { id: d.id, ...d.data() };
-    padron.push(row);
-    allUsersCache.push(row);
-  });
-  window.__padronCache = padron;
-  renderChatSidebar(document.getElementById("chat-search-input").value.trim().toLowerCase());
+  uSnap.forEach((d) => allUsersCache.push({ id: d.id, ...d.data() }));
+  renderChatSidebar();
 
-  const padWrap = document.getElementById("padron-table-wrap");
-  padWrap.innerHTML = `
+  const teamWrap = document.getElementById("team-admin-list");
+  teamWrap.innerHTML = allUsersCache.length ? `
     <div class="table-wrap">
       <table class="musa-table">
-        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera</th><th>Sem.</th><th>Rol</th><th>Correo</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera</th><th>Sem.</th><th>Rol</th><th>Correo</th><th>Acción</th></tr></thead>
         <tbody>
-          ${padron.map((u) => `
+          ${allUsersCache.map((u) => `
             <tr>
-              <td><strong>${escHtml(u.nombre)}</strong></td>
+              <td><strong>${escHtml(u.nombre || u.apodo || "")}</strong></td>
               <td>${escHtml(u.matricula || "-")}</td>
               <td>${escHtml(u.carrera || "-")}</td>
               <td>${escHtml(u.semestre || "-")}</td>
-              <td>${escHtml((u.rol || "miembro").toUpperCase())}</td>
+              <td><span class="pill-tag member">${escHtml((u.rol || "miembro").toUpperCase())}</span></td>
               <td>${escHtml(u.correo)}</td>
-              <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
-                <button type="button" class="btn outline small" onclick="verPerfilIntegrante('${u.id}')">Ver perfil</button>
-                <button type="button" class="btn danger small" onclick="darDeBajaMiembro('${u.id}')">Baja</button>
-              </td>
+              <td><button type="button" class="btn danger small" onclick="darBajaUsuario('${u.id}')">Dar de baja</button></td>
             </tr>
           `).join("")}
         </tbody>
       </table>
     </div>
-  `;
+  ` : `<p style="color:var(--text-muted);">Sin miembros registrados en colección usuarios.</p>`;
+
+  const bSnap = await getDocs(collection(db, "bajas_musa"));
+  const bajas = [];
+  bSnap.forEach((d) => bajas.push({ id: d.id, ...d.data() }));
+  document.getElementById("bajas-admin-list").innerHTML = bajas.length ? bajas.map((b) => `
+    <div class="post-item">
+      <div class="post-item-info"><h3>${escHtml(b.nombre || b.correo)}</h3><div class="post-meta">${escHtml(b.correo)} · ${escHtml(b.motivoBaja || "Baja")}</div></div>
+    </div>
+  `).join("") : `<p style="color:var(--text-muted); font-size:0.88rem;">Sin historial de bajas.</p>`;
 }
 
-window.marcarPassResuelta = async (id) => {
-  await updateDoc(doc(db, "solicitudes_password", id), { estado: "resuelta" });
-  cargarPadronYSolicitudes();
-};
-
-window.aceptarNuevoMiembro = async (id) => {
-  const s = (window.__solMiembrosCache || []).find((x) => x.id === id);
-  if (!s) return;
-  const password = generarPassword(10);
+window.aprobarNuevoMiembro = async (id) => {
+  const n = (window.__nuevosCache || []).find((x) => x.id === id);
+  if (!n) return;
+  const pass = generarPassword(10);
   try {
-    await createUserWithEmailAndPassword(secondaryAuth, s.correo.toLowerCase(), password);
+    await createUserWithEmailAndPassword(secondaryAuth, n.correo.toLowerCase(), pass);
     await signOut(secondaryAuth);
   } catch (e) {}
 
   await addDoc(collection(db, "usuarios"), {
-    nombre: s.nombre,
-    correo: s.correo.toLowerCase(),
-    matricula: s.matricula,
-    carrera: s.carrera,
-    semestre: s.semestre,
+    nombre: n.nombre,
+    correo: n.correo.toLowerCase(),
+    matricula: n.matricula || "",
+    carrera: n.carrera || "",
+    semestre: n.semestre || "",
+    telefono: n.telefono || "",
     rol: "miembro",
     foto: "",
     creadoEn: Date.now()
@@ -1180,241 +1399,137 @@ window.aceptarNuevoMiembro = async (id) => {
   await fetch(CREDENTIALS_API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      nombre: s.nombre,
-      correo: s.correo.toLowerCase(),
-      rol: "miembro",
-      password,
-      panelUrl: `${window.location.origin}/admin.html`
-    })
+    body: JSON.stringify({ nombre: n.nombre, correo: n.correo.toLowerCase(), rol: "miembro", password: pass, panelUrl: `${window.location.origin}/admin.html` })
   }).catch(() => {});
 
   await deleteDoc(doc(db, "nuevos_miembros", id));
-  cargarPadronYSolicitudes();
+  cargarEquipoYBajas();
 };
 
-window.rechazarSolicitudMiembro = async (id) => {
-  if (!confirm("¿Descartar esta solicitud?")) return;
+window.rechazarNuevoMiembro = async (id) => {
+  if (!confirm("¿Rechazar y eliminar esta solicitud?")) return;
   await deleteDoc(doc(db, "nuevos_miembros", id));
-  cargarPadronYSolicitudes();
+  cargarEquipoYBajas();
 };
 
-window.darDeBajaMiembro = async (id) => {
-  if (!confirm("¿Dar de baja a este integrante del padrón?")) return;
-  const u = (window.__padronCache || []).find((x) => x.id === id);
-  if (u) await addDoc(collection(db, "bajas_musa"), { ...u, bajaEn: Date.now() });
+window.darBajaUsuario = async (id) => {
+  const u = allUsersCache.find((x) => x.id === id);
+  if (!u || !confirm(`¿Dar de baja a ${u.nombre || u.correo}?`)) return;
+  await addDoc(collection(db, "bajas_musa"), { ...u, motivoBaja: "Baja administrativa", bajaEn: Date.now() });
   await deleteDoc(doc(db, "usuarios", id));
-  cargarPadronYSolicitudes();
+  cargarEquipoYBajas();
 };
 
-document.getElementById("export-padron-btn").addEventListener("click", () => {
-  const list = window.__padronCache || [];
-  if (!list.length) return;
-  const rows = [["Nombre", "Matricula", "Carrera", "Semestre", "Rol", "Correo"]];
-  list.forEach((u) => rows.push([u.nombre, u.matricula, u.carrera, u.semestre, u.rol, u.correo]));
-  const csv = rows.map((r) => r.map((v) => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "padron-musa.csv";
-  a.click();
-});
-
-// ================= 7. BLOG, IMÁGENES Y TEXTOS =================
-document.getElementById("blog-imagen-file").addEventListener("change", (e) => {
-  leerImagenComprimida(e.target.files[0], 900, 0.8, (dataUrl) => {
-    blogImagenSubidaBase64 = dataUrl;
-  });
-});
-
-document.getElementById("blog-form").addEventListener("submit", async (e) => {
+document.getElementById("team-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const statusEl = document.getElementById("blog-status");
-  const btn = document.getElementById("blog-save-btn");
+  const st = document.getElementById("team-status");
+  const btn = document.getElementById("team-submit-btn");
   btn.disabled = true;
-  statusEl.textContent = "Guardando artículo...";
-  statusEl.className = "status-msg";
-
-  const urls = document.getElementById("blog-imagenes").value.split("\n").map((u) => u.trim()).filter(Boolean);
-  const imagenes = blogImagenSubidaBase64 ? [blogImagenSubidaBase64, ...urls] : urls;
-  const tags = document.getElementById("blog-tags").value.split(",").map((t) => t.trim()).filter(Boolean);
-
-  const payload = {
-    tipo: "post",
-    titulo: document.getElementById("blog-titulo").value.trim(),
-    fecha: document.getElementById("blog-fecha").value.trim(),
-    fechaOrden: document.getElementById("blog-fecha-orden").value || new Date().toISOString().slice(0, 10),
-    tags,
-    imagenes,
-    imagen: imagenes[0] || "",
-    resumen: document.getElementById("blog-resumen").value.trim(),
-    contenido: document.getElementById("blog-contenido").value.trim(),
-    creadoEn: Date.now()
-  };
+  const nombre = document.getElementById("team-nombre").value.trim();
+  const correo = document.getElementById("team-correo").value.trim().toLowerCase();
+  const rol = document.getElementById("team-rol").value;
+  const pass = generarPassword(10);
 
   try {
-    const editId = document.getElementById("blog-edit-id").value;
-    if (editId) {
-      await setDoc(doc(db, "sitio", editId), payload, { merge: true });
-    } else {
-      await setDoc(doc(db, "sitio", `post_${Date.now()}`), payload);
+    try {
+      await createUserWithEmailAndPassword(secondaryAuth, correo, pass);
+      await signOut(secondaryAuth);
+    } catch (authErr) {
+      if (authErr.code !== "auth/email-already-in-use") throw authErr;
     }
+    await addDoc(collection(db, "usuarios"), { nombre, correo, rol, foto: "", creadoEn: Date.now() });
+    await fetch(CREDENTIALS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombre, correo, rol, password: pass, panelUrl: `${window.location.origin}/admin.html` })
+    }).catch(() => {});
     e.target.reset();
-    blogImagenSubidaBase64 = "";
-    document.getElementById("blog-edit-id").value = "";
-    document.getElementById("blog-cancel-edit-btn").style.display = "none";
-    statusEl.textContent = "¡Artículo guardado!";
-    statusEl.className = "status-msg ok";
-    cargarBlogAdmin();
+    st.textContent = `¡Cuenta creada y enviada a ${correo}!`;
+    st.className = "status-msg success";
+    cargarEquipoYBajas();
   } catch (err) {
-    statusEl.textContent = "Error al guardar artículo.";
-    statusEl.className = "status-msg err";
+    st.textContent = "Error: " + err.message;
+    st.className = "status-msg error";
   } finally {
     btn.disabled = false;
   }
 });
 
-document.getElementById("blog-cancel-edit-btn").addEventListener("click", () => {
-  document.getElementById("blog-form").reset();
-  blogImagenSubidaBase64 = "";
-  document.getElementById("blog-edit-id").value = "";
-  document.getElementById("blog-cancel-edit-btn").style.display = "none";
+document.getElementById("download-team-csv-btn").addEventListener("click", () => {
+  if (!allUsersCache.length) return;
+  const rows = [["Nombre", "Matricula", "Carrera", "Semestre", "Rol", "Correo"]];
+  allUsersCache.forEach((u) => rows.push([u.nombre || "", u.matricula || "", u.carrera || "", u.semestre || "", u.rol || "", u.correo || ""]));
+  const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "padron-musa-lasallebjx.csv";
+  a.click();
 });
 
-async function cargarBlogAdmin() {
-  const cont = document.getElementById("blog-admin-list");
-  const snap = await getDocs(collection(db, "sitio"));
-  const posts = [];
-  snap.forEach((d) => {
-    const data = d.data();
-    if (d.id.startsWith("post_") || data.tipo === "post") posts.push({ id: d.id, ...data });
-  });
-  posts.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
-  window.__blogPostsCache = posts;
-
-  cont.innerHTML = posts.map((p) => {
-    const imgSrc = (Array.isArray(p.imagenes) && p.imagenes[0]) || p.imagen || "";
-    return `
-      <div class="aviso-card">
-        <div class="aviso-head">
-          <div style="display:flex; gap:0.75rem; align-items:center;">
-            ${imgSrc ? `<img src="${escHtml(imgSrc)}" alt="" style="width:64px; height:48px; object-fit:cover; border-radius:8px; border:1px solid var(--musa-lilac);" />` : ""}
-            <div><strong>${escHtml(p.titulo)}</strong><div class="aviso-meta">${escHtml(p.fecha)}</div></div>
-          </div>
-          <div style="display:flex; gap:0.4rem;">
-            <button type="button" class="btn outline small" onclick="editarPostBlog('${p.id}')">Editar</button>
-            <button type="button" class="btn danger small" onclick="eliminarPostBlog('${p.id}')">Eliminar</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join("");
+// ================= MI PERFIL Y CONTRASEÑA =================
+function renderProfileAvatar() {
+  const box = document.getElementById("profile-avatar-preview");
+  const lbl = currentUserData?.apodo || currentUserData?.nombre || "M";
+  box.innerHTML = perfilFotoBase64 ? `<img src="${escHtml(perfilFotoBase64)}" alt="" />` : escHtml(lbl.charAt(0).toUpperCase());
 }
 
-window.editarPostBlog = (id) => {
-  const p = (window.__blogPostsCache || []).find((x) => x.id === id);
-  if (!p) return;
-  document.getElementById("blog-edit-id").value = p.id;
-  document.getElementById("blog-titulo").value = p.titulo || "";
-  document.getElementById("blog-fecha").value = p.fecha || "";
-  document.getElementById("blog-fecha-orden").value = p.fechaOrden || "";
-  document.getElementById("blog-tags").value = (p.tags || []).join(", ");
-  const imgsArr = Array.isArray(p.imagenes) ? p.imagenes : (p.imagen ? [p.imagen] : []);
-  document.getElementById("blog-imagenes").value = imgsArr.filter((u) => !u.startsWith("data:")).join("\n");
-  blogImagenSubidaBase64 = imgsArr.find((u) => u.startsWith("data:")) || "";
-  document.getElementById("blog-resumen").value = p.resumen || "";
-  document.getElementById("blog-contenido").value = p.contenido || "";
-  document.getElementById("blog-cancel-edit-btn").style.display = "inline-flex";
-};
-
-window.eliminarPostBlog = async (id) => {
-  if (!confirm("¿Eliminar este artículo del blog?")) return;
-  await deleteDoc(doc(db, "sitio", id));
-  cargarBlogAdmin();
-};
-
-const IMAGENES_CAMPOS = [
-  { key: "logoHeaderMusa", inputId: "img-logo-musa", fileId: "img-logo-musa-file", prevId: "prev-img-logo-musa" },
-  { key: "logoGrupos", inputId: "img-logo-grupos", fileId: "img-logo-grupos-file", prevId: "prev-img-logo-grupos" },
-  { key: "fotoPortada", inputId: "img-portada", fileId: "img-portada-file", prevId: "prev-img-portada" },
-  { key: "fotoQuienes", inputId: "img-quienes", fileId: "img-quienes-file", prevId: "prev-img-quienes" },
-  { key: "fotoEnfermeria", inputId: "img-enfermeria", fileId: "img-enfermeria-file", prevId: "prev-img-enfermeria" },
-  { key: "fotoEje1", inputId: "img-eje1", fileId: "img-eje1-file", prevId: "prev-img-eje1" },
-  { key: "fotoEje2", inputId: "img-eje2", fileId: "img-eje2-file", prevId: "prev-img-eje2" },
-  { key: "fotoEje3", inputId: "img-eje3", fileId: "img-eje3-file", prevId: "prev-img-eje3" }
-];
-
-function actualizarPreviewsSitio() {
-  IMAGENES_CAMPOS.forEach((cfg) => {
-    const urlVal = (document.getElementById(cfg.inputId)?.value || "").trim();
-    const prevEl = document.getElementById(cfg.prevId);
-    if (prevEl) prevEl.src = imgsSubidasBase64[cfg.key] || urlVal || "";
-  });
+function cargarPerfilTab() {
+  const email = auth.currentUser?.email || "";
+  document.getElementById("profile-nombre-ro").value = currentUserData?.nombre || "";
+  document.getElementById("profile-rol-ro").value = currentUserRole.toUpperCase();
+  document.getElementById("profile-correo-ro").value = email;
+  document.getElementById("profile-apodo").value = currentUserData?.apodo || "";
+  document.getElementById("prop-proponente-nombre").value = currentUserData?.nombre || currentUserData?.apodo || "";
+  document.getElementById("prop-proponente-correo").value = email;
+  renderProfileAvatar();
 }
 
-IMAGENES_CAMPOS.forEach((cfg) => {
-  document.getElementById(cfg.inputId)?.addEventListener("input", actualizarPreviewsSitio);
-  document.getElementById(cfg.fileId)?.addEventListener("change", (e) => {
-    const maxDim = cfg.key.startsWith("logo") ? 500 : 900;
-    leerImagenComprimida(e.target.files[0], maxDim, 0.8, (dataUrl) => {
-      imgsSubidasBase64[cfg.key] = dataUrl;
-      actualizarPreviewsSitio();
-    });
+document.getElementById("profile-photo-file").addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files[0], 320, 0.78, (dataUrl) => {
+    perfilFotoBase64 = dataUrl;
+    renderProfileAvatar();
   });
 });
 
-async function cargarSitioTextosYImagenes() {
-  const imgSnap = await getDoc(doc(db, "sitio", "imagenes"));
-  if (imgSnap.exists()) {
-    const d = imgSnap.data();
-    IMAGENES_CAMPOS.forEach((cfg) => {
-      const raw = cfg.key === "logoHeaderMusa" ? (d.logoHeaderMusa || d.logo || "") : (d[cfg.key] || "");
-      const inp = document.getElementById(cfg.inputId);
-      if (inp) inp.value = raw.startsWith("data:") ? "" : raw;
-      imgsSubidasBase64[cfg.key] = raw.startsWith("data:") ? raw : "";
-    });
-    actualizarPreviewsSitio();
-  }
+document.getElementById("profile-photo-clear").addEventListener("click", () => {
+  perfilFotoBase64 = "";
+  renderProfileAvatar();
+});
 
-  const txtSnap = await getDoc(doc(db, "sitio", "contenido"));
-  if (txtSnap.exists()) {
-    const d = txtSnap.data();
-    document.getElementById("txt-lema1").value = d.portada?.lemaParte1 || "";
-    document.getElementById("txt-lema2").value = d.portada?.lemaParte2 || "";
-    document.getElementById("txt-subtitulo").value = d.portada?.subtitulo || "";
-    document.getElementById("txt-banner").value = d.portada?.bannerDerecho || "";
-    document.getElementById("txt-quienes").value = d.identidad?.quienesTexto || "";
-    document.getElementById("txt-footer").value = d.contacto?.textoFooter || "";
-  }
-}
-
-document.getElementById("imgs-form").addEventListener("submit", async (e) => {
+document.getElementById("profile-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const statusEl = document.getElementById("imgs-status");
-  const payload = {};
-  IMAGENES_CAMPOS.forEach((cfg) => {
-    const urlVal = (document.getElementById(cfg.inputId)?.value || "").trim();
-    payload[cfg.key] = imgsSubidasBase64[cfg.key] || urlVal || "";
-  });
-  payload.logo = payload.logoHeaderMusa || "";
-  await setDoc(doc(db, "sitio", "imagenes"), payload, { merge: true });
-  statusEl.textContent = "¡Imágenes guardadas!";
-  statusEl.className = "status-msg ok";
+  const st = document.getElementById("profile-status");
+  const apodo = document.getElementById("profile-apodo").value.trim();
+  if (currentUserDocId) {
+    await updateDoc(doc(db, "usuarios", currentUserDocId), { apodo, foto: perfilFotoBase64 });
+    if (currentUserData) currentUserData.apodo = apodo;
+  }
+  actualizarTopbarUsuario();
+  renderChatSidebar();
+  st.textContent = "¡Perfil guardado!";
+  st.className = "status-msg success";
 });
 
-document.getElementById("textos-form").addEventListener("submit", async (e) => {
+document.getElementById("change-pwd-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const statusEl = document.getElementById("textos-status");
-  await setDoc(doc(db, "sitio", "contenido"), {
-    portada: {
-      lemaParte1: document.getElementById("txt-lema1").value.trim(),
-      lemaParte2: document.getElementById("txt-lema2").value.trim(),
-      subtitulo: document.getElementById("txt-subtitulo").value.trim(),
-      bannerDerecho: document.getElementById("txt-banner").value.trim()
-    },
-    identidad: { quienesTexto: document.getElementById("txt-quienes").value.trim() },
-    contacto: { textoFooter: document.getElementById("txt-footer").value.trim() }
-  }, { merge: true });
-  statusEl.textContent = "¡Textos guardados!";
-  statusEl.className = "status-msg ok";
+  const st = document.getElementById("change-pwd-status");
+  const p1 = document.getElementById("new-pwd-1").value;
+  const p2 = document.getElementById("new-pwd-2").value;
+  if (p1 !== p2) {
+    st.textContent = "Las contraseñas no coinciden.";
+    st.className = "status-msg error";
+    return;
+  }
+  try {
+    await updatePassword(auth.currentUser, p1);
+    e.target.reset();
+    st.textContent = "¡Contraseña actualizada!";
+    st.className = "status-msg success";
+  } catch (err) {
+    st.textContent = err.code === "auth/requires-recent-login"
+      ? "Vuelve a iniciar sesión para cambiar tu contraseña."
+      : "No se pudo actualizar la contraseña.";
+    st.className = "status-msg error";
+  }
 });
