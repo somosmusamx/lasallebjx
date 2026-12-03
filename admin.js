@@ -31,6 +31,17 @@ const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt
 const abrirModal = (id) => document.getElementById(id)?.classList.add("open");
 const cerrarModal = (id) => document.getElementById(id)?.classList.remove("open");
 
+function obtenerEstadoCupo(cupoRaw, ocupados) {
+  const cupo = parseInt(cupoRaw || "0", 10) || 0;
+  if (cupo <= 0) return { limitado: false, lleno: false, etiqueta: "", clase: "", disponibles: null };
+  const disponibles = Math.max(0, cupo - ocupados);
+  if (disponibles <= 0) return { limitado: true, lleno: true, etiqueta: "CUPO LLENO", clase: "full", disponibles: 0 };
+  if (disponibles <= 5 || disponibles / cupo <= 0.25) {
+    return { limitado: true, lleno: false, etiqueta: `POCOS LUGARES (${disponibles})`, clase: "low", disponibles };
+  }
+  return { limitado: true, lleno: false, etiqueta: `CUPO LIMITADO (${disponibles} disp.)`, clase: "ok", disponibles };
+}
+
 function generarPassword(len = 10) {
   const c = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$";
   let p = "";
@@ -207,7 +218,7 @@ async function cargarLogosHeaderAdmin() {
   } catch (e) {}
 }
 
-// ================= AVISOS Y EVENTOS INTERNOS (POP-UP) =================
+// ================= AVISOS Y EVENTOS INTERNOS (CON CUPO Y BAJAS) =================
 document.getElementById("open-aviso-modal-btn").addEventListener("click", () => {
   document.getElementById("aviso-form").reset();
   document.getElementById("aviso-evento-fields").style.display = "none";
@@ -244,6 +255,8 @@ function cargarAvisosSede() {
       const participantes = Array.isArray(av.participantes) ? av.participantes : [];
       const yaParticipa = participantes.some((p) => (p.correo || "").toLowerCase() === myEmail);
       const asistieronCount = participantes.filter((p) => p.asistio).length;
+      const infoCupo = esEventoInterno ? obtenerEstadoCupo(av.cupo, participantes.length) : { limitado: false, lleno: false };
+
       const cardClass = av.tipo === "importante" ? "is-importante" : (esEventoInterno ? "is-evento-interno" : "");
       const badgeClass = av.tipo === "importante" ? "importante" : (esEventoInterno ? "interno" : "");
       const badgeText = av._esNacional ? "RED NACIONAL" : (esEventoInterno ? "EVENTO INTERNO" : (av.tipo === "importante" ? "Importante" : "Aviso"));
@@ -251,7 +264,11 @@ function cargarAvisosSede() {
       return `
         <div class="aviso-card ${cardClass}">
           <div class="aviso-head">
-            <div><span class="aviso-badge ${badgeClass}">${badgeText}</span><h3 class="aviso-title">${escHtml(av.titulo)}</h3></div>
+            <div>
+              <span class="aviso-badge ${badgeClass}">${badgeText}</span>
+              ${infoCupo.limitado ? `<span class="cupo-tag ${infoCupo.clase}">${infoCupo.etiqueta}</span>` : ""}
+              <h3 class="aviso-title">${escHtml(av.titulo)}</h3>
+            </div>
             ${!av._esNacional && esLiderOMaster ? `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>` : ""}
           </div>
           <div class="post-meta">
@@ -262,12 +279,15 @@ function cargarAvisosSede() {
           ${esEventoInterno ? `
             <div class="aviso-footer" style="margin-bottom:0.6rem;">
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-                <button type="button" class="btn small ${yaParticipa ? "success" : ""}" onclick="confirmarParticipacionInterna('${av.id}', ${yaParticipa})">
-                  ${yaParticipa ? "✓ Participación confirmada" : "Sí, participaré (enviar mi credencial)"}
+                <button type="button" class="btn small ${yaParticipa ? "success" : ""}" ${infoCupo.lleno && !yaParticipa ? "disabled" : ""} onclick="confirmarParticipacionInterna('${av.id}', ${yaParticipa})">
+                  ${yaParticipa ? "✓ Participación confirmada" : (infoCupo.lleno ? "Cupo lleno" : "Sí, participaré (enviar mi credencial)")}
                 </button>
-                ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="abrirEscanerInterno('${av.id}', '${escHtml(av.titulo)}')">Tomar asistencia (QR Credencial)</button>` : ""}
+                ${esLiderOMaster ? `
+                  <button type="button" class="btn outline small" onclick="verParticipantesInternos('${av.id}', '${escHtml(av.titulo)}')">Ver lista / Bajas</button>
+                  <button type="button" class="btn outline small" onclick="abrirEscanerInterno('${av.id}', '${escHtml(av.titulo)}')">Tomar asistencia (QR)</button>
+                ` : ""}
               </div>
-              <span class="enterados-names">Confirmados: ${participantes.length} · Asistieron: ${asistieronCount}</span>
+              <span class="enterados-names">Confirmados: ${participantes.length}${av.cupo > 0 ? ` / ${av.cupo}` : ""} · Asistieron: ${asistieronCount}</span>
             </div>` : ""}
           ${!av._esNacional ? `
             <div class="aviso-footer">
@@ -307,6 +327,7 @@ document.getElementById("aviso-form").addEventListener("submit", async (e) => {
       titulo: document.getElementById("aviso-titulo").value.trim(), tipo,
       fechaEvento: tipo === "evento_interno" ? document.getElementById("aviso-ev-fecha").value.trim() : "",
       lugarEvento: tipo === "evento_interno" ? document.getElementById("aviso-ev-lugar").value.trim() : "",
+      cupo: tipo === "evento_interno" ? Math.max(0, parseInt(document.getElementById("aviso-ev-cupo")?.value, 10) || 0) : 0,
       mensaje: document.getElementById("aviso-contenido").value.trim(),
       autor: currentUserData?.apodo || currentUserData?.nombre || "Líder MUSA",
       enterados: [], participantes: [], comentarios: [], creadoEn: Date.now()
@@ -319,16 +340,49 @@ document.getElementById("aviso-form").addEventListener("submit", async (e) => {
 window.confirmarParticipacionInterna = async (avisoId, yaParticipa) => {
   const ref = doc(db, "avisos", avisoId), snap = await getDoc(ref);
   if (!snap.exists()) return;
-  let arr = Array.isArray(snap.data().participantes) ? [...snap.data().participantes] : [];
-  if (yaParticipa) arr = arr.filter((p) => (p.correo || "").toLowerCase() !== window.__myEmailAviso);
-  else arr.push({ correo: window.__myEmailAviso, nombre: currentUserData?.nombre || currentUserData?.apodo || window.__myEmailAviso, matricula: currentUserData?.matricula || "-", asistio: false, confirmadoEn: Date.now() });
+  const data = snap.data();
+  const cupo = parseInt(data.cupo || "0", 10) || 0;
+  let arr = Array.isArray(data.participantes) ? [...data.participantes] : [];
+  if (yaParticipa) {
+    arr = arr.filter((p) => (p.correo || "").toLowerCase() !== window.__myEmailAviso);
+  } else {
+    if (cupo > 0 && arr.length >= cupo) { alert("El cupo para este evento interno está lleno."); return; }
+    arr.push({ correo: window.__myEmailAviso, nombre: currentUserData?.nombre || currentUserData?.apodo || window.__myEmailAviso, matricula: currentUserData?.matricula || "-", asistio: false, confirmadoEn: Date.now() });
+  }
   await updateDoc(ref, { participantes: arr });
+};
+
+window.verParticipantesInternos = async (avisoId, titulo) => {
+  const snap = await getDoc(doc(db, "avisos", avisoId));
+  if (!snap.exists()) return;
+  const parts = Array.isArray(snap.data().participantes) ? snap.data().participantes : [];
+  document.getElementById("reg-modal-title").textContent = `Confirmados · ${titulo}`;
+  document.getElementById("reg-modal-body").innerHTML = !parts.length
+    ? `<p style="color:var(--text-muted);">Aún no hay integrantes confirmados.</p>`
+    : `<div class="table-wrap"><table class="musa-table">
+        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Asistió</th><th>Acción</th></tr></thead>
+        <tbody>${parts.map((p) => `<tr>
+          <td><strong>${escHtml(p.nombre)}</strong></td>
+          <td>${escHtml(p.matricula || "-")}</td>
+          <td>${p.asistio ? "✓ Sí" : "Pendiente"}</td>
+          <td><button type="button" class="btn danger small" onclick="quitarParticipanteInterno('${avisoId}', '${escHtml(p.correo)}', '${escHtml(titulo)}')">Dar de baja</button></td>
+        </tr>`).join("")}</tbody>
+      </table></div>`;
+  abrirModal("registrations-modal");
+};
+
+window.quitarParticipanteInterno = async (avisoId, correo, titulo) => {
+  if (!confirm("¿Dar de baja a este integrante y liberar su lugar?")) return;
+  const ref = doc(db, "avisos", avisoId), snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const arr = (snap.data().participantes || []).filter((p) => (p.correo || "").toLowerCase() !== correo.toLowerCase());
+  await updateDoc(ref, { participantes: arr });
+  window.verParticipantesInternos(avisoId, titulo);
 };
 
 window.eliminarAviso = async (id) => { if (confirm("¿Eliminar este aviso?")) await deleteDoc(doc(db, "avisos", id)); };
 window.toggleEnterado = async (id, ya) => {
-  const ref = doc(db, "avisos", id), snap = await getDoc(ref);
-  if (!snap.exists()) return;
+  const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
   let arr = Array.isArray(snap.data().enterados) ? snap.data().enterados : [];
   arr = ya ? arr.filter((x) => (x.correo || "").toLowerCase() !== window.__myEmailAviso) : [...arr, { correo: window.__myEmailAviso, nombre: window.__myNombreAviso }];
   await updateDoc(ref, { enterados: arr });
@@ -536,7 +590,7 @@ window.eliminarPostAdmin = async (id) => {
   if (confirm("¿Eliminar esta publicación?")) { await deleteDoc(doc(db, "sitio", id)); cargarPostsAdmin(); }
 };
 
-// ================= PRÓXIMAS ACTIVIDADES + ANUNCIOS (POP-UPS) =================
+// ================= PRÓXIMAS ACTIVIDADES + ANUNCIOS (CON CUPO Y BAJAS) =================
 function agregarPanelEv(titulo = "", contenido = "") {
   document.getElementById("ev-paneles-empty").style.display = "none";
   const div = document.createElement("div"); div.className = "builder-item";
@@ -567,6 +621,7 @@ document.getElementById("ev-flyer-clear").addEventListener("click", () => { evFl
 
 function limpiarFormEvento() {
   document.getElementById("ev-form").reset(); document.getElementById("ev-id").value = "";
+  if (document.getElementById("ev-cupo")) document.getElementById("ev-cupo").value = 0;
   evFlyerBase64 = ""; renderEvFlyerPreview();
   document.getElementById("ev-paneles-list").innerHTML = ""; document.getElementById("ev-programa-list").innerHTML = "";
   document.getElementById("ev-paneles-empty").style.display = "block"; document.getElementById("ev-programa-empty").style.display = "block";
@@ -591,6 +646,7 @@ document.getElementById("ev-form").addEventListener("submit", async (e) => {
     fecha: document.getElementById("ev-fecha").value.trim(), hora: document.getElementById("ev-hora").value.trim(),
     lugar: document.getElementById("ev-lugar").value.trim(), colorFondo: document.getElementById("ev-color-fondo").value,
     colorAcento: document.getElementById("ev-color-acento").value, habilitarRegistro: document.getElementById("ev-registro").value === "true",
+    cupo: Math.max(0, parseInt(document.getElementById("ev-cupo")?.value, 10) || 0),
     flyer: evFlyerBase64 || document.getElementById("ev-flyer-url").value.trim(),
     descripcionRapida: document.getElementById("ev-desc-rapida").value.trim(), infoCompleta: document.getElementById("ev-info-completa").value.trim(),
     panelesInfo, programaEvento, preguntasExtra: document.getElementById("ev-preguntas-extra").value.split("\n").map((x) => x.trim()).filter(Boolean)
@@ -612,7 +668,7 @@ async function cargarEventosAdmin() {
   cont.innerHTML = allEventsCache.length ? allEventsCache.map((ev) => `
     <div class="post-item">
       <div class="post-item-info">
-        <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.hora || "")} · ${escHtml(ev.lugar || "")}</div>
+        <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.hora || "")} · ${escHtml(ev.lugar || "")}${ev.cupo > 0 ? ` · Cupo: ${ev.cupo}` : ""}</div>
         <h3>${escHtml(ev.titulo)} ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""} ${ev.requiereQR ? `<span class="pill-tag qr">QR</span>` : ""}</h3>
         <p style="font-size:0.88rem; color:var(--text-muted);">${escHtml(ev.descripcionRapida || "")}</p>
       </div>
@@ -636,6 +692,7 @@ window.editarEventoAdmin = (id) => {
   document.getElementById("ev-color-fondo").value = ev.colorFondo || "#fcfbf5";
   document.getElementById("ev-color-acento").value = ev.colorAcento || "#4a145c";
   document.getElementById("ev-registro").value = ev.habilitarRegistro === false ? "false" : "true";
+  if (document.getElementById("ev-cupo")) document.getElementById("ev-cupo").value = ev.cupo ?? 0;
   evFlyerBase64 = (ev.flyer || "").startsWith("data:") ? ev.flyer : "";
   document.getElementById("ev-flyer-url").value = (ev.flyer || "").startsWith("data:") ? "" : (ev.flyer || "");
   renderEvFlyerPreview();
@@ -691,7 +748,7 @@ async function cargarAnunciosAdmin() {
 }
 window.borrarAnuncio = async (id) => { await deleteDoc(doc(db, "anuncios_carrusel", id)); cargarAnunciosAdmin(); };
 
-// ================= INSCRITOS Y ESCÁNER QR (EVENTOS + EVENTOS INTERNOS) =================
+// ================= INSCRITOS, BAJAS CON REAPERTURA Y ESCÁNER QR =================
 document.getElementById("close-reg-modal").addEventListener("click", () => cerrarModal("registrations-modal"));
 document.getElementById("registrations-modal").addEventListener("click", (e) => { if (e.target.id === "registrations-modal") cerrarModal("registrations-modal"); });
 
@@ -708,21 +765,37 @@ window.abrirInscritosEvento = async (eventId, titulo) => {
 function renderInscritosModalBody() {
   const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
   const ev = allEventsCache.find((x) => x.id === currentRegistradosEventId);
+  const infoCupo = obtenerEstadoCupo(ev?.cupo, currentRegistradosList.length);
   document.getElementById("reg-modal-body").innerHTML = `
-    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin-bottom:1rem;">
       ${ev?.requiereQR ? `<button type="button" class="btn small" onclick="abrirEscanerQR()">Escanear QR</button>` : ""}
       ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="descargarCsvInscritos()">Exportar CSV</button>` : ""}
+      ${infoCupo.limitado ? `<span class="cupo-tag ${infoCupo.clase}">${infoCupo.etiqueta}</span>` : ""}
     </div>
     ${!currentRegistradosList.length ? `<p style="color:var(--text-muted);">Sin inscritos registrados.</p>` : `
       <div class="table-wrap"><table class="musa-table">
-        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera / Sem.</th>${esLiderOMaster ? "<th>Correo</th>" : ""}<th>Asistencia</th></tr></thead>
-        <tbody>${currentRegistradosList.map((r) => `<tr><td><strong>${escHtml(r.nombre)}</strong></td><td>${escHtml(r.matricula || "-")}</td><td>${escHtml(r.programa || "-")} (${escHtml(r.semestre || "-")}°)</td>${esLiderOMaster ? `<td>${escHtml(r.correo || "-")}</td>` : ""}<td><input type="checkbox" class="att-checkbox" ${r.asistio ? "checked" : ""} onchange="marcarAsistenciaManual('${r.id}', this.checked)" /></td></tr>`).join("")}</tbody>
+        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera / Sem.</th>${esLiderOMaster ? "<th>Correo</th>" : ""}<th>Asistencia</th>${esLiderOMaster ? "<th>Acción</th>" : ""}</tr></thead>
+        <tbody>${currentRegistradosList.map((r) => `<tr>
+          <td><strong>${escHtml(r.nombre)}</strong></td>
+          <td>${escHtml(r.matricula || "-")}</td>
+          <td>${escHtml(r.programa || "-")} (${escHtml(r.semestre || "-")}°)</td>
+          ${esLiderOMaster ? `<td>${escHtml(r.correo || "-")}</td>` : ""}
+          <td><input type="checkbox" class="att-checkbox" ${r.asistio ? "checked" : ""} onchange="marcarAsistenciaManual('${r.id}', this.checked)" /></td>
+          ${esLiderOMaster ? `<td><button type="button" class="btn danger small" onclick="darBajaInscritoEvento('${r.id}')">Dar de baja</button></td>` : ""}
+        </tr>`).join("")}</tbody>
       </table></div>`}`;
 }
 
 window.marcarAsistenciaManual = async (regId, estado) => {
   await updateDoc(doc(db, "registros_eventos", regId), { asistio: estado });
   const item = currentRegistradosList.find((r) => r.id === regId); if (item) item.asistio = estado;
+};
+
+window.darBajaInscritoEvento = async (regId) => {
+  if (!confirm("¿Dar de baja a esta persona del evento? Su lugar se reabrirá automáticamente.")) return;
+  await deleteDoc(doc(db, "registros_eventos", regId));
+  currentRegistradosList = currentRegistradosList.filter((r) => r.id !== regId);
+  renderInscritosModalBody();
 };
 
 window.descargarCsvInscritos = () => {
