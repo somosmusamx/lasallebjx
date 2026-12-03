@@ -1079,3 +1079,75 @@ document.getElementById("change-pwd-form").addEventListener("submit", async (e) 
   try { await updatePassword(auth.currentUser, p1); e.target.reset(); st.textContent = "¡Contraseña actualizada!"; st.className = "status-msg success"; }
   catch (err) { st.textContent = err.code === "auth/requires-recent-login" ? "Vuelve a iniciar sesión para cambiar tu contraseña." : "No se pudo actualizar la contraseña."; st.className = "status-msg error"; }
 });
+
+// ================= IMPRIMIR / GUARDAR CREDENCIAL TAMAÑO ESTÁNDAR (54mm x 85.6mm) =================
+document.getElementById("print-cred-btn")?.addEventListener("click", () => {
+  const nombre = document.getElementById("sede-cred-nombre")?.textContent || "Integrante MUSA";
+  const rol = document.getElementById("sede-cred-rol")?.textContent || "";
+  const mat = document.getElementById("sede-cred-mat")?.textContent || "";
+  const carrera = document.getElementById("sede-cred-carrera")?.textContent || "";
+  const fotoHtml = document.getElementById("sede-cred-foto")?.innerHTML || "M";
+  const qrSrc = document.getElementById("sede-cred-qr")?.src || "";
+
+  const win = window.open("", "_blank", "width=420,height=640");
+  if (!win) {
+    alert("Permite las ventanas emergentes para imprimir o guardar tu credencial.");
+    return;
+  }
+
+  win.document.write(`
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Credencial MUSA - ${escHtml(nombre)}</title>
+      <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+      <style>
+        @page { size: 54mm 85.6mm; margin: 0; }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        body { width: 54mm; height: 85.6mm; font-family: 'Inter', sans-serif; background: #ffffff; display: flex; }
+        .cred {
+          width: 54mm; height: 85.6mm; border: 0.6mm solid #4a145c; border-radius: 3mm;
+          overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; text-align: center;
+        }
+        .top { background: linear-gradient(135deg, #4a145c, #732d88); color: #ffffff; padding: 3.5mm 2mm 9mm; }
+        .top h1 { font-family: 'Anton', sans-serif; font-size: 11pt; letter-spacing: 0.03em; }
+        .foto {
+          width: 19mm; height: 19mm; border-radius: 50%; border: 0.9mm solid #ffffff;
+          margin: -9.5mm auto 1.5mm; background: #efe5f5; color: #4a145c;
+          display: flex; align-items: center; justify-content: center; font-size: 14pt; font-weight: 800; overflow: hidden;
+        }
+        .foto img { width: 100%; height: 100%; object-fit: cover; }
+        .body { padding: 0 3mm; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .name { font-size: 9pt; font-weight: 800; color: #4a145c; line-height: 1.15; }
+        .role { font-size: 6pt; font-weight: 700; color: #4b3f54; text-transform: uppercase; margin: 1mm 0 2mm; }
+        .mat {
+          background: #efe5f5; border: 0.35mm dashed #c59cd9; border-radius: 1.8mm;
+          padding: 1mm 2mm; font-family: monospace; font-size: 7pt; font-weight: 800; color: #4a145c; width: 100%;
+        }
+        .car { font-size: 5.8pt; color: #4b3f54; margin-top: 1.5mm; line-height: 1.2; }
+        .qr { width: 21mm; height: 21mm; margin-top: 2mm; border: 0.3mm solid #efe5f5; padding: 0.6mm; border-radius: 1.5mm; }
+        .foot { background: #4a145c; color: #efe5f5; font-size: 5pt; font-weight: 700; padding: 1.8mm 1.5mm; text-transform: uppercase; }
+      </style>
+    </head>
+    <body>
+      <div class="cred">
+        <div class="top"><h1>MUSA LA SALLE BAJÍO</h1></div>
+        <div class="foto">${fotoHtml}</div>
+        <div class="body">
+          <div class="name">${escHtml(nombre)}</div>
+          <div class="role">${escHtml(rol)}</div>
+          <div class="mat">${escHtml(mat)}</div>
+          <div class="car">${escHtml(carrera)}</div>
+          ${qrSrc ? `<img class="qr" src="${escHtml(qrSrc)}" alt="QR" />` : ""}
+        </div>
+        <div class="foot">El arte nuestro lenguaje, la salud nuestro mensaje</div>
+      </div>
+      <script>
+        window.onload = () => { setTimeout(() => { window.print(); }, 450); };
+      <\/script>
+    </body>
+    </html>
+  `);
+  win.document.close();
+});
