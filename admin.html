@@ -12,6 +12,7 @@
   <style>
     :root {
       --musa-deep-purple: #4a145c;
+      --musa-purple-mid: #732d88;
       --musa-lilac: #c59cd9;
       --musa-lilac-soft: #f3eaf8;
       --musa-cream: #fcfbf5;
@@ -36,11 +37,11 @@
     .login-card {
       background: #ffffff;
       border: 2px solid var(--musa-lilac);
-      border-radius: 22px;
+      border-radius: 24px;
       padding: 2rem;
       width: 100%;
       max-width: 420px;
-      box-shadow: 0 12px 30px rgba(74, 20, 92, 0.08);
+      box-shadow: 0 14px 34px rgba(74, 20, 92, 0.1);
     }
     .login-card h1 { font-size: 2rem; color: var(--musa-deep-purple); margin-bottom: 0.25rem; }
     .login-sub { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.4rem; }
@@ -56,9 +57,10 @@
       gap: 0.75rem;
       position: relative;
       z-index: 30;
+      box-shadow: 0 4px 16px rgba(74, 20, 92, 0.05);
     }
     .topbar-left { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-    .topbar-brand { font-family: 'Anton', sans-serif; font-size: 1.35rem; color: var(--musa-deep-purple); text-decoration: none; }
+    .topbar-brand { font-family: 'Anton', sans-serif; font-size: 1.4rem; color: var(--musa-deep-purple); text-decoration: none; }
     .user-chip {
       display: inline-flex; align-items: center; gap: 0.45rem;
       background: var(--musa-lilac-soft); color: var(--musa-deep-purple);
@@ -85,16 +87,17 @@
     .menu-nav-btn:hover { background: var(--musa-lilac-soft); }
     .menu-nav-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
 
-    .admin-main { max-width: 1020px; margin: 1.5rem auto 4rem; padding: 0 1rem; }
+    .admin-main { max-width: 1040px; margin: 1.5rem auto 4rem; padding: 0 1rem; }
     .panel-section { display: none; }
     .panel-section.is-active { display: block; }
 
     details.card-collapsible {
       background: #ffffff;
       border: 2px solid var(--musa-lilac);
-      border-radius: 18px;
+      border-radius: 20px;
       margin-bottom: 1.25rem;
       overflow: hidden;
+      box-shadow: 0 6px 20px rgba(74, 20, 92, 0.05);
     }
     details.card-collapsible > summary {
       list-style: none; cursor: pointer; padding: 1.1rem 1.35rem;
@@ -149,7 +152,8 @@
     .aviso-meta { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.5rem; }
     .aviso-body { font-size: 0.92rem; white-space: pre-wrap; margin-bottom: 0.75rem; }
 
-    .propuesta-card { border: 1.5px solid var(--musa-lilac); border-radius: 14px; padding: 1.15rem; background: #ffffff; margin-bottom: 1rem; }
+    .propuesta-card { border: 1.5px solid var(--musa-lilac); border-radius: 16px; padding: 1.15rem; background: #ffffff; margin-bottom: 1rem; }
+    .propuesta-grid-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem; background: var(--musa-cream); border: 1px solid var(--musa-lilac-soft); border-radius: 12px; padding: 0.7rem 0.85rem; font-size: 0.82rem; margin: 0.55rem 0 0.75rem; }
     .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; margin: 0.75rem 0; }
     @media (max-width: 640px) { .stepper { grid-template-columns: 1fr 1fr; } }
     .step-pill { background: var(--musa-lilac-soft); color: var(--text-muted); border-radius: 10px; padding: 0.45rem 0.55rem; font-size: 0.74rem; font-weight: 700; text-align: center; }
@@ -157,17 +161,30 @@
     .step-pill.active { background: var(--musa-deep-purple); color: #ffffff; }
     .step-pill.rejected { background: var(--danger); color: #ffffff; }
 
-    .chat-layout { display: grid; grid-template-columns: 260px 1fr; gap: 1.15rem; min-height: 460px; }
+    /* CHAT CON FOTO DE PERFIL */
+    .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.15rem; min-height: 460px; }
     @media (max-width: 760px) { .chat-layout { grid-template-columns: 1fr; } }
     .chat-sidebar-wrap { border: 1.5px solid var(--musa-lilac); border-radius: 14px; background: var(--musa-cream); padding: 0.75rem; display: flex; flex-direction: column; gap: 0.55rem; max-height: 460px; }
     .chat-search { width: 100%; padding: 0.5rem 0.85rem; border: 1.5px solid var(--musa-lilac); border-radius: 999px; font-size: 0.85rem; background: #ffffff; font-family: inherit; }
     .chat-sidebar { display: flex; flex-direction: column; gap: 0.35rem; overflow-y: auto; flex: 1; }
     .chat-section-lbl { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin: 0.35rem 0 0.15rem 0.35rem; }
-    .chat-contact-btn { width: 100%; text-align: left; background: #ffffff; border: 1.5px solid transparent; border-radius: 12px; padding: 0.58rem 0.75rem; cursor: pointer; font-family: inherit; }
+    .chat-contact-btn {
+      width: 100%; text-align: left; background: #ffffff; border: 1.5px solid transparent;
+      border-radius: 12px; padding: 0.52rem 0.7rem; cursor: pointer; font-family: inherit;
+      display: flex; align-items: center; gap: 0.6rem;
+    }
     .chat-contact-btn:hover { border-color: var(--musa-lilac); }
     .chat-contact-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
-    .chat-contact-name { font-size: 0.86rem; font-weight: 700; display: block; }
-    .chat-contact-sub { font-size: 0.72rem; opacity: 0.78; display: block; }
+    .chat-avatar {
+      width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+      background: var(--musa-lilac-soft); color: var(--musa-deep-purple); border: 1.5px solid var(--musa-lilac);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; overflow: hidden;
+    }
+    .chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .chat-contact-info { min-width: 0; flex: 1; }
+    .chat-contact-name { font-size: 0.86rem; font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-contact-sub { font-size: 0.72rem; opacity: 0.8; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     .chat-window { border: 1.5px solid var(--musa-lilac); border-radius: 14px; background: var(--musa-cream); display: flex; flex-direction: column; height: 460px; overflow: hidden; }
     .chat-header { background: #ffffff; border-bottom: 1.5px solid var(--musa-lilac-soft); padding: 0.8rem 1rem; font-weight: 800; color: var(--musa-deep-purple); font-size: 0.94rem; }
     .chat-messages { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.55rem; }
@@ -177,6 +194,35 @@
     .chat-input-bar { display: flex; gap: 0.5rem; padding: 0.7rem; background: #ffffff; border-top: 1.5px solid var(--musa-lilac-soft); }
     .chat-input-bar input { flex: 1; min-width: 0; padding: 0.58rem 0.9rem; border: 1.5px solid var(--musa-lilac); border-radius: 999px; font-size: 16px; font-family: inherit; }
 
+    /* PERFIL + CREDENCIAL */
+    .profile-layout { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 780px) { .profile-layout { grid-template-columns: 1fr; } }
+    .sede-id-card {
+      background: #ffffff; border: 2px solid var(--musa-deep-purple); border-radius: 20px;
+      overflow: hidden; text-align: center; box-shadow: 0 10px 24px rgba(74, 20, 92, 0.12);
+    }
+    .sede-id-top { background: linear-gradient(135deg, var(--musa-deep-purple), var(--musa-purple-mid)); color: #ffffff; padding: 1.15rem 1rem 3.2rem; }
+    .sede-id-top h3 { font-family: 'Anton', sans-serif; font-size: 1.3rem; letter-spacing: 0.03em; }
+    .sede-id-avatar {
+      width: 92px; height: 92px; border-radius: 50%; border: 4px solid #ffffff;
+      margin: -46px auto 0.6rem; background: var(--musa-lilac-soft); color: var(--musa-deep-purple);
+      display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800; overflow: hidden;
+    }
+    .sede-id-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sede-id-body { padding: 0 1.2rem 1.2rem; }
+    .sede-id-name { font-size: 1.08rem; font-weight: 800; color: var(--musa-deep-purple); }
+    .sede-id-sub { font-size: 0.82rem; color: var(--text-muted); font-weight: 700; margin: 0.25rem 0 0.7rem; }
+    .sede-id-badge { background: var(--musa-lilac-soft); border: 1.5px dashed var(--musa-lilac); border-radius: 10px; padding: 0.4rem; font-family: monospace; font-size: 0.92rem; font-weight: 800; color: var(--musa-deep-purple); margin-bottom: 0.75rem; }
+    .sede-id-foot { background: var(--musa-deep-purple); color: var(--musa-lilac-soft); font-size: 0.68rem; font-weight: 700; padding: 0.5rem; text-transform: uppercase; }
+
+    /* VISTA PREVIA DE IMÁGENES EN SITIO */
+    .img-preview-box {
+      margin-top: 0.45rem; border: 1.5px solid var(--musa-lilac-soft); border-radius: 12px;
+      padding: 0.55rem; background: var(--musa-cream); display: flex; align-items: center; gap: 0.75rem;
+    }
+    .img-preview-box img { width: 78px; height: 56px; object-fit: cover; border-radius: 8px; background: #ffffff; border: 1px solid var(--musa-lilac); }
+    .img-preview-label { font-size: 0.76rem; color: var(--text-muted); font-weight: 600; }
+
     .sub-block { border: 1.5px dashed var(--musa-lilac); border-radius: 14px; padding: 1rem; margin-top: 1rem; background: var(--musa-cream); }
     .sub-block h4 { font-size: 0.92rem; color: var(--musa-deep-purple); margin-bottom: 0.65rem; }
     .panel-row-box { border: 1px solid var(--musa-lilac); border-radius: 12px; padding: 0.85rem; margin-bottom: 0.75rem; background: #ffffff; }
@@ -185,7 +231,7 @@
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(31, 22, 39, 0.65); z-index: 120; display: none; align-items: center; justify-content: center; padding: 0.75rem; }
     .modal-backdrop.open { display: flex; }
-    .modal-box { background: #ffffff; border: 2px solid var(--musa-lilac); border-radius: 20px; max-width: 480px; width: 100%; padding: 1.5rem; max-height: 92vh; overflow-y: auto; }
+    .modal-box { background: #ffffff; border: 2px solid var(--musa-lilac); border-radius: 20px; max-width: 520px; width: 100%; padding: 1.5rem; max-height: 92vh; overflow-y: auto; }
     #qr-reader { width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 0.75rem; }
     .scan-result { padding: 0.75rem; border-radius: 12px; font-weight: 700; font-size: 0.88rem; text-align: center; margin-bottom: 0.75rem; }
     .scan-result.ok { background: #eafaf1; color: var(--success); border: 1px solid var(--success); }
@@ -225,6 +271,7 @@
     </div>
   </div>
 
+  <!-- MODAL OLVIDÉ CONTRASEÑA -->
   <div id="forgot-pass-modal" class="modal-backdrop">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
@@ -238,6 +285,17 @@
         <button type="submit" class="btn" id="fp-submit-btn" style="width:100%; justify-content:center;">Enviar solicitud</button>
         <p id="fp-status" class="status-msg"></p>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL VER PERFIL DE INTEGRANTE -->
+  <div id="member-profile-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+        <h3 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">PERFIL DEL INTEGRANTE</h3>
+        <button type="button" onclick="cerrarPerfilIntegrante()" style="background:var(--musa-lilac-soft); color:var(--musa-deep-purple); border:none; width:32px; height:32px; border-radius:50%; font-weight:800; cursor:pointer;">✕</button>
+      </div>
+      <div id="member-profile-content" style="font-size:0.9rem; line-height:1.6;"></div>
     </div>
   </div>
 
@@ -296,7 +354,7 @@
         </details>
       </section>
 
-      <!-- SECCIÓN 2: PROPUESTAS DE ACTIVIDADES -->
+      <!-- SECCIÓN 2: PROPUESTAS DE ACTIVIDADES (CAMPOS COMPLETOS LA SALLE) -->
       <section id="tab-propuestas" class="panel-section">
         <details class="card-collapsible" open>
           <summary><span class="summary-title">PROPONER NUEVA ACTIVIDAD O PROYECTO</span><span class="summary-chevron">▾</span></summary>
@@ -314,11 +372,17 @@
                   </select>
                 </div>
               </div>
-              <div class="form-row">
+              <div class="form-row-3">
                 <div class="form-group"><label for="prop-fecha">Fecha tentativa</label><input type="text" id="prop-fecha" required placeholder="Ej. 18 de octubre de 2026" /></div>
+                <div class="form-group"><label for="prop-horario">Horario y duración estimada</label><input type="text" id="prop-horario" required placeholder="Ej. 16:00 a 18:00 hrs (2 hrs)" /></div>
                 <div class="form-group"><label for="prop-lugar">Lugar o espacio tentativo</label><input type="text" id="prop-lugar" required placeholder="Ej. Jardín Central / Aula Magna" /></div>
               </div>
-              <div class="form-group"><label for="prop-desc">Objetivo, dinámica y materiales necesarios</label><textarea id="prop-desc" rows="3" required placeholder="Describe brevemente la propuesta..."></textarea></div>
+              <div class="form-row">
+                <div class="form-group"><label for="prop-poblacion">Población / Participantes estimados</label><input type="text" id="prop-poblacion" required placeholder="Ej. 25 estudiantes de Ciencias de la Salud" /></div>
+                <div class="form-group"><label for="prop-materiales">Materiales necesarios</label><input type="text" id="prop-materiales" required placeholder="Ej. Hojas, acuarelas, pinceles, botiquín" /></div>
+              </div>
+              <div class="form-group"><label for="prop-objetivo">Objetivo y justificación (arteterapia / salud)</label><textarea id="prop-objetivo" rows="2" required placeholder="¿Qué se busca lograr con esta actividad?"></textarea></div>
+              <div class="form-group"><label for="prop-desc">Desarrollo / Dinámica y requerimientos institucionales</label><textarea id="prop-desc" rows="3" required placeholder="Describe paso a paso la dinámica, permisos o apoyos requeridos..."></textarea></div>
               <button type="submit" class="btn" id="prop-submit-btn">Enviar propuesta a líderes</button>
               <p id="prop-status" class="status-msg"></p>
             </form>
@@ -354,28 +418,45 @@
         </details>
       </section>
 
-      <!-- SECCIÓN 4: MI PERFIL -->
+      <!-- SECCIÓN 4: MI PERFIL + CREDENCIAL -->
       <section id="tab-perfil" class="panel-section">
         <details class="card-collapsible" open>
-          <summary><span class="summary-title">MI PERFIL Y CONTRASEÑA</span><span class="summary-chevron">▾</span></summary>
+          <summary><span class="summary-title">MI PERFIL, CREDENCIAL Y CONTRASEÑA</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
-            <form id="perfil-form">
-              <div class="form-row">
-                <div class="form-group"><label for="perf-nombre">Nombre completo</label><input type="text" id="perf-nombre" required /></div>
-                <div class="form-group"><label for="perf-apodo">¿Cómo te gusta que te digan?</label><input type="text" id="perf-apodo" placeholder="Opcional" /></div>
+            <div class="profile-layout">
+              <form id="perfil-form">
+                <div class="form-row">
+                  <div class="form-group"><label for="perf-nombre">Nombre completo</label><input type="text" id="perf-nombre" required /></div>
+                  <div class="form-group"><label for="perf-apodo">¿Cómo te gusta que te digan?</label><input type="text" id="perf-apodo" placeholder="Opcional" /></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label for="perf-correo">Correo electrónico</label><input type="email" id="perf-correo" readonly /></div>
+                  <div class="form-group"><label for="perf-matricula">Matrícula</label><input type="text" id="perf-matricula" readonly /></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label for="perf-carrera">Carrera</label><input type="text" id="perf-carrera" readonly /></div>
+                  <div class="form-group"><label for="perf-semestre">Semestre</label><input type="text" id="perf-semestre" readonly /></div>
+                </div>
+                <div class="form-group"><label for="perf-foto-file">Foto de perfil (para chat y credencial)</label><input type="file" id="perf-foto-file" accept="image/*" /></div>
+                <div class="form-group"><label for="perf-password">Nueva contraseña (opcional — mínimo 6 caracteres)</label><input type="password" id="perf-password" minlength="6" placeholder="Déjalo vacío si no deseas cambiarla" autocomplete="new-password" /></div>
+                <button type="submit" class="btn" id="perf-submit-btn">Guardar cambios de perfil</button>
+                <p id="perf-status" class="status-msg"></p>
+              </form>
+
+              <div class="sede-id-card">
+                <div class="sede-id-top">
+                  <h3>MUSA LA SALLE BAJÍO</h3>
+                </div>
+                <div class="sede-id-avatar" id="sede-cred-avatar">M</div>
+                <div class="sede-id-body">
+                  <div class="sede-id-name" id="sede-cred-nombre">Integrante MUSA</div>
+                  <div class="sede-id-sub" id="sede-cred-rol">MIEMBRO · GRUPO ESTUDIANTIL</div>
+                  <div class="sede-id-badge" id="sede-cred-mat">MATRÍCULA: -</div>
+                  <div style="font-size:0.78rem; color:var(--text-muted);" id="sede-cred-carrera">Carrera · Semestre</div>
+                </div>
+                <div class="sede-id-foot">El arte nuestro lenguaje, la salud nuestro mensaje</div>
               </div>
-              <div class="form-row">
-                <div class="form-group"><label for="perf-correo">Correo electrónico</label><input type="email" id="perf-correo" readonly /></div>
-                <div class="form-group"><label for="perf-matricula">Matrícula</label><input type="text" id="perf-matricula" readonly /></div>
-              </div>
-              <div class="form-row">
-                <div class="form-group"><label for="perf-carrera">Carrera</label><input type="text" id="perf-carrera" readonly /></div>
-                <div class="form-group"><label for="perf-semestre">Semestre</label><input type="text" id="perf-semestre" readonly /></div>
-              </div>
-              <div class="form-group"><label for="perf-password">Nueva contraseña (opcional — mínimo 6 caracteres)</label><input type="password" id="perf-password" minlength="6" placeholder="Déjalo vacío si no deseas cambiarla" autocomplete="new-password" /></div>
-              <button type="submit" class="btn" id="perf-submit-btn">Guardar cambios de perfil</button>
-              <p id="perf-status" class="status-msg"></p>
-            </form>
+            </div>
           </div>
         </details>
       </section>
@@ -548,7 +629,10 @@
                 <div class="form-group"><label for="blog-fecha-orden">Fecha orden (AAAA-MM-DD)</label><input type="date" id="blog-fecha-orden" /></div>
                 <div class="form-group"><label for="blog-tags">Etiquetas (separadas por coma)</label><input type="text" id="blog-tags" placeholder="MUSA, Arteterapia, Salud" /></div>
               </div>
-              <div class="form-group"><label for="blog-imagenes">URLs de imágenes (una por línea)</label><textarea id="blog-imagenes" rows="2" placeholder="https://..."></textarea></div>
+              <div class="form-row">
+                <div class="form-group"><label for="blog-imagen-file">Subir imagen desde tu dispositivo</label><input type="file" id="blog-imagen-file" accept="image/*" /></div>
+                <div class="form-group"><label for="blog-imagenes">O URLs de imágenes (una por línea)</label><textarea id="blog-imagenes" rows="2" placeholder="https://..."></textarea></div>
+              </div>
               <div class="form-group"><label for="blog-resumen">Resumen breve</label><textarea id="blog-resumen" rows="2" required></textarea></div>
               <div class="form-group"><label for="blog-contenido">Contenido completo (soporta Markdown)</label><textarea id="blog-contenido" rows="5" required></textarea></div>
               <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
@@ -561,32 +645,56 @@
           </div>
         </details>
 
-        <details class="card-collapsible">
+        <details class="card-collapsible" open>
           <summary><span class="summary-title">IMÁGENES DEL SITIO (LOGOS Y PORTADA)</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
             <form id="imgs-form">
               <div class="form-row">
-                <div class="form-group"><label for="img-logo-musa">Logo MUSA (encabezado / general)</label><input type="url" id="img-logo-musa" placeholder="https://..." /></div>
-                <div class="form-group"><label for="img-logo-grupos">Logo Grupos Estudiantiles</label><input type="url" id="img-logo-grupos" placeholder="https://..." /></div>
+                <div class="form-group">
+                  <label for="img-logo-musa">Logo MUSA (encabezado / general — URL)</label>
+                  <input type="url" id="img-logo-musa" placeholder="https://..." />
+                  <input type="file" id="img-logo-musa-file" accept="image/*" style="margin-top:0.35rem;" />
+                  <div class="img-preview-box">
+                    <img id="prev-img-logo-musa" src="" alt="Vista previa logo MUSA" />
+                    <span class="img-preview-label">Logo principal MUSA</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="img-logo-grupos">Logo Grupos Estudiantiles (URL)</label>
+                  <input type="url" id="img-logo-grupos" placeholder="https://..." />
+                  <input type="file" id="img-logo-grupos-file" accept="image/*" style="margin-top:0.35rem;" />
+                  <div class="img-preview-box">
+                    <img id="prev-img-logo-grupos" src="" alt="Vista previa logo Grupos" />
+                    <span class="img-preview-label">Logo Grupos Estudiantiles</span>
+                  </div>
+                </div>
               </div>
-              <div class="form-group"><label for="img-portada">Foto principal de portada</label><input type="url" id="img-portada" placeholder="https://..." /></div>
+              <div class="form-group">
+                <label for="img-portada">Foto principal de portada (URL)</label>
+                <input type="url" id="img-portada" placeholder="https://..." />
+                <input type="file" id="img-portada-file" accept="image/*" style="margin-top:0.35rem;" />
+                <div class="img-preview-box">
+                  <img id="prev-img-portada" src="" alt="Vista previa portada" />
+                  <span class="img-preview-label">Imagen principal de portada</span>
+                </div>
+              </div>
               <button type="submit" class="btn" id="imgs-save-btn">Guardar imágenes</button>
               <p id="imgs-status" class="status-msg"></p>
             </form>
           </div>
         </details>
 
-        <details class="card-collapsible">
+        <details class="card-collapsible" open>
           <summary><span class="summary-title">TEXTOS PRINCIPALES DEL SITIO</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
             <form id="textos-form">
               <div class="form-row">
-                <div class="form-group"><label for="txt-lema1">Lema parte 1</label><input type="text" id="txt-lema1" /></div>
-                <div class="form-group"><label for="txt-lema2">Lema parte 2</label><input type="text" id="txt-lema2" /></div>
+                <div class="form-group"><label for="txt-lema1">Lema principal — Línea 1</label><input type="text" id="txt-lema1" /></div>
+                <div class="form-group"><label for="txt-lema2">Lema principal — Línea 2</label><input type="text" id="txt-lema2" /></div>
               </div>
-              <div class="form-group"><label for="txt-subtitulo">Subtítulo</label><input type="text" id="txt-subtitulo" /></div>
-              <div class="form-group"><label for="txt-banner">Banner derecho / inferior</label><input type="text" id="txt-banner" /></div>
-              <div class="form-group"><label for="txt-quienes">¿Quiénes somos?</label><textarea id="txt-quienes" rows="3"></textarea></div>
+              <div class="form-group"><label for="txt-subtitulo">Subtítulo de portada</label><input type="text" id="txt-subtitulo" /></div>
+              <div class="form-group"><label for="txt-banner">Texto del banner lateral / inferior</label><input type="text" id="txt-banner" /></div>
+              <div class="form-group"><label for="txt-quienes">Sección ¿Quiénes somos?</label><textarea id="txt-quienes" rows="3"></textarea></div>
               <div class="form-group"><label for="txt-footer">Texto de pie de página</label><input type="text" id="txt-footer" /></div>
               <button type="submit" class="btn" id="textos-save-btn">Guardar textos</button>
               <p id="textos-status" class="status-msg"></p>
