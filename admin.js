@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, getDocs, addDoc, query, orderBy, onSnapshot
+  collection, getDocs, addDoc, query, where, writeBatch, orderBy, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ORG_CONFIG } from "./config.js";
 
@@ -20,7 +20,7 @@ const CREDENTIALS_API_URL = ORG_CONFIG?.credentialsApiUrl || "https://api.somosm
 const WA_GROUP_LINK = ORG_CONFIG?.whatsappGroupUrl || "https://chat.whatsapp.com/BfCqKdq1b1C5liTS6GgRO0";
 
 let currentUserDocId = null, currentUserData = null, currentUserRole = "miembro";
-let allUsersCache = [], allEventsCache = [], allAvisosLocalesCache = [];
+let allUsersCache = [], allEventsCache = [], allAvisosLocalesCache = [], allAdsCache = [];
 let activeChatRoomId = null, unsubscribeChat = null;
 let currentRegistradosEventId = null, currentRegistradosEventTitle = "", currentRegistradosList = [];
 let qrScanner = null, qrScannerMode = "evento", activeInternoAvisoId = null, lastScannedInfo = null;
@@ -30,6 +30,10 @@ let imgsEditState = { logoHeaderMusa: "", logoGrupos: "", fotoPortada: "", fotoQ
 const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const abrirModal = (id) => document.getElementById(id)?.classList.add("open");
 const cerrarModal = (id) => document.getElementById(id)?.classList.remove("open");
+async function ejecutarModeracion(mensaje, accion) {
+  try { await accion(); }
+  catch (err) { console.error(mensaje, err); alert(mensaje); }
+}
 
 function obtenerEstadoCupo(cupoRaw, ocupados) {
   const cupo = parseInt(cupoRaw || "0", 10) || 0;
@@ -221,6 +225,9 @@ async function cargarLogosHeaderAdmin() {
 // ================= AVISOS Y EVENTOS INTERNOS (CON CUPO Y BAJAS) =================
 document.getElementById("open-aviso-modal-btn").addEventListener("click", () => {
   document.getElementById("aviso-form").reset();
+  document.getElementById("aviso-id").value = "";
+  document.querySelector("#aviso-modal .modal-header h2").textContent = "PUBLICAR AVISO O EVENTO INTERNO";
+  document.getElementById("aviso-submit-btn").textContent = "Publicar";
   document.getElementById("aviso-evento-fields").style.display = "none";
   document.getElementById("aviso-status").textContent = "";
   abrirModal("aviso-modal");
@@ -242,7 +249,8 @@ function cargarAvisosSede() {
     const combinados = [
       ...nacionales.map((n) => ({ ...n, _esNacional: true, tipo: n.prioridad || "normal", mensaje: n.texto || "" })),
       ...locales.map((l) => ({ ...l, _esNacional: false }))
-    ].sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+    ].filter((av) => !av.archivado || (!av._esNacional && currentUserRole === "master"))
+      .sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
 
     if (!combinados.length) { cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">No hay avisos publicados aún.</p>`; return; }
 
@@ -260,21 +268,29 @@ function cargarAvisosSede() {
       const cardClass = av.tipo === "importante" ? "is-importante" : (esEventoInterno ? "is-evento-interno" : "");
       const badgeClass = av.tipo === "importante" ? "importante" : (esEventoInterno ? "interno" : "");
       const badgeText = av._esNacional ? "RED NACIONAL" : (esEventoInterno ? "EVENTO INTERNO" : (av.tipo === "importante" ? "Importante" : "Aviso"));
+      const puedeEditar = !av._esNacional && (currentUserRole === "master" || currentUserRole === "lider");
+      const accionesModeracion = puedeEditar ? `
+        <div class="moderation-actions">
+          ${av.archivado ? `<span class="moderation-status">Archivado</span><button type="button" class="btn outline small" onclick="restaurarAviso('${av.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="editarAviso('${av.id}')">Editar</button>${currentUserRole === "master" ? `<button type="button" class="btn outline small" onclick="archivarAviso('${av.id}')">Archivar</button>` : ""}`}
+          ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="eliminarAvisoPermanentemente('${av.id}')">Borrar permanentemente</button>` : `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>`}
+        </div>` : "";
 
       return `
         <div class="aviso-card ${cardClass}">
           <div class="aviso-head">
             <div>
+              ${av.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}
               <span class="aviso-badge ${badgeClass}">${badgeText}</span>
               ${infoCupo.limitado ? `<span class="cupo-tag ${infoCupo.clase}">${infoCupo.etiqueta}</span>` : ""}
               <h3 class="aviso-title">${escHtml(av.titulo)}</h3>
             </div>
-            ${!av._esNacional && esLiderOMaster ? `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>` : ""}
+            ${accionesModeracion}
           </div>
-          <div class="post-meta">
-            Publicado por ${escHtml(av.autor || (av._esNacional ? "Dirección Nacional MUSA" : "Liderazgo MUSA"))} · ${fechaTxt}
-            ${esEventoInterno && (av.fechaEvento || av.lugarEvento) ? `<br>📅 ${escHtml(av.fechaEvento || "")} · 📍 ${escHtml(av.lugarEvento || "")}` : ""}
+          <div class="local-feed-author">
+            <span class="local-feed-avatar">${escHtml((av.autor || (av._esNacional ? "Red MUSA" : "Liderazgo MUSA")).trim().charAt(0).toUpperCase())}</span>
+            <div><strong>${escHtml(av.autor || (av._esNacional ? "Dirección Nacional MUSA" : "Liderazgo MUSA"))}</strong><div class="post-meta">${fechaTxt}</div></div>
           </div>
+          ${esEventoInterno && (av.fechaEvento || av.lugarEvento) ? `<div class="post-meta">📅 ${escHtml(av.fechaEvento || "")} · 📍 ${escHtml(av.lugarEvento || "")}</div>` : ""}
           <div class="aviso-body">${escHtml(av.mensaje)}</div>
           ${esEventoInterno ? `
             <div class="aviso-footer" style="margin-bottom:0.6rem;">
@@ -296,9 +312,10 @@ function cargarAvisosSede() {
             </div>
             <div class="aviso-comments">
               ${comentarios.map((c, idx) => {
+                if (c.archivado && currentUserRole !== "master") return "";
                 const esMio = (c.correo || "").toLowerCase() === myEmail;
                 return `<div class="aviso-comment-item"><div class="aviso-comment-content"><div class="aviso-comment-meta">${escHtml(c.autor)}</div><div>${escHtml(c.texto)}</div></div>
-                  ${(esMio || esLiderOMaster) ? `<div class="aviso-comment-actions">${esMio ? `<button type="button" class="comment-mini-btn edit" onclick="editarComentarioAviso('${av.id}', ${idx})">Editar</button>` : ""}<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx})">Borrar</button></div>` : ""}</div>`;
+                  ${(esMio || esLiderOMaster || currentUserRole === "master") ? `<div class="aviso-comment-actions">${esMio || esLiderOMaster ? `<button type="button" class="comment-mini-btn edit" onclick="editarComentarioAviso('${av.id}', ${idx})">Editar</button>` : ""}${currentUserRole === "master" ? `${c.archivado ? `<button type="button" class="comment-mini-btn" onclick="cambiarArchivoComentarioAviso('${av.id}', ${idx}, false)">Restaurar</button>` : `<button type="button" class="comment-mini-btn" onclick="cambiarArchivoComentarioAviso('${av.id}', ${idx}, true)">Archivar</button>`}<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx}, true)">Borrar permanentemente</button>` : `<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx})">Borrar</button>`}</div>` : ""}</div>`;
               }).join("")}
               <form class="aviso-comment-form" onsubmit="comentarAviso(event, '${av.id}')"><input type="text" required placeholder="Escribe un comentario o duda..." /><button type="submit" class="btn outline small">Comentar</button></form>
             </div>` : ""}
@@ -322,16 +339,24 @@ document.getElementById("aviso-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const st = document.getElementById("aviso-status"), btn = document.getElementById("aviso-submit-btn"), tipo = document.getElementById("aviso-prioridad").value;
   btn.disabled = true; st.textContent = "Publicando..."; st.className = "status-msg";
+  const payload = {
+    titulo: document.getElementById("aviso-titulo").value.trim(), tipo,
+    fechaEvento: tipo === "evento_interno" ? document.getElementById("aviso-ev-fecha").value.trim() : "",
+    lugarEvento: tipo === "evento_interno" ? document.getElementById("aviso-ev-lugar").value.trim() : "",
+    cupo: tipo === "evento_interno" ? Math.max(0, parseInt(document.getElementById("aviso-ev-cupo")?.value, 10) || 0) : 0,
+    mensaje: document.getElementById("aviso-contenido").value.trim()
+  };
   try {
-    await addDoc(collection(db, "avisos"), {
-      titulo: document.getElementById("aviso-titulo").value.trim(), tipo,
-      fechaEvento: tipo === "evento_interno" ? document.getElementById("aviso-ev-fecha").value.trim() : "",
-      lugarEvento: tipo === "evento_interno" ? document.getElementById("aviso-ev-lugar").value.trim() : "",
-      cupo: tipo === "evento_interno" ? Math.max(0, parseInt(document.getElementById("aviso-ev-cupo")?.value, 10) || 0) : 0,
-      mensaje: document.getElementById("aviso-contenido").value.trim(),
-      autor: currentUserData?.apodo || currentUserData?.nombre || "Líder MUSA",
-      enterados: [], participantes: [], comentarios: [], creadoEn: Date.now()
-    });
+    const editId = document.getElementById("aviso-id").value;
+    if (editId) {
+      await updateDoc(doc(db, "avisos", editId), payload);
+    } else {
+      await addDoc(collection(db, "avisos"), {
+        ...payload,
+        autor: currentUserData?.apodo || currentUserData?.nombre || "Líder MUSA",
+        enterados: [], participantes: [], comentarios: [], creadoEn: Date.now()
+      });
+    }
     e.target.reset(); cerrarModal("aviso-modal");
   } catch (err) { st.textContent = "Error al publicar."; st.className = "status-msg error"; }
   finally { btn.disabled = false; }
@@ -380,7 +405,40 @@ window.quitarParticipanteInterno = async (avisoId, correo, titulo) => {
   window.verParticipantesInternos(avisoId, titulo);
 };
 
-window.eliminarAviso = async (id) => { if (confirm("¿Eliminar este aviso?")) await deleteDoc(doc(db, "avisos", id)); };
+window.editarAviso = async (id) => {
+  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+  const snap = await getDoc(doc(db, "avisos", id));
+  if (!snap.exists()) { alert("El aviso ya no existe."); return; }
+  const aviso = snap.data();
+  document.getElementById("aviso-form").reset();
+  document.getElementById("aviso-id").value = id;
+  document.getElementById("aviso-titulo").value = aviso.titulo || "";
+  document.getElementById("aviso-prioridad").value = aviso.tipo || "normal";
+  document.getElementById("aviso-evento-fields").style.display = aviso.tipo === "evento_interno" ? "block" : "none";
+  document.getElementById("aviso-ev-fecha").value = aviso.fechaEvento || "";
+  document.getElementById("aviso-ev-lugar").value = aviso.lugarEvento || "";
+  document.getElementById("aviso-ev-cupo").value = aviso.cupo || 0;
+  document.getElementById("aviso-contenido").value = aviso.mensaje || "";
+  document.querySelector("#aviso-modal .modal-header h2").textContent = "EDITAR AVISO O EVENTO INTERNO";
+  document.getElementById("aviso-submit-btn").textContent = "Guardar cambios";
+  abrirModal("aviso-modal");
+};
+window.archivarAviso = async (id) => {
+  if (currentUserRole !== "master" || !confirm("¿Ocultar este aviso? Podrás restaurarlo después.")) return;
+  await ejecutarModeracion("No se pudo archivar el aviso.", () => updateDoc(doc(db, "avisos", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email }));
+};
+window.restaurarAviso = async (id) => {
+  if (currentUserRole !== "master") return;
+  await ejecutarModeracion("No se pudo restaurar el aviso.", () => updateDoc(doc(db, "avisos", id), { archivado: false, archivadoEn: null, archivadoPor: null }));
+};
+window.eliminarAvisoPermanentemente = async (id) => {
+  if (currentUserRole !== "master" || !confirm("¿Borrar PERMANENTEMENTE este aviso y todos sus comentarios? No se podrá restaurar.")) return;
+  await ejecutarModeracion("No se pudo borrar el aviso permanentemente.", () => deleteDoc(doc(db, "avisos", id)));
+};
+window.eliminarAviso = async (id) => {
+  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+  if (confirm("¿Eliminar este aviso permanentemente?")) await ejecutarModeracion("No se pudo eliminar el aviso.", () => deleteDoc(doc(db, "avisos", id)));
+};
 window.toggleEnterado = async (id, ya) => {
   const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
   let arr = Array.isArray(snap.data().enterados) ? snap.data().enterados : [];
@@ -395,16 +453,30 @@ window.comentarAviso = async (e, id) => {
   await updateDoc(ref, { comentarios }); inp.value = "";
 };
 window.editarComentarioAviso = async (id, idx) => {
+  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
   const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
   const comentarios = [...(snap.data().comentarios || [])]; if (!comentarios[idx]) return;
   const nuevo = prompt("Editar comentario:", comentarios[idx].texto);
   if (nuevo === null || !nuevo.trim()) return;
   comentarios[idx] = { ...comentarios[idx], texto: nuevo.trim() }; await updateDoc(ref, { comentarios });
 };
-window.borrarComentarioAviso = async (id, idx) => {
-  if (!confirm("¿Borrar este comentario?")) return;
-  const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
-  const comentarios = [...(snap.data().comentarios || [])]; comentarios.splice(idx, 1); await updateDoc(ref, { comentarios });
+window.cambiarArchivoComentarioAviso = async (id, idx, archivado) => {
+  if (currentUserRole !== "master") return;
+  await ejecutarModeracion("No se pudo actualizar el estado del comentario.", async () => {
+    const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
+    const comentarios = [...(snap.data().comentarios || [])]; if (!comentarios[idx]) return;
+    comentarios[idx] = { ...comentarios[idx], archivado, archivadoEn: archivado ? Date.now() : null, archivadoPor: archivado ? auth.currentUser.email : null };
+    await updateDoc(ref, { comentarios });
+  });
+};
+window.borrarComentarioAviso = async (id, idx, permanente = false) => {
+  if (permanente && currentUserRole !== "master") return;
+  if (!permanente && currentUserRole !== "master" && currentUserRole !== "lider") return;
+  if (!confirm(permanente ? "¿Borrar permanentemente este comentario?" : "¿Borrar este comentario?")) return;
+  await ejecutarModeracion("No se pudo borrar el comentario.", async () => {
+    const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
+    const comentarios = [...(snap.data().comentarios || [])]; comentarios.splice(idx, 1); await updateDoc(ref, { comentarios });
+  });
 };
 
 // ================= CHAT INTERNO CON BUSCADOR =================
@@ -550,27 +622,32 @@ async function cargarPostsAdmin() {
   const cont = document.getElementById("posts-admin-list"), snap = await getDocs(collection(db, "sitio"));
   const posts = [];
   snap.forEach((d) => { const data = d.data(); if (d.id.startsWith("post_") || data.tipo === "post") posts.push({ id: d.id, ...data }); });
-  posts.sort((a, b) => (b.fechaOrden || "").localeCompare(a.fechaOrden || "") || (b.creadoEn || 0) - (a.creadoEn || 0));
-  window.__postsAdminCache = posts;
+  const visibles = (currentUserRole === "master" ? posts : posts.filter((p) => !p.archivado))
+    .sort((a, b) => (b.fechaOrden || "").localeCompare(a.fechaOrden || "") || (b.creadoEn || 0) - (a.creadoEn || 0));
+  window.__postsAdminCache = visibles;
 
   const esMaster = currentUserRole === "master";
   const esLiderOMaster = esMaster || currentUserRole === "lider";
-  cont.innerHTML = posts.length ? posts.map((p) => `
+  cont.innerHTML = visibles.length ? visibles.map((p) => `
     <div class="post-item">
       <div class="post-item-info">
         <div class="post-meta">${escHtml(p.fecha || p.fechaOrden || "")}</div>
-        <h3>${escHtml(p.titulo)}</h3>
+        <h3>${escHtml(p.titulo)} ${p.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}</h3>
         <p style="font-size:0.88rem; color:var(--text-muted);">${escHtml(p.resumen || "")}</p>
       </div>
       <div class="post-item-actions">
         <a href="post.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" class="btn outline small">Ver</a>
         ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="editarPostAdmin('${p.id}')">Editar</button>` : ""}
-        ${esMaster ? `<button type="button" class="btn danger small" onclick="eliminarPostAdmin('${p.id}')">Eliminar</button>` : ""}
+        ${esMaster ? (p.archivado
+          ? `<button type="button" class="btn outline small" onclick="restaurarPostAdmin('${p.id}')">Restaurar</button>`
+          : `<button type="button" class="btn outline small" onclick="archivarPostAdmin('${p.id}')">Archivar</button>`) : ""}
+        ${esMaster ? `<button type="button" class="btn danger small" onclick="eliminarPostAdmin('${p.id}')">Borrar permanentemente</button>` : ""}
       </div>
     </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay publicaciones en el blog.</p>`;
 }
 
 window.editarPostAdmin = (id) => {
+  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
   const p = (window.__postsAdminCache || []).find((x) => x.id === id); if (!p) return;
   document.getElementById("post-id").value = p.id;
   document.getElementById("post-titulo").value = p.titulo || "";
@@ -587,7 +664,26 @@ window.editarPostAdmin = (id) => {
 };
 window.eliminarPostAdmin = async (id) => {
   if (currentUserRole !== "master") return;
-  if (confirm("¿Eliminar esta publicación?")) { await deleteDoc(doc(db, "sitio", id)); cargarPostsAdmin(); }
+  if (confirm("¿Borrar PERMANENTEMENTE esta publicación? No se podrá restaurar.")) {
+    await ejecutarModeracion("No se pudo borrar la publicación.", async () => {
+      await deleteDoc(doc(db, "sitio", id));
+      await cargarPostsAdmin();
+    });
+  }
+};
+window.archivarPostAdmin = async (id) => {
+  if (currentUserRole !== "master" || !confirm("¿Ocultar esta publicación? Podrás restaurarla después.")) return;
+  await ejecutarModeracion("No se pudo archivar la publicación.", async () => {
+    await updateDoc(doc(db, "sitio", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email });
+    await cargarPostsAdmin();
+  });
+};
+window.restaurarPostAdmin = async (id) => {
+  if (currentUserRole !== "master") return;
+  await ejecutarModeracion("No se pudo restaurar la publicación.", async () => {
+    await updateDoc(doc(db, "sitio", id), { archivado: false, archivadoEn: null, archivadoPor: null });
+    await cargarPostsAdmin();
+  });
 };
 
 // ================= PRÓXIMAS ACTIVIDADES + ANUNCIOS (CON CUPO Y BAJAS) =================
@@ -664,22 +760,30 @@ async function cargarEventosAdmin() {
   const cont = document.getElementById("events-admin-list"), snap = await getDocs(collection(db, "eventos"));
   allEventsCache = []; snap.forEach((d) => allEventsCache.push({ id: d.id, ...d.data() }));
   allEventsCache.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
+  const eventosVisibles = currentUserRole === "master" ? allEventsCache : allEventsCache.filter((ev) => !ev.archivado);
   const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
-  cont.innerHTML = allEventsCache.length ? allEventsCache.map((ev) => `
+  cont.innerHTML = eventosVisibles.length ? eventosVisibles.map((ev) => `
     <div class="post-item">
       <div class="post-item-info">
         <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.hora || "")} · ${escHtml(ev.lugar || "")}${ev.cupo > 0 ? ` · Cupo: ${ev.cupo}` : ""}</div>
-        <h3>${escHtml(ev.titulo)} ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""} ${ev.requiereQR ? `<span class="pill-tag qr">QR</span>` : ""}</h3>
+        <h3>${escHtml(ev.titulo)} ${ev.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""} ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""} ${ev.requiereQR ? `<span class="pill-tag qr">QR</span>` : ""}</h3>
         <p style="font-size:0.88rem; color:var(--text-muted);">${escHtml(ev.descripcionRapida || "")}</p>
       </div>
       <div class="post-item-actions">
         <button type="button" class="btn small" onclick="abrirInscritosEvento('${ev.id}', '${escHtml(ev.titulo)}')">${esLiderOMaster ? "Inscritos y Asistencia" : "Pasar Asistencia"}</button>
-        ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="editarEventoAdmin('${ev.id}')">Editar</button><button type="button" class="btn danger small" onclick="eliminarEventoAdmin('${ev.id}')">Eliminar</button>` : ""}
+        ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="editarEventoAdmin('${ev.id}')">Editar</button>` : ""}
+        ${currentUserRole === "master" ? (ev.archivado
+          ? `<button type="button" class="btn outline small" onclick="restaurarEventoAdmin('${ev.id}')">Restaurar</button>`
+          : `<button type="button" class="btn outline small" onclick="archivarEventoAdmin('${ev.id}')">Archivar</button>`) : ""}
+        ${currentUserRole === "master"
+          ? `<button type="button" class="btn danger small" onclick="borrarEventoPermanentemente('${ev.id}')">Borrar permanentemente</button>`
+          : currentUserRole === "lider" ? `<button type="button" class="btn danger small" onclick="eliminarEventoAdmin('${ev.id}')">Eliminar</button>` : ""}
       </div>
     </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades registradas.</p>`;
 }
 
 window.editarEventoAdmin = (id) => {
+  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
   const ev = allEventsCache.find((x) => x.id === id); if (!ev) return;
   document.getElementById("ev-id").value = ev.id;
   document.getElementById("ev-destacar").checked = Boolean(ev.destacar);
@@ -705,11 +809,51 @@ window.editarEventoAdmin = (id) => {
   document.getElementById("ev-submit-btn").textContent = "Guardar cambios";
   abrirModal("evento-modal");
 };
-window.eliminarEventoAdmin = async (id) => { if (confirm("¿Eliminar este evento?")) { await deleteDoc(doc(db, "eventos", id)); cargarEventosAdmin(); } };
+window.archivarEventoAdmin = async (id) => {
+  if (currentUserRole !== "master" || !confirm("¿Ocultar este evento? Podrás restaurarlo después.")) return;
+  await ejecutarModeracion("No se pudo archivar el evento.", async () => {
+    await updateDoc(doc(db, "eventos", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email });
+    await cargarEventosAdmin();
+  });
+};
+window.restaurarEventoAdmin = async (id) => {
+  if (currentUserRole !== "master") return;
+  await ejecutarModeracion("No se pudo restaurar el evento.", async () => {
+    await updateDoc(doc(db, "eventos", id), { archivado: false, archivadoEn: null, archivadoPor: null });
+    await cargarEventosAdmin();
+  });
+};
+async function eliminarRegistrosDeEvento(eventId) {
+  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", eventId)));
+  for (let inicio = 0; inicio < snap.docs.length; inicio += 400) {
+    const batch = writeBatch(db);
+    snap.docs.slice(inicio, inicio + 400).forEach((registro) => batch.delete(registro.ref));
+    await batch.commit();
+  }
+}
+window.eliminarEventoAdmin = async (id) => {
+  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+  if (!confirm("¿Eliminar permanentemente este evento y sus inscripciones? Para conservarlo y poder restaurarlo, usa Archivar.")) return;
+  await ejecutarModeracion("No se pudo completar la eliminación. Algunos registros podrían haberse borrado; verifica el evento y sus inscripciones.", async () => {
+    await eliminarRegistrosDeEvento(id);
+    await deleteDoc(doc(db, "eventos", id));
+    await cargarEventosAdmin();
+  });
+};
+window.borrarEventoPermanentemente = async (id) => {
+  if (currentUserRole !== "master" || !confirm("¿Borrar PERMANENTEMENTE el evento y sus registros de inscripción/asistencia? No se podrá restaurar.")) return;
+  await ejecutarModeracion("No se pudo completar la eliminación. Algunos registros podrían haberse borrado; verifica el evento y sus inscripciones.", async () => {
+    await eliminarRegistrosDeEvento(id);
+    await deleteDoc(doc(db, "eventos", id));
+    await cargarEventosAdmin();
+  });
+};
 
 // Anuncios carrusel (pop-up)
 document.getElementById("open-anuncio-modal-btn").addEventListener("click", () => {
   document.getElementById("anuncio-form").reset(); document.getElementById("anuncio-id").value = "";
+  document.getElementById("anuncio-form-heading").textContent = "ANUNCIO DEL CARRUSEL";
+  document.getElementById("anuncio-submit-btn").textContent = "Publicar anuncio";
   anuncioImgBase64 = ""; renderAnuncioImgPreview(); document.getElementById("anuncio-btn-fields").style.display = "none";
   abrirModal("anuncio-modal");
 });
@@ -741,12 +885,54 @@ document.getElementById("anuncio-form").addEventListener("submit", async (e) => 
 
 async function cargarAnunciosAdmin() {
   const cont = document.getElementById("anuncios-admin-list"), snap = await getDocs(collection(db, "anuncios_carrusel"));
-  const arr = []; snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
-  cont.innerHTML = arr.length ? `<h4 style="color:var(--musa-deep-purple); margin-bottom:0.65rem;">Anuncios en el carrusel</h4>` + arr.map((a) => `
-    <div class="post-item"><div class="post-item-info"><h3>${escHtml(a.titulo)}</h3><p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(a.descripcionRapida || "")}</p></div>
-    <div class="post-item-actions"><button type="button" class="btn danger small" onclick="borrarAnuncio('${a.id}')">Eliminar</button></div></div>`).join("") : "";
+  allAdsCache = []; snap.forEach((d) => allAdsCache.push({ id: d.id, ...d.data() }));
+  const esMaster = currentUserRole === "master";
+  const anunciosVisibles = esMaster ? allAdsCache : allAdsCache.filter((a) => !a.archivado);
+  cont.innerHTML = anunciosVisibles.length ? `<h4 style="color:var(--musa-deep-purple); margin-bottom:0.65rem;">Anuncios en el carrusel</h4>` + anunciosVisibles.map((a) => `
+    <div class="post-item"><div class="post-item-info"><h3>${escHtml(a.titulo)} ${a.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}</h3><p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(a.descripcionRapida || "")}</p></div>
+    <div class="post-item-actions"><button type="button" class="btn outline small" onclick="editarAnuncio('${a.id}')">Editar</button>
+    ${esMaster ? (a.archivado ? `<button type="button" class="btn outline small" onclick="restaurarAnuncio('${a.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarAnuncio('${a.id}')">Archivar</button>`) : ""}
+    ${esMaster ? `<button type="button" class="btn danger small" onclick="borrarAnuncio('${a.id}')">Borrar permanentemente</button>` : `<button type="button" class="btn danger small" onclick="borrarAnuncio('${a.id}')">Eliminar</button>`}</div></div>`).join("") : "";
 }
-window.borrarAnuncio = async (id) => { await deleteDoc(doc(db, "anuncios_carrusel", id)); cargarAnunciosAdmin(); };
+window.editarAnuncio = (id) => {
+  const anuncio = allAdsCache.find((item) => item.id === id);
+  if (!anuncio || (currentUserRole !== "master" && currentUserRole !== "lider")) return;
+  document.getElementById("anuncio-id").value = id;
+  document.getElementById("anuncio-titulo").value = anuncio.titulo || "";
+  document.getElementById("anuncio-desc").value = anuncio.descripcionRapida || "";
+  anuncioImgBase64 = (anuncio.imagen || "").startsWith("data:") ? anuncio.imagen : "";
+  document.getElementById("anuncio-img-url").value = anuncioImgBase64 ? "" : (anuncio.imagen || "");
+  document.getElementById("anuncio-mostrar-btn").checked = Boolean(anuncio.mostrarBoton);
+  document.getElementById("anuncio-btn-texto").value = anuncio.botonTexto || "Conoce Más";
+  document.getElementById("anuncio-btn-link").value = anuncio.botonLink || "";
+  document.getElementById("anuncio-btn-fields").style.display = anuncio.mostrarBoton ? "grid" : "none";
+  document.getElementById("anuncio-form-heading").textContent = "EDITAR ANUNCIO";
+  document.getElementById("anuncio-submit-btn").textContent = "Guardar cambios";
+  renderAnuncioImgPreview();
+  abrirModal("anuncio-modal");
+};
+window.archivarAnuncio = async (id) => {
+  if (currentUserRole !== "master" || !confirm("¿Ocultar este anuncio? Podrás restaurarlo después.")) return;
+  await ejecutarModeracion("No se pudo archivar el anuncio.", async () => {
+    await updateDoc(doc(db, "anuncios_carrusel", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email });
+    await cargarAnunciosAdmin();
+  });
+};
+window.restaurarAnuncio = async (id) => {
+  if (currentUserRole !== "master") return;
+  await ejecutarModeracion("No se pudo restaurar el anuncio.", async () => {
+    await updateDoc(doc(db, "anuncios_carrusel", id), { archivado: false, archivadoEn: null, archivadoPor: null });
+    await cargarAnunciosAdmin();
+  });
+};
+window.borrarAnuncio = async (id) => {
+  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+  if (!confirm(currentUserRole === "master" ? "¿Borrar PERMANENTEMENTE este anuncio?" : "¿Eliminar este anuncio?")) return;
+  await ejecutarModeracion("No se pudo borrar el anuncio.", async () => {
+    await deleteDoc(doc(db, "anuncios_carrusel", id));
+    await cargarAnunciosAdmin();
+  });
+};
 
 // ================= INSCRITOS, BAJAS CON REAPERTURA Y ESCÁNER QR =================
 document.getElementById("close-reg-modal").addEventListener("click", () => cerrarModal("registrations-modal"));
