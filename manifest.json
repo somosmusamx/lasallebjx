@@ -2,7 +2,7 @@
   "name": "Portal de Miembros | MUSA La Salle Bajío",
   "short_name": "Portal MUSA",
   "description": "Portal de recursos, foro de dudas y programa PARES MUSA.",
-  "start_url": "./portal.html",
+  "start_url": "./admin.html",
   "display": "standalone",
   "background_color": "#fcfbf5",
   "theme_color": "#4a145c",
