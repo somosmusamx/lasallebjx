@@ -6,7 +6,7 @@
   <title>Panel Editorial | MUSA La Salle Bajío</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
     :root {
@@ -84,7 +84,106 @@
       background: var(--musa-deep-purple); color: #ffffff; font-size: 0.7rem; font-weight: 800;
       text-transform: uppercase; padding: 0.22rem 0.65rem; border-radius: 999px;
     }
-    .topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex: 0 0 auto; min-width: 0; }
+    .topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex: 0 0 auto; min-width: 0; flex-wrap: wrap; }
+
+    /* BOTÓN DE NOTIFICACIONES (MOCKUP) Y CHAT EXTERNO */
+    .notif-pill-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+      border: 2px solid var(--musa-deep-purple);
+      padding: 0.42rem 0.6rem 0.42rem 1.05rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      font-family: inherit;
+      min-height: 44px;
+      box-shadow: 0 5px 14px rgba(74, 20, 92, 0.18);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+    .notif-pill-btn.has-notifs { display: inline-flex; }
+    .notif-pill-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(74, 20, 92, 0.24); }
+    .notif-pill-count {
+      background: #b80f0a;
+      color: #ffffff;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 0.35rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.76rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .topbar-chat-btn.is-active {
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+    }
+
+    /* TARJETAS DE NOTIFICACIONES (MOCKUP) */
+    .notif-card {
+      background: #f6eff9;
+      border: 1.5px solid var(--musa-deep-purple);
+      border-left: 11px solid var(--musa-deep-purple);
+      border-radius: 22px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 0.9rem;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+    .notif-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(74, 20, 92, 0.12);
+    }
+    .notif-card-badge {
+      display: inline-block;
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.76rem;
+      padding: 0.28rem 1.25rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.6rem;
+    }
+    .notif-card-title {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: #121212;
+      margin-bottom: 0.65rem;
+      line-height: 1.3;
+    }
+    .notif-card-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.45rem 1.35rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .notif-card-meta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #121212;
+    }
 
     /* Navegación por secciones */
     .admin-menu-dropdown { position: relative; width: auto; }
@@ -98,7 +197,7 @@
       opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-0.35rem);
       transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
     }
-    #admin-menu-trigger { display: inline-flex; min-width: 7rem; }
+    #admin-menu-trigger { display: inline-flex; min-width: 6.2rem; }
     .admin-menu-dropdown.open .admin-menu-panel { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
     .menu-group-title {
       font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
@@ -130,17 +229,53 @@
       margin-bottom: 1.25rem; overflow: hidden; box-shadow: 0 10px 28px rgba(74, 20, 92, 0.07);
       transition: box-shadow 180ms ease, transform 180ms ease;
     }
-    .card-collapsible:hover { box-shadow: 0 14px 34px rgba(74, 20, 92, 0.11); transform: translateY(-1px); }
+    .card-collapsible:hover { box-shadow: 0 14px 34px rgba(74, 20, 92, 0.11); }
     .card-section-heading {
       padding: 1.2rem 1.4rem; margin: 0;
       border-bottom: 1px solid var(--musa-lilac-soft);
       background: linear-gradient(105deg, rgba(239, 229, 245, 0.8), #ffffff 78%);
     }
+    /* COLAPSABLES (<details>) */
+    details.card-collapsible > summary.card-section-heading {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      user-select: none;
+      border-bottom: none;
+    }
+    details.card-collapsible[open] > summary.card-section-heading {
+      border-bottom: 1px solid var(--musa-lilac-soft);
+    }
+    details.card-collapsible > summary.card-section-heading::-webkit-details-marker { display: none; }
+    .collapse-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--musa-deep-purple);
+      background: var(--musa-lilac-soft);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .collapse-indicator::after {
+      content: "▾";
+      display: inline-block;
+      transition: transform 180ms ease;
+    }
+    details.card-collapsible[open] .collapse-indicator::after {
+      transform: rotate(180deg);
+    }
+
     .summary-title {
       font-family: 'Anton', Impact, sans-serif; font-size: clamp(1.15rem, 3.6vw, 1.38rem); color: var(--musa-deep-purple);
       letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 0.5rem;
     }
-    .card-body { padding: 0 1.35rem 1.35rem; }
+    .card-body { padding: 1.15rem 1.35rem 1.35rem; }
     .card-desc { font-size: 0.89rem; color: var(--text-muted); margin-bottom: 1.15rem; }
 
     /* ETIQUETAS DE CUPO */
@@ -149,52 +284,234 @@
     .cupo-tag.low { background: #fffaeb; color: var(--warning); border: 1px solid var(--warning); }
     .cupo-tag.full { background: #fef3f2; color: var(--danger); border: 1px solid var(--danger); }
 
-    /* AVISOS Y EVENTOS INTERNOS */
-    .aviso-card { border: 1.8px solid var(--musa-lilac); border-radius: 16px; padding: 1.2rem; background: var(--musa-cream); margin-bottom: 1.05rem; }
-    .aviso-card.is-importante { border: 2px solid var(--rejected-red); background: #fff5f6; }
-    .aviso-card.is-evento-interno { border: 2px solid var(--musa-blue); background: #f4f7fd; }
-    .aviso-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.55rem; }
-    .aviso-badge {
-      display: inline-block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
-      letter-spacing: 0.04em; padding: 0.2rem 0.65rem; border-radius: 999px; margin-right: 0.4rem;
-      background: var(--musa-deep-purple); color: #ffffff;
+    /* INICIO: TARJETAS DE AVISOS / IMPORTANTE / ACTIVIDAD (MOCKUPS) */
+    .aviso-card {
+      position: relative;
+      border: 1.5px solid var(--musa-deep-purple);
+      border-radius: 26px;
+      padding: 1.35rem 1.25rem 1.15rem;
+      background: #f6eff9;
+      margin-top: 1.5rem;
+      margin-bottom: 1.6rem;
+      box-shadow: 0 6px 18px rgba(74, 20, 92, 0.06);
     }
-    .aviso-badge.importante { background: var(--rejected-red); }
-    .aviso-badge.interno { background: var(--musa-blue); }
-    .aviso-title { font-size: 1.1rem; color: var(--musa-deep-purple); font-weight: 800; margin-top: 0.35rem; }
-    .aviso-card.is-importante .aviso-title { color: var(--rejected-red); }
-    .aviso-body { font-size: 0.94rem; color: var(--text-dark); white-space: pre-wrap; margin-bottom: 0.9rem; word-wrap: break-word; }
-    .aviso-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; padding-top: 0.8rem; border-top: 1px solid rgba(74, 20, 92, 0.14); }
-    .enterado-btn {
-      background: #ffffff; color: var(--musa-deep-purple); border: 1.8px solid var(--musa-deep-purple);
-      padding: 0.45rem 0.95rem; border-radius: 999px; font-weight: 800; font-size: 0.8rem;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px;
+    .aviso-card.is-importante {
+      background: #f8a7a2;
+      border-color: var(--musa-deep-purple);
     }
-    .enterado-btn.is-checked { background: var(--step-green); border-color: var(--step-green); color: #ffffff; }
-    .enterados-names { font-size: 0.78rem; color: var(--text-muted); }
-    .aviso-comments { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px dashed var(--musa-lilac); }
+    .aviso-card.is-evento-interno {
+      background: #f6eff9;
+      border-color: var(--musa-deep-purple);
+    }
+    .aviso-floating-badge {
+      position: absolute;
+      top: -15px;
+      right: 22px;
+      padding: 0.3rem 1.45rem;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1.5px solid var(--musa-deep-purple);
+      box-shadow: 0 4px 10px rgba(74, 20, 92, 0.14);
+      background: #5395d8;
+      color: #121212;
+      z-index: 2;
+    }
+    .aviso-floating-badge.importante {
+      background: #dd5d5d;
+      color: #121212;
+    }
+    .aviso-floating-badge.interno {
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+    }
+    .aviso-floating-badge.nacional {
+      background: var(--musa-blue);
+      color: #ffffff;
+    }
+    .aviso-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.7rem;
+      padding-right: 0.25rem;
+    }
+    .aviso-title {
+      font-size: 1.32rem;
+      color: #121212;
+      font-weight: 900;
+      line-height: 1.2;
+      margin-top: 0.1rem;
+    }
+    .aviso-inner-box {
+      background: #ffffff;
+      border: 1.3px solid var(--musa-deep-purple);
+      border-radius: 22px;
+      padding: 1.1rem 1.15rem;
+      margin-bottom: 0.85rem;
+    }
+    .aviso-body {
+      font-size: 0.96rem;
+      color: #1f1627;
+      white-space: pre-wrap;
+      margin-bottom: 1rem;
+      word-wrap: break-word;
+    }
+    .aviso-inner-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .aviso-author-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+    .aviso-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--musa-lilac);
+      color: #121212;
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .aviso-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .aviso-avatar.sm { width: 24px; height: 24px; font-size: 0.7rem; }
+    .aviso-author-meta {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #121212;
+      line-height: 1.25;
+    }
+    .aviso-action-pill {
+      background: #a8db9f;
+      color: #121212;
+      border: 1.3px solid var(--musa-deep-purple);
+      padding: 0.45rem 1.35rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-height: 40px;
+      font-family: inherit;
+      transition: transform 140ms ease, filter 140ms ease;
+    }
+    .aviso-action-pill:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(0.97); }
+    .aviso-action-pill:disabled { opacity: 0.6; cursor: not-allowed; }
+    .aviso-action-pill.is-checked {
+      background: var(--step-green);
+      border-color: var(--step-green);
+      color: #ffffff;
+    }
+    .aviso-sub-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.7rem;
+      padding-top: 0.65rem;
+      border-top: 1px dashed rgba(74, 20, 92, 0.22);
+    }
+    .enterados-names { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+
+    /* COMENTARIOS Y RESPUESTAS */
+    .aviso-comments { margin-top: 0.35rem; }
+    .aviso-comments-title {
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: #121212;
+      margin-bottom: 0.5rem;
+    }
     .aviso-comment-item {
-      background: #ffffff; border: 1px solid var(--musa-lilac-soft); border-radius: 12px;
-      padding: 0.65rem 0.85rem; margin-bottom: 0.5rem; font-size: 0.85rem;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; flex-wrap: wrap;
+      background: #ffffff;
+      border: 1.2px solid var(--musa-deep-purple);
+      border-radius: 20px;
+      padding: 0.65rem 0.95rem;
+      margin-bottom: 0.55rem;
+      font-size: 0.86rem;
     }
-    .aviso-comment-content { flex: 1; min-width: 180px; word-wrap: break-word; }
-    .aviso-comment-meta { font-size: 0.74rem; font-weight: 700; color: var(--musa-deep-purple); margin-bottom: 0.15rem; }
-    .aviso-comment-actions { display: flex; gap: 0.45rem; flex-shrink: 0; }
+    .aviso-comment-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .aviso-comment-head {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.25rem;
+    }
+    .aviso-comment-meta { font-size: 0.76rem; font-weight: 800; color: #121212; }
+    .aviso-comment-text { color: #2b2233; word-wrap: break-word; padding-left: 0.15rem; }
+    .aviso-comment-actions { display: flex; gap: 0.5rem; flex-shrink: 0; align-items: center; flex-wrap: wrap; }
     .comment-mini-btn {
-      background: none; border: none; font-size: 0.76rem; font-weight: 700;
-      cursor: pointer; text-decoration: underline; font-family: inherit; padding: 0.2rem 0.3rem;
+      background: none; border: none; font-size: 0.76rem; font-weight: 800;
+      cursor: pointer; text-decoration: underline; font-family: inherit; padding: 0.15rem 0.25rem;
+      color: var(--musa-deep-purple);
     }
     .comment-mini-btn.edit { color: var(--musa-blue); }
     .comment-mini-btn.del { color: var(--danger); }
 
-    .aviso-comment-form { display: flex; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap; width: 100%; }
+    .aviso-replies-wrap {
+      margin-top: 0.55rem;
+      margin-left: 0.85rem;
+      padding-left: 0.75rem;
+      border-left: 2.5px solid var(--musa-lilac);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .aviso-reply-item {
+      background: #f9f4fc;
+      border: 1px solid rgba(74, 20, 92, 0.25);
+      border-radius: 14px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+    .replying-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: #ffffff;
+      border: 1px dashed var(--musa-deep-purple);
+      border-radius: 12px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--musa-deep-purple);
+      margin-top: 0.5rem;
+    }
+    .replying-banner.is-visible { display: flex; }
+
+    .aviso-comment-form { display: flex; gap: 0.5rem; margin-top: 0.55rem; flex-wrap: wrap; width: 100%; }
     .aviso-comment-form input {
-      flex: 1 1 180px; min-width: 0; padding: 0.58rem 0.85rem;
-      border: 1.5px solid var(--musa-lilac); border-radius: 999px;
+      flex: 1 1 180px; min-width: 0; padding: 0.58rem 0.95rem;
+      border: 1.3px solid var(--musa-deep-purple); border-radius: 999px;
       font-size: 16px; background: #ffffff; font-family: inherit;
     }
     .aviso-comment-form button { flex-shrink: 0; }
+    .moderation-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
     @media (max-width: 480px) {
       .aviso-comment-form { flex-direction: column; }
       .aviso-comment-form input, .aviso-comment-form button { width: 100%; justify-content: center; }
@@ -277,14 +594,14 @@
       background: var(--musa-deep-purple); color: #ffffff; border: 2px solid var(--musa-deep-purple);
       padding: 0.65rem 1.3rem; border-radius: 999px; font-weight: 700; font-size: 0.86rem;
       cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; font-family: inherit;
-      min-height: 40px;
+      min-height: 44px;
     }
     .btn.outline { background: transparent; color: var(--musa-deep-purple); }
     .btn.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
     .btn.danger-solid { background: var(--rejected-red); border-color: var(--rejected-red); color: #ffffff; }
     .btn.success { background: var(--success); border-color: var(--success); color: #ffffff; }
     .btn.warning { background: #fffaeb; border-color: var(--warning); color: var(--warning); }
-    .btn.small { padding: 0.45rem 0.95rem; font-size: 0.8rem; min-height: 36px; }
+    .btn.small { padding: 0.45rem 0.95rem; font-size: 0.8rem; min-height: 40px; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .status-msg { margin-top: 0.85rem; font-size: 0.88rem; font-weight: 700; }
@@ -325,7 +642,7 @@
     .prop-detail-block strong { display: block; color: var(--musa-deep-purple); font-size: 0.78rem; text-transform: uppercase; margin-bottom: 0.2rem; }
 
     /* IMÁGENES Y LISTADOS */
-    .images-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 1.05rem; margin-bottom: 1.4rem; }
+    .images-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 1.05rem; margin-bottom: 1.4rem; }
     .img-slot { border: 1.5px solid var(--musa-lilac); border-radius: 16px; padding: 1rem; background: var(--musa-cream); display: flex; flex-direction: column; gap: 0.65rem; }
     .img-slot-title { font-weight: 800; font-size: 0.9rem; color: var(--musa-deep-purple); }
     .img-preview-box {
@@ -341,7 +658,7 @@
     .post-thumb { position: relative; height: 92px; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--musa-lilac); background: #ffffff; }
     .post-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .post-thumb-remove {
-      position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%;
+      position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border-radius: 50%;
       border: none; background: rgba(31, 22, 39, 0.82); color: #ffffff; font-weight: 800; cursor: pointer; line-height: 1;
     }
 
@@ -359,6 +676,7 @@
     }
     .pill-tag.qr { background: var(--success); }
     .pill-tag.member { background: var(--musa-blue); }
+    .pill-tag.warn { background: var(--warning); }
     .post-item-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
 
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
@@ -367,7 +685,7 @@
     table.musa-table th { font-size: 0.74rem; text-transform: uppercase; color: var(--musa-deep-purple); background: var(--musa-lilac-soft); }
     .att-checkbox { width: 22px; height: 22px; accent-color: var(--success); cursor: pointer; }
 
-    /* PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI + QR) */
+    /* PERFIL + CREDENCIAL LOCAL */
     .perfil-grid-layout { display: grid; grid-template-columns: 1.2fr 0.9fr; gap: 1.5rem; align-items: start; }
     @media (max-width: 780px) { .perfil-grid-layout { grid-template-columns: 1fr; } }
     .profile-avatar-lg {
@@ -396,11 +714,11 @@
     .sede-cred-qr { width: 120px; height: 120px; margin: 0.65rem auto 0.25rem; display: block; border-radius: 10px; border: 1px solid var(--musa-lilac-soft); padding: 4px; background: #ffffff; }
     .sede-cred-foot { background: var(--musa-deep-purple); color: var(--musa-lilac-soft); font-size: 0.68rem; font-weight: 700; padding: 0.5rem; text-transform: uppercase; }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(31, 22, 39, 0.72); z-index: 100; display: none; align-items: center; justify-content: center; padding: 0.75rem; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(31, 22, 39, 0.72); z-index: 120; display: none; align-items: center; justify-content: center; padding: 0.75rem; }
     .modal-backdrop.open { display: flex; }
     .modal-box { background: #ffffff; border: 2px solid var(--musa-lilac); border-radius: 22px; max-width: 820px; width: 100%; padding: 1.5rem; max-height: 90vh; overflow-y: auto; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 0.75rem; }
-    .modal-close { background: var(--musa-lilac-soft); color: var(--musa-deep-purple); border: none; width: 34px; height: 34px; border-radius: 50%; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+    .modal-close { background: var(--musa-lilac-soft); color: var(--musa-deep-purple); border: none; width: 42px; height: 42px; border-radius: 50%; font-weight: 800; cursor: pointer; flex-shrink: 0; }
 
     #qr-reader { width: 100%; max-width: 420px; margin: 0 auto 1rem; border-radius: 14px; overflow: hidden; border: 2px solid var(--musa-lilac); }
     .scan-result-card { display: none; border: 2px solid var(--success); background: #ecfdf3; border-radius: 16px; padding: 1.2rem; margin-top: 1rem; }
@@ -410,79 +728,40 @@
     .scan-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; font-size: 0.9rem; margin-bottom: 1rem; }
     @media (max-width: 560px) { .scan-info-grid { grid-template-columns: 1fr; } }
 
-    @media (max-width: 680px) {
-      .topbar { padding: 0.75rem 1rem; }
-      .header-logos img { height: 28px; }
-      .topbar-actions, .admin-menu-dropdown { width: 100%; min-width: 0; }
-      .admin-main { padding: 0 0.75rem; margin-top: 1.1rem; }
-      .card-section-heading { padding: 1rem 1.1rem; }
-      .card-body { padding: 0 1.1rem 1.2rem; }
-      .modal-box { padding: 1.2rem; }
-      .post-item-actions .btn { flex: 1 1 auto; }
-    }
-
     /* Ajustes de legibilidad y uso táctil */
     body { background-image: linear-gradient(180deg, #f8f2fa 0, var(--musa-cream) 24rem); }
-    :where(.admin-main, .modal-box, .card-body, .card-collapsible, .prop-card, .post-item) {
-      min-width: 0;
-      max-width: 100%;
-    }
-    :where(.summary-title, .topbar-brand, .aviso-title, .aviso-body, .post-item h3, .prop-detail-block, .card-desc, .chat-bubble, .chat-header) {
-      overflow-wrap: anywhere;
-    }
-    .images-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); }
-    .btn, .enterado-btn, .menu-nav-btn { min-height: 44px; }
+    :where(.admin-main, .modal-box, .card-body, .card-collapsible, .prop-card, .post-item) { min-width: 0; max-width: 100%; }
+    :where(.summary-title, .topbar-brand, .aviso-title, .aviso-body, .post-item h3, .prop-detail-block, .card-desc, .chat-bubble, .chat-header) { overflow-wrap: anywhere; }
     .btn {
-      max-width: 100%;
-      min-width: 0;
-      white-space: normal;
-      line-height: 1.35;
+      max-width: 100%; min-width: 0; white-space: normal; line-height: 1.35;
       box-shadow: 0 5px 14px rgba(74, 20, 92, 0.12);
       transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
     }
     .btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(74, 20, 92, 0.18); }
     .btn.outline:hover { background: var(--musa-lilac-soft); }
     .btn:active { transform: translateY(0); }
-    .btn.small { min-height: 44px; }
-    .modal-close { width: 44px; height: 44px; }
-    .post-thumb-remove { width: 40px; height: 40px; }
-    .comment-mini-btn { min-height: 40px; padding: 0.45rem 0.5rem; }
     button, a.btn, label.btn { touch-action: manipulation; }
-    .topbar-actions { min-width: 0; }
     .form-group input:disabled, .form-group textarea:disabled { color: #382d3e; opacity: 1; }
     .form-row > *, .form-row-3 > *, .section-toolbar > *, .post-item-actions > * { min-width: 0; }
-    .section-toolbar > .btn, .post-item-actions > .btn { flex: 0 1 auto; }
-    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-      outline: 3px solid var(--musa-blue);
-      outline-offset: 2px;
-    }
-    .form-group input:not([type="checkbox"]):not([type="color"]):focus,
-    .form-group select:focus, .form-group textarea:focus,
-    .chat-search-input:focus, .chat-input-bar input:focus, .aviso-comment-form input:focus {
-      border-color: var(--musa-purple-mid);
-      box-shadow: 0 0 0 3px rgba(115, 45, 136, 0.14);
-    }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--musa-blue); outline-offset: 2px; }
 
     @media (max-width: 680px) {
-      .topbar-actions { flex: 0 0 100%; }
+      .topbar { padding: 0.75rem 1rem; }
+      .header-logos img { height: 28px; }
       .topbar-left { width: 100%; }
-      .admin-menu-dropdown { width: 100%; }
+      .topbar-actions { width: 100%; flex: 0 0 100%; justify-content: space-between; }
+      .topbar-actions > .btn, .topbar-actions > .notif-pill-btn { flex: 1 1 auto; }
+      .admin-menu-dropdown { flex: 1 1 auto; }
       #admin-menu-trigger { width: 100%; justify-content: center; }
-      .admin-menu-panel { left: 0; right: auto; width: 100%; min-width: 0; max-width: 100%; }
-      .menu-nav-btn {
-        flex: 0 0 auto;
-        justify-content: space-between;
-        text-align: left;
-        white-space: normal;
-        padding: 0.65rem 0.75rem;
-      }
-      .images-grid { grid-template-columns: minmax(0, 1fr); }
-      .admin-main { width: 100%; }
-      .card-body { padding-right: 1rem; padding-left: 1rem; }
-      .section-toolbar > .btn, .post-item-actions > .btn, .img-slot-actions > .btn, .img-slot-actions > label.btn { flex: 1 1 100%; }
+      .admin-menu-panel { left: auto; right: 0; width: min(20rem, calc(100vw - 1.5rem)); min-width: 0; }
+      .admin-main { padding: 0 0.75rem; margin-top: 1.1rem; }
+      .card-section-heading { padding: 1rem 1.1rem; }
+      .card-body { padding: 1rem 1rem 1.15rem; }
       .modal-backdrop { padding: 0.5rem; }
       .modal-box { max-height: 92vh; padding: 1rem; }
-      .modal-header { align-items: flex-start; }
+      .aviso-card { padding: 1.35rem 0.95rem 1rem; }
+      .aviso-floating-badge { right: 14px; font-size: 0.75rem; padding: 0.25rem 1.1rem; }
+      .section-toolbar > .btn, .post-item-actions > .btn, .img-slot-actions > .btn, .img-slot-actions > label.btn { flex: 1 1 100%; }
     }
     @media (max-width: 900px) {
       #prop-form .form-row-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -490,8 +769,7 @@
     }
     @media (max-width: 680px) {
       #prop-form .form-row-3 { grid-template-columns: minmax(0, 1fr); }
-      #prop-form .form-row-3 .form-group:first-child { grid-column: auto; }
-      #prop-form .form-row-3 .form-group:last-child { grid-column: auto; }
+      #prop-form .form-row-3 .form-group:first-child, #prop-form .form-row-3 .form-group:last-child { grid-column: auto; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
@@ -557,11 +835,22 @@
     </div>
   </div>
 
-  <!-- POP-UP PUBLICAR AVISO / EVENTO INTERNO -->
+  <!-- MODAL NOTIFICACIONES -->
+  <div id="notif-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <h2 class="display-title" style="font-size:1.3rem; color:var(--musa-deep-purple);">NOTIFICACIONES PENDIENTES</h2>
+        <button type="button" class="modal-close" id="close-notif-modal">✕</button>
+      </div>
+      <div id="notif-modal-list"></div>
+    </div>
+  </div>
+
+  <!-- POP-UP PUBLICAR AVISO / ACTIVIDAD INTERNA -->
   <div id="aviso-modal" class="modal-backdrop">
     <div class="modal-box" style="max-width:560px;">
       <div class="modal-header">
-        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">PUBLICAR AVISO O EVENTO INTERNO</h2>
+        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">PUBLICAR AVISO O ACTIVIDAD</h2>
         <button type="button" class="modal-close" id="close-aviso-modal">✕</button>
       </div>
       <form id="aviso-form">
@@ -572,7 +861,7 @@
           <select id="aviso-prioridad" required>
             <option value="normal">Aviso normal</option>
             <option value="importante">Aviso importante (resaltado)</option>
-            <option value="evento_interno">Evento interno (con confirmación y asistencia QR por credencial)</option>
+            <option value="evento_interno">Actividad (con registro y asistencia QR por credencial)</option>
           </select>
         </div>
         <div id="aviso-evento-fields" style="display:none;">
@@ -585,7 +874,7 @@
             <input type="number" id="aviso-ev-cupo" min="0" value="0" placeholder="Ej. 20" />
           </div>
         </div>
-        <div class="form-group"><label for="aviso-contenido">Mensaje / Detalles</label><textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado o detalles del evento interno..."></textarea></div>
+        <div class="form-group"><label for="aviso-contenido">Mensaje / Detalles</label><textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado o detalles de la actividad..."></textarea></div>
         <button type="submit" class="btn" id="aviso-submit-btn" style="width:100%; justify-content:center;">Publicar</button>
         <p id="aviso-status" class="status-msg"></p>
       </form>
@@ -882,14 +1171,20 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" class="notif-pill-btn" id="notif-trigger-btn">
+          <span>Notificaciones</span>
+          <span class="notif-pill-count" id="notif-badge-count">0</span>
+        </button>
+
+        <button type="button" class="btn outline small topbar-chat-btn" id="topbar-chat-btn">Chat</button>
+
         <div class="admin-menu-dropdown" id="admin-menu-dropdown">
           <button type="button" class="btn small" id="admin-menu-trigger">
             Menú <span id="menu-total-notif" class="notif-dot" style="display:none;">0</span> ▾
           </button>
           <div class="admin-menu-panel" id="main-tabs">
-            <div class="menu-group-title">Comunicación</div>
-            <button type="button" class="menu-nav-btn" data-tab="avisos" id="tab-btn-avisos">Avisos y Eventos Internos</button>
-            <button type="button" class="menu-nav-btn" data-tab="chat" id="tab-btn-chat">Chat Interno</button>
+            <div class="menu-group-title">Principal</div>
+            <button type="button" class="menu-nav-btn" data-tab="avisos" id="tab-btn-avisos">Inicio</button>
 
             <div class="menu-group-title">Actividades y Propuestas</div>
             <button type="button" class="menu-nav-btn" data-tab="actividades" id="tab-btn-actividades">Próximas Actividades</button>
@@ -919,14 +1214,14 @@
     </header>
 
     <main class="admin-main">
-      <!-- PESTAÑA 0: AVISOS Y EVENTOS INTERNOS -->
+      <!-- PESTAÑA 0: INICIO (AVISOS Y ACTIVIDADES INTERNAS) -->
       <section id="tab-avisos" class="panel-section">
         <section class="card-collapsible">
-          <h2 class="card-section-heading"><span class="summary-title">PORTAL DE AVISOS Y EVENTOS INTERNOS</span></h2>
+          <h2 class="card-section-heading"><span class="summary-title">INICIO</span></h2>
           <div class="card-body">
             <div class="section-toolbar">
-              <p class="card-desc" style="margin-bottom:0;">Comunicados de MUSA La Salle Bajío, eventos internos y avisos nacionales vigentes.</p>
-              <button type="button" class="btn small" id="open-aviso-modal-btn" style="display:none;">+ Publicar aviso / evento interno</button>
+              <p class="card-desc" style="margin-bottom:0;">Comunicados de MUSA La Salle Bajío, actividades internas y avisos nacionales vigentes.</p>
+              <button type="button" class="btn small" id="open-aviso-modal-btn" style="display:none;">+ Publicar aviso / actividad</button>
             </div>
             <div id="avisos-list">Cargando avisos...</div>
           </div>
@@ -1008,7 +1303,7 @@
         </section>
       </section>
 
-      <!-- PESTAÑA 4: PROPUESTAS (FORMATO MUSA LA SALLE BAJÍO) -->
+      <!-- PESTAÑA 4: PROPUESTAS (FORMULARIO COLAPSABLE) -->
       <section id="tab-propuestas" class="panel-section">
         <div id="propuestas-master-view" style="display:none;">
           <section class="card-collapsible">
@@ -1021,8 +1316,11 @@
         </div>
 
         <div id="propuestas-member-view" style="display:none;">
-          <section class="card-collapsible" id="prop-form-details">
-            <h2 class="card-section-heading"><span class="summary-title" id="prop-form-heading">PROPONER UN EVENTO / ACTIVIDAD</span></h2>
+          <details class="card-collapsible" id="prop-form-details">
+            <summary class="card-section-heading">
+              <span class="summary-title" id="prop-form-heading">PROPONER UN EVENTO / ACTIVIDAD</span>
+              <span class="collapse-indicator">Abrir / Cerrar</span>
+            </summary>
             <div class="card-body">
               <form id="prop-form">
                 <input type="hidden" id="prop-edit-id" />
@@ -1100,7 +1398,7 @@
                 <p id="prop-status" class="status-msg"></p>
               </form>
             </div>
-          </section>
+          </details>
 
           <section class="card-collapsible">
             <h2 class="card-section-heading"><span class="summary-title">MIS PROPUESTAS ENVIADAS</span></h2>
@@ -1109,7 +1407,7 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 5: EQUIPO MUSA -->
+      <!-- PESTAÑA 5: EQUIPO MUSA (LÍDERES Y MIEMBROS COLAPSABLE) -->
       <section id="tab-equipo" class="panel-section">
         <section class="card-collapsible" id="pwd-requests-card" style="display:none; border-color:var(--warning);">
           <h2 class="card-section-heading"><span class="summary-title" style="color:var(--warning);">SOLICITUDES DE CAMBIO DE CONTRASEÑA</span></h2>
@@ -1124,8 +1422,11 @@
           </div>
         </section>
 
-        <section class="card-collapsible">
-          <h2 class="card-section-heading"><span class="summary-title">LÍDERES Y MIEMBROS REGISTRADOS</span></h2>
+        <details class="card-collapsible" id="team-registered-details">
+          <summary class="card-section-heading">
+            <span class="summary-title">LÍDERES Y MIEMBROS REGISTRADOS</span>
+            <span class="collapse-indicator">Abrir / Cerrar</span>
+          </summary>
           <div class="card-body">
             <div class="section-toolbar">
               <button type="button" class="btn small" id="open-team-modal-btn">+ Registrar líder o miembro</button>
@@ -1133,7 +1434,7 @@
             </div>
             <div id="team-admin-list">Cargando...</div>
           </div>
-        </section>
+        </details>
 
         <section class="card-collapsible">
           <h2 class="card-section-heading"><span class="summary-title">HISTORIAL DE BAJAS</span></h2>
@@ -1141,7 +1442,7 @@
         </section>
       </section>
 
-      <!-- PESTAÑA 6: MI PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI + QR) -->
+      <!-- PESTAÑA 6: MI PERFIL + CREDENCIAL LOCAL -->
       <section id="tab-perfil" class="panel-section">
         <section class="card-collapsible">
           <h2 class="card-section-heading"><span class="summary-title">MI PERFIL Y CREDENCIAL LOCAL</span></h2>
