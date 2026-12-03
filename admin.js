@@ -23,19 +23,27 @@ let currentUserDocId = null;
 let currentUserData = null;
 let currentUserRole = "miembro";
 let allUsersCache = [];
+let allEventsCache = [];
 let activeChatRoomId = null;
 let unsubscribeChat = null;
 let currentRegistradosEventId = null;
 let currentRegistradosEventTitle = "";
 let currentRegistradosList = [];
+let miembroAsistenciaList = [];
 let qrScanner = null;
+let qrScanMode = "lider";
 
 let perfilFotoBase64 = "";
 let blogImagenSubidaBase64 = "";
 let imgsSubidasBase64 = {
   logoHeaderMusa: "",
   logoGrupos: "",
-  fotoPortada: ""
+  fotoPortada: "",
+  fotoQuienes: "",
+  fotoEnfermeria: "",
+  fotoEje1: "",
+  fotoEje2: "",
+  fotoEje3: ""
 };
 
 function generarPassword(length = 10) {
@@ -213,6 +221,7 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById("topbar-role-badge").textContent = currentUserRole.toUpperCase();
 
   const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
+  document.getElementById("nav-btn-asistencia-miembro").style.display = !esLiderOMaster ? "flex" : "none";
   document.getElementById("aviso-form-wrap").style.display = esLiderOMaster ? "block" : "none";
   document.getElementById("nav-btn-eventos").style.display = esLiderOMaster ? "flex" : "none";
   document.getElementById("nav-btn-equipo").style.display = esLiderOMaster ? "flex" : "none";
@@ -224,7 +233,9 @@ onAuthStateChanged(auth, async (user) => {
   cargarPropuestas();
   renderChatSidebar("");
 
-  if (esLiderOMaster) {
+  if (!esLiderOMaster) {
+    await cargarEventosParaMiembro();
+  } else {
     cargarEventosAdmin();
     cargarPadronYSolicitudes();
     cargarBlogAdmin();
@@ -261,6 +272,8 @@ function cargarAvisosNacionalesEnSede() {
             <div class="aviso-body">${escHtml(av.texto)}</div>
           </div>`).join("")
       : `<p style="color:var(--text-muted); font-size:0.88rem;">Sin avisos nacionales dirigidos a tu rol por ahora.</p>`;
+  }, () => {
+    cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem;">No se pudieron cargar los avisos nacionales.</p>`;
   });
 }
 
@@ -293,6 +306,8 @@ function cargarAvisos() {
         </div>
       `;
     }).join("");
+  }, () => {
+    cont.innerHTML = `<p style="color:var(--danger); font-size:0.9rem;">Error al cargar avisos locales.</p>`;
   });
 }
 
@@ -630,7 +645,81 @@ document.getElementById("perfil-form").addEventListener("submit", async (e) => {
   }
 });
 
-// ================= 5. EVENTOS Y ASISTENCIA =================
+// ================= PASE DE ASISTENCIA PARA MIEMBRO LOCAL (SOLO ASISTENCIA) =================
+async function cargarEventosParaMiembro() {
+  const sel = document.getElementById("miembro-ev-select");
+  if (!sel) return;
+  const snap = await getDocs(collection(db, "eventos"));
+  allEventsCache = [];
+  snap.forEach((d) => allEventsCache.push({ id: d.id, ...d.data() }));
+  allEventsCache.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
+
+  if (!allEventsCache.length) {
+    sel.innerHTML = `<option value="">No hay actividades disponibles</option>`;
+    document.getElementById("miembro-asistencia-lista").innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem;">Sin actividades locales registradas.</p>`;
+    return;
+  }
+
+  sel.innerHTML = allEventsCache.map((ev) => `<option value="${escHtml(ev.id)}">${escHtml(ev.titulo)} (${escHtml(ev.fecha || "")})</option>`).join("");
+  sel.onchange = () => cargarListaAsistenciaMiembro(sel.value);
+  await cargarListaAsistenciaMiembro(sel.value);
+}
+
+async function cargarListaAsistenciaMiembro(eventId) {
+  const wrap = document.getElementById("miembro-asistencia-lista");
+  if (!eventId) return;
+  wrap.innerHTML = `<p style="font-size:0.85rem; color:var(--text-muted);">Cargando lista...</p>`;
+  const snap = await getDocs(collection(db, "registros_eventos"));
+  miembroAsistenciaList = [];
+  snap.forEach((d) => {
+    const data = d.data();
+    if (data.eventoId === eventId) miembroAsistenciaList.push({ id: d.id, ...data });
+  });
+
+  if (!miembroAsistenciaList.length) {
+    wrap.innerHTML = `<p style="font-size:0.88rem; color:var(--text-muted);">Aún no hay inscritos en esta actividad.</p>`;
+    return;
+  }
+
+  wrap.innerHTML = `
+    <div class="table-wrap">
+      <table class="musa-table">
+        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Asistencia</th></tr></thead>
+        <tbody>
+          ${miembroAsistenciaList.map((r) => `
+            <tr>
+              <td><strong>${escHtml(r.nombre)}</strong></td>
+              <td>${escHtml(r.matricula || "-")}</td>
+              <td>
+                <button type="button" class="btn small ${r.asistio ? "success" : "outline"}" onclick="marcarAsistenciaMiembro('${r.id}', ${!r.asistio})">
+                  ${r.asistio ? "✓ Asistió" : "Marcar asistencia"}
+                </button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+window.marcarAsistenciaMiembro = async (regId, estado) => {
+  await updateDoc(doc(db, "registros_eventos", regId), { asistio: estado });
+  const item = miembroAsistenciaList.find((r) => r.id === regId);
+  if (item) item.asistio = estado;
+  const selVal = document.getElementById("miembro-ev-select")?.value;
+  if (selVal) await cargarListaAsistenciaMiembro(selVal);
+};
+
+document.getElementById("miembro-scan-qr-btn")?.addEventListener("click", () => {
+  const evId = document.getElementById("miembro-ev-select")?.value;
+  if (!evId) return;
+  qrScanMode = "miembro";
+  currentRegistradosEventId = evId;
+  abrirModalQR();
+});
+
+// ================= 5. EVENTOS Y ASISTENCIA (LÍDER / MASTER) =================
 function agregarPreguntaExtraRow(texto = "") {
   const wrap = document.getElementById("ev-extra-q-list");
   const div = document.createElement("div");
@@ -765,13 +854,13 @@ async function cargarEventosAdmin() {
   const lista = [];
   snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
   lista.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
+  allEventsCache = lista;
 
   if (!lista.length) {
     cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">No hay eventos creados aún.</p>`;
     return;
   }
 
-  window.__eventosCache = lista;
   cont.innerHTML = lista.map((ev) => `
     <div class="aviso-card">
       <div class="aviso-head">
@@ -790,7 +879,7 @@ async function cargarEventosAdmin() {
 }
 
 window.editarEvento = (id) => {
-  const ev = (window.__eventosCache || []).find((x) => x.id === id);
+  const ev = allEventsCache.find((x) => x.id === id);
   if (!ev) return;
   document.getElementById("ev-edit-id").value = ev.id;
   document.getElementById("ev-titulo").value = ev.titulo || "";
@@ -900,9 +989,9 @@ document.getElementById("export-csv-btn").addEventListener("click", () => {
   a.click();
 });
 
-// ESCÁNER QR EVENTOS LOCALES
+// ESCÁNER QR EVENTOS LOCALES (MIEMBRO Y LÍDER)
 const qrModal = document.getElementById("qr-scanner-modal");
-document.getElementById("open-qr-scanner-btn").addEventListener("click", () => {
+function abrirModalQR() {
   qrModal.classList.add("open");
   const resEl = document.getElementById("qr-scan-result");
   resEl.style.display = "none";
@@ -910,8 +999,15 @@ document.getElementById("open-qr-scanner-btn").addEventListener("click", () => {
   qrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, async (decodedText) => {
     const parts = decodedText.split("|");
     if (parts[0] === "MUSA" && parts[1] === currentRegistradosEventId && parts[2]) {
-      await window.toggleAsistencia(parts[2], true);
+      await updateDoc(doc(db, "registros_eventos", parts[2]), { asistio: true });
       const reg = currentRegistradosList.find((r) => r.id === parts[2]);
+      if (reg) reg.asistio = true;
+      if (qrScanMode === "miembro") {
+        const selVal = document.getElementById("miembro-ev-select")?.value;
+        if (selVal) await cargarListaAsistenciaMiembro(selVal);
+      } else {
+        renderTablaRegistrados();
+      }
       resEl.textContent = `✓ Asistencia registrada: ${reg?.nombre || parts[2]}`;
       resEl.className = "scan-result ok";
       resEl.style.display = "block";
@@ -921,6 +1017,11 @@ document.getElementById("open-qr-scanner-btn").addEventListener("click", () => {
       resEl.style.display = "block";
     }
   }).catch(() => {});
+}
+
+document.getElementById("open-qr-scanner-btn").addEventListener("click", () => {
+  qrScanMode = "lider";
+  abrirModalQR();
 });
 
 document.getElementById("close-qr-scanner-btn").addEventListener("click", async () => {
@@ -1232,35 +1333,33 @@ window.eliminarPostBlog = async (id) => {
   cargarBlogAdmin();
 };
 
+const IMAGENES_CAMPOS = [
+  { key: "logoHeaderMusa", inputId: "img-logo-musa", fileId: "img-logo-musa-file", prevId: "prev-img-logo-musa" },
+  { key: "logoGrupos", inputId: "img-logo-grupos", fileId: "img-logo-grupos-file", prevId: "prev-img-logo-grupos" },
+  { key: "fotoPortada", inputId: "img-portada", fileId: "img-portada-file", prevId: "prev-img-portada" },
+  { key: "fotoQuienes", inputId: "img-quienes", fileId: "img-quienes-file", prevId: "prev-img-quienes" },
+  { key: "fotoEnfermeria", inputId: "img-enfermeria", fileId: "img-enfermeria-file", prevId: "prev-img-enfermeria" },
+  { key: "fotoEje1", inputId: "img-eje1", fileId: "img-eje1-file", prevId: "prev-img-eje1" },
+  { key: "fotoEje2", inputId: "img-eje2", fileId: "img-eje2-file", prevId: "prev-img-eje2" },
+  { key: "fotoEje3", inputId: "img-eje3", fileId: "img-eje3-file", prevId: "prev-img-eje3" }
+];
+
 function actualizarPreviewsSitio() {
-  const mUrl = document.getElementById("img-logo-musa").value.trim();
-  const gUrl = document.getElementById("img-logo-grupos").value.trim();
-  const pUrl = document.getElementById("img-portada").value.trim();
-  document.getElementById("prev-img-logo-musa").src = imgsSubidasBase64.logoHeaderMusa || mUrl || "";
-  document.getElementById("prev-img-logo-grupos").src = imgsSubidasBase64.logoGrupos || gUrl || "";
-  document.getElementById("prev-img-portada").src = imgsSubidasBase64.fotoPortada || pUrl || "";
+  IMAGENES_CAMPOS.forEach((cfg) => {
+    const urlVal = (document.getElementById(cfg.inputId)?.value || "").trim();
+    const prevEl = document.getElementById(cfg.prevId);
+    if (prevEl) prevEl.src = imgsSubidasBase64[cfg.key] || urlVal || "";
+  });
 }
 
-document.getElementById("img-logo-musa").addEventListener("input", actualizarPreviewsSitio);
-document.getElementById("img-logo-grupos").addEventListener("input", actualizarPreviewsSitio);
-document.getElementById("img-portada").addEventListener("input", actualizarPreviewsSitio);
-
-document.getElementById("img-logo-musa-file").addEventListener("change", (e) => {
-  leerImagenComprimida(e.target.files[0], 500, 0.82, (dataUrl) => {
-    imgsSubidasBase64.logoHeaderMusa = dataUrl;
-    actualizarPreviewsSitio();
-  });
-});
-document.getElementById("img-logo-grupos-file").addEventListener("change", (e) => {
-  leerImagenComprimida(e.target.files[0], 500, 0.82, (dataUrl) => {
-    imgsSubidasBase64.logoGrupos = dataUrl;
-    actualizarPreviewsSitio();
-  });
-});
-document.getElementById("img-portada-file").addEventListener("change", (e) => {
-  leerImagenComprimida(e.target.files[0], 960, 0.8, (dataUrl) => {
-    imgsSubidasBase64.fotoPortada = dataUrl;
-    actualizarPreviewsSitio();
+IMAGENES_CAMPOS.forEach((cfg) => {
+  document.getElementById(cfg.inputId)?.addEventListener("input", actualizarPreviewsSitio);
+  document.getElementById(cfg.fileId)?.addEventListener("change", (e) => {
+    const maxDim = cfg.key.startsWith("logo") ? 500 : 900;
+    leerImagenComprimida(e.target.files[0], maxDim, 0.8, (dataUrl) => {
+      imgsSubidasBase64[cfg.key] = dataUrl;
+      actualizarPreviewsSitio();
+    });
   });
 });
 
@@ -1268,15 +1367,12 @@ async function cargarSitioTextosYImagenes() {
   const imgSnap = await getDoc(doc(db, "sitio", "imagenes"));
   if (imgSnap.exists()) {
     const d = imgSnap.data();
-    const mVal = d.logoHeaderMusa || d.logo || "";
-    const gVal = d.logoGrupos || "";
-    const pVal = d.fotoPortada || "";
-    document.getElementById("img-logo-musa").value = mVal.startsWith("data:") ? "" : mVal;
-    document.getElementById("img-logo-grupos").value = gVal.startsWith("data:") ? "" : gVal;
-    document.getElementById("img-portada").value = pVal.startsWith("data:") ? "" : pVal;
-    imgsSubidasBase64.logoHeaderMusa = mVal.startsWith("data:") ? mVal : "";
-    imgsSubidasBase64.logoGrupos = gVal.startsWith("data:") ? gVal : "";
-    imgsSubidasBase64.fotoPortada = pVal.startsWith("data:") ? pVal : "";
+    IMAGENES_CAMPOS.forEach((cfg) => {
+      const raw = cfg.key === "logoHeaderMusa" ? (d.logoHeaderMusa || d.logo || "") : (d[cfg.key] || "");
+      const inp = document.getElementById(cfg.inputId);
+      if (inp) inp.value = raw.startsWith("data:") ? "" : raw;
+      imgsSubidasBase64[cfg.key] = raw.startsWith("data:") ? raw : "";
+    });
     actualizarPreviewsSitio();
   }
 
@@ -1295,15 +1391,13 @@ async function cargarSitioTextosYImagenes() {
 document.getElementById("imgs-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("imgs-status");
-  const logoMusa = imgsSubidasBase64.logoHeaderMusa || document.getElementById("img-logo-musa").value.trim();
-  const logoGrupos = imgsSubidasBase64.logoGrupos || document.getElementById("img-logo-grupos").value.trim();
-  const fotoPortada = imgsSubidasBase64.fotoPortada || document.getElementById("img-portada").value.trim();
-  await setDoc(doc(db, "sitio", "imagenes"), {
-    logoHeaderMusa: logoMusa,
-    logo: logoMusa,
-    logoGrupos,
-    fotoPortada
-  }, { merge: true });
+  const payload = {};
+  IMAGENES_CAMPOS.forEach((cfg) => {
+    const urlVal = (document.getElementById(cfg.inputId)?.value || "").trim();
+    payload[cfg.key] = imgsSubidasBase64[cfg.key] || urlVal || "";
+  });
+  payload.logo = payload.logoHeaderMusa || "";
+  await setDoc(doc(db, "sitio", "imagenes"), payload, { merge: true });
   statusEl.textContent = "¡Imágenes guardadas!";
   statusEl.className = "status-msg ok";
 });
