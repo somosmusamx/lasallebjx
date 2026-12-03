@@ -164,54 +164,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
-
 @media (max-width: 780px) {
-  .site-header {
-    padding: 0.55rem 0.75rem !important;
-  }
   .site-header-inner {
     display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    justify-content: space-between !important;
+    flex-direction: column !important;
     align-items: center !important;
-    gap: 0.4rem !important;
+    justify-content: center !important;
+    gap: 0.65rem !important;
   }
   .header-logos {
     display: flex !important;
+    justify-content: center !important;
     align-items: center !important;
-    gap: 0.35rem !important;
-    width: auto !important;
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-  }
-  .header-logos img {
-    height: 24px !important;
-    width: auto !important;
+    width: 100% !important;
   }
   .header-nav-right {
     display: flex !important;
     flex-direction: row !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
     align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 0.35rem !important;
-    width: auto !important;
-    flex: 0 0 auto !important;
-    margin-left: auto !important;
-  }
-  .header-nav-right .comunidad-trigger,
-  .header-nav-right a.musa-btn,
-  .header-nav-right a,
-  .header-nav-right button {
-    padding: 0.35rem 0.75rem !important;
-    font-size: 0.76rem !important;
-    min-height: 34px !important;
-    white-space: nowrap !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
+    margin-left: 0 !important;
   }
   .comunidad-menu {
-    right: 0 !important;
-    left: auto !important;
-    min-width: 150px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    min-width: 165px !important;
   }
 }
