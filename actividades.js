@@ -117,22 +117,37 @@ document.getElementById("carousel-next").addEventListener("click", () => {
   reiniciarAutoplay();
 });
 
-function renderCupoBadge(ev) {
-  const cupoMax = Number(ev.cupoMaximo || 0);
-  if (!cupoMax || cupoMax <= 0) return "";
-  const ocupados = Number(ev.inscritosCount || 0);
+function renderCupoBadge(ev, conteoRealMap) {
+  const cupoMax = parseInt(ev.cupo || ev.cupoMaximo || "0", 10) || 0;
+  if (cupoMax <= 0) return "";
+  const ocupados = conteoRealMap.get(ev.id) ?? 0;
   const disponibles = Math.max(0, cupoMax - ocupados);
-  const lleno = disponibles <= 0;
-  return `<div class="cupo-badge ${lleno ? "is-full" : ""}">${lleno ? "CUPO LLENO" : `${disponibles} ${disponibles === 1 ? "lugar disponible" : "lugares disponibles"}`}</div>`;
+
+  if (disponibles <= 0) {
+    return `<div class="cupo-badge is-full">CUPO LLENO</div>`;
+  }
+  if (disponibles <= 5 || disponibles / cupoMax <= 0.25) {
+    return `<div class="cupo-badge is-low">POCOS LUGARES (${disponibles})</div>`;
+  }
+  return `<div class="cupo-badge">CUPO LIMITADO (${disponibles} disp.)</div>`;
 }
 
 async function cargarDatos() {
   const container = document.getElementById("activities-container");
   try {
-    const [eventosSnap, sitioSnap] = await Promise.all([
+    const [eventosSnap, sitioSnap, anunciosSnap, registrosSnap] = await Promise.all([
       getDocs(collection(db, "eventos")),
-      getDocs(collection(db, "sitio"))
+      getDocs(collection(db, "sitio")),
+      getDocs(collection(db, "anuncios_carrusel")).catch(() => ({ forEach: () => {} })),
+      getDocs(collection(db, "registros_eventos")).catch(() => ({ forEach: () => {} }))
     ]);
+
+    const conteoRealMap = new Map();
+    registrosSnap.forEach((docSnap) => {
+      const evId = docSnap.data()?.eventoId;
+      if (evId) conteoRealMap.set(evId, (conteoRealMap.get(evId) || 0) + 1);
+    });
+
     const eventos = [];
     eventosSnap.forEach((docSnap) => eventos.push({ id: docSnap.id, ...docSnap.data() }));
     eventos.sort((a, b) => (a.fechaOrden || "9999-99-99").localeCompare(b.fechaOrden || "9999-99-99"));
@@ -143,6 +158,9 @@ async function cargarDatos() {
       const d = docSnap.data();
       if (docSnap.id === "imagenes") fsImages = d || {};
       else if (docSnap.id.startsWith("anuncio_") || d.tipo === "anuncio") anuncios.push({ id: docSnap.id, ...d });
+    });
+    anunciosSnap.forEach((docSnap) => {
+      anuncios.push({ id: docSnap.id, ...docSnap.data() });
     });
     anuncios.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
 
@@ -167,7 +185,7 @@ async function cargarDatos() {
       ...anuncios.map((a) => ({
         etiqueta: "Anuncio",
         titulo: a.titulo,
-        descripcion: a.descripcion,
+        descripcion: a.descripcionRapida || a.descripcion || "",
         imagen: a.imagen,
         mostrarBoton: Boolean(a.mostrarBoton && a.botonLink),
         botonTexto: a.botonTexto || "Conoce Más",
@@ -215,7 +233,7 @@ async function cargarDatos() {
                     ${ev.fecha ? `<div><strong>Fecha:</strong> ${ev.fecha}</div>` : ""}
                     ${ev.hora ? `<div><strong>Hora:</strong> ${ev.hora}</div>` : ""}
                     ${ev.lugar ? `<div><strong>Lugar:</strong> ${ev.lugar}</div>` : ""}
-                    ${renderCupoBadge(ev)}
+                    ${renderCupoBadge(ev, conteoRealMap)}
                   </div>
                   <p class="event-desc">${ev.descripcionRapida || ""}</p>
                 </div>
