@@ -143,12 +143,6 @@
     }
     @media (max-width: 780px) {
       .musa-hero-grid { grid-template-columns: 1fr; }
-      .comunidad-menu {
-        left: 0 !important;
-        right: auto !important;
-        min-width: 175px;
-        max-width: calc(100vw - 2rem);
-      }
     }
     .musa-hero-left {
       padding: 3.5rem 2rem;
@@ -363,6 +357,30 @@
   </style>
   <link rel="stylesheet" href="preview-mobile.css">
   <link rel="stylesheet" href="musa-visual.css">
+  <style>
+    @media (max-width: 780px) {
+      .site-header-inner {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+      }
+      .header-logos {
+        width: auto !important;
+        flex: 0 1 auto !important;
+      }
+      .header-nav-right {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        margin-left: auto !important;
+      }
+      .comunidad-menu {
+        right: 0 !important;
+        left: auto !important;
+      }
+    }
+  </style>
 </head>
 <body>
 
