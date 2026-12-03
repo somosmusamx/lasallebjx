@@ -121,7 +121,23 @@
     .form-title { font-weight: 900; font-size: 1.45rem; color: var(--ev-accent); margin-bottom: 0.3rem; text-transform: uppercase; padding-right: 2rem; }
     .form-group { margin-bottom: 0.95rem; }
     .form-group label { display: block; font-size: 0.83rem; font-weight: 700; color: var(--text-dark); margin-bottom: 0.3rem; }
-    .form-group input, .form-group select { width: 100%; padding: 0.7rem 0.9rem; border: 1.5px solid rgba(0, 0, 0, 0.18); border-radius: 12px; font-family: 'Inter', sans-serif; font-size: 16px; background: #ffffff; }
+    .form-group input[type="text"], .form-group input[type="email"], .form-group select, .form-group textarea {
+      width: 100%; padding: 0.7rem 0.9rem; border: 1.5px solid rgba(0, 0, 0, 0.18);
+      border-radius: 12px; font-family: 'Inter', sans-serif; font-size: 16px; background: #ffffff;
+    }
+    .dyn-options-list { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.25rem; }
+    .dyn-option-label {
+      display: inline-flex !important; align-items: center; gap: 0.5rem;
+      font-size: 0.88rem !important; font-weight: 600 !important; color: var(--text-dark);
+      margin-bottom: 0 !important; cursor: pointer;
+    }
+    .dyn-option-label input[type="radio"], .dyn-option-label input[type="checkbox"] {
+      width: 18px; height: 18px; accent-color: var(--ev-accent); cursor: pointer; flex-shrink: 0;
+    }
+    .dyn-q-img {
+      max-width: 100%; max-height: 220px; border-radius: 12px;
+      border: 1.5px solid rgba(74, 20, 92, 0.25); display: block; margin: 0.4rem 0 0.65rem;
+    }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
     @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; gap: 0; } }
     .status-msg { margin-top: 0.75rem; font-weight: 700; font-size: 0.88rem; text-align: center; }
