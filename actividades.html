@@ -17,6 +17,7 @@
       --text-dark: #1f1627;
       --text-muted: #4b3f54;
       --success: #067647;
+      --warning: #b54708;
       --danger: #b42318;
     }
 
@@ -82,7 +83,8 @@
     .page-header { max-width: 960px; width: 100%; margin: 1.75rem auto 1.25rem; padding: 0 1.25rem; text-align: center; }
     .page-header h1 { font-weight: 900; font-size: clamp(2rem, 5.5vw, 3.2rem); color: var(--musa-blue-pastel); letter-spacing: -0.02em; line-height: 1.08; }
 
-    .carousel-band { width: 100%; background-color: var(--musa-lilac); padding: 1.75rem 1rem; margin-bottom: 2.25rem; display: none; }
+    /* CARRUSEL LILA PASTEL SUAVE */
+    .carousel-band { width: 100%; background-color: #f3e8fa; border-top: 1.5px solid #e4d0f2; border-bottom: 1.5px solid #e4d0f2; padding: 1.75rem 1rem; margin-bottom: 2.25rem; display: none; }
     .carousel-band.has-items { display: block; }
     .carousel-shell { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 1rem; }
     .carousel-arrow {
@@ -96,18 +98,18 @@
     .carousel-flyer {
       width: 100%; aspect-ratio: 4 / 5; border-radius: 22px; overflow: hidden; background: #cfd7df;
       display: flex; align-items: center; justify-content: center; color: var(--text-dark);
-      font-weight: 700; font-size: 0.9rem; text-align: center; padding: 0.75rem; box-shadow: 0 8px 20px rgba(74, 20, 92, 0.12);
+      font-weight: 700; font-size: 0.9rem; text-align: center; padding: 0.75rem; box-shadow: 0 8px 20px rgba(74, 20, 92, 0.1);
     }
     .carousel-flyer img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .carousel-body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
     .carousel-badge {
-      background: rgba(74, 20, 92, 0.14); color: var(--musa-deep-purple); font-size: 0.75rem; font-weight: 800;
+      background: rgba(74, 20, 92, 0.12); color: var(--musa-deep-purple); font-size: 0.75rem; font-weight: 800;
       text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0.75rem; border-radius: 999px;
     }
     .carousel-title { font-weight: 900; font-size: clamp(1.5rem, 4vw, 2.55rem); color: var(--musa-deep-purple); line-height: 1.05; letter-spacing: -0.02em; }
     .carousel-desc { font-size: 0.98rem; color: var(--text-dark); max-width: 520px; }
     .carousel-dots { display: flex; justify-content: center; gap: 0.45rem; margin-top: 1.15rem; }
-    .carousel-dot { width: 9px; height: 9px; border-radius: 50%; border: none; background: rgba(74, 20, 92, 0.3); cursor: pointer; }
+    .carousel-dot { width: 9px; height: 9px; border-radius: 50%; border: none; background: rgba(74, 20, 92, 0.25); cursor: pointer; }
     .carousel-dot.is-active { background: var(--musa-deep-purple); width: 24px; border-radius: 999px; }
 
     @media (max-width: 720px) {
@@ -142,11 +144,16 @@
     .event-meta { font-size: 0.92rem; color: var(--text-dark); margin-bottom: 0.65rem; }
     .event-meta div { margin-bottom: 0.2rem; }
     .event-meta strong { font-weight: 700; }
+
+    /* ETIQUETAS DE CUPO */
     .cupo-badge {
       display: inline-block; margin-top: 0.35rem; padding: 0.22rem 0.75rem; border-radius: 999px;
       font-size: 0.78rem; font-weight: 800; background: #ecfdf3; color: var(--success); border: 1px solid var(--success);
+      text-transform: uppercase;
     }
+    .cupo-badge.is-low { background: #fffaeb; color: var(--warning); border-color: var(--warning); }
     .cupo-badge.is-full { background: #fef3f2; color: var(--danger); border-color: var(--danger); }
+
     .event-desc { font-size: 0.93rem; color: var(--text-muted); }
     .event-actions { display: flex; justify-content: flex-end; margin-top: 0.35rem; }
     .empty-card { background: #ffffff; border: 1.8px solid var(--musa-deep-purple); border-radius: 22px; padding: 2.5rem 1.5rem; text-align: center; color: var(--text-muted); }
