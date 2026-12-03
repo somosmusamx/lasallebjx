@@ -268,6 +268,7 @@
       .musa-carousel-btn { width: 36px; height: 36px; font-size: 1.3rem; }
     }
   </style>
+  <link rel="stylesheet" href="preview-mobile.css">
 </head>
 <body>
 
@@ -409,7 +410,7 @@
         console.error("Error cargando publicación:", err);
       }
 
-      if (!post) { mostrarError("No se encontró la publicación solicitada."); return; }
+      if (!post || post.archivado) { mostrarError("No se encontró la publicación solicitada."); return; }
 
       document.title = `${post.titulo || "Publicación"} | MUSA La Salle Bajío`;
       document.getElementById("post-tags").innerHTML = (post.tags || []).map((t) => `<span class="musa-tag">${t}</span>`).join("");
