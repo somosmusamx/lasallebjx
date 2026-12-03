@@ -163,3 +163,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+@media (max-width: 780px) {
+  .site-header-inner {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+  .header-logos {
+    width: auto !important;
+    flex: 0 1 auto !important;
+  }
+  .header-nav-right {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+  .comunidad-menu {
+    right: 0 !important;
+    left: auto !important;
+  }
+}
