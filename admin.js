@@ -18,6 +18,7 @@ const secondaryAuth = getAuth(secondaryApp);
 
 const MASTER_EMAIL = (ORG_CONFIG?.masterEmail || "lasallebjx@somosmusa.com.mx").toLowerCase();
 const CREDENTIALS_API_URL = ORG_CONFIG?.credentialsApiUrl || "https://api.somosmusa.com.mx/enviar_credenciales.php";
+const WA_GROUP_LINK = ORG_CONFIG?.whatsappGroupUrl || "https://chat.whatsapp.com/BfCqKdq1b1C5liTS6GgRO0";
 
 let currentUserDocId = null;
 let currentUserData = null;
@@ -80,6 +81,16 @@ function leerImagenComprimida(file, maxDim = 800, quality = 0.8, callback) {
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+// Ciclos académicos La Salle Bajío: Febrero-Junio (mes 1 = feb) y Agosto-Diciembre (mes 7 = ago)
+function obtenerClaveCicloActual() {
+  const ahora = new Date();
+  const anio = ahora.getFullYear();
+  const mes = ahora.getMonth(); // 0 = ene, 1 = feb, 7 = ago
+  if (mes >= 1 && mes <= 5) return `${anio}-FEB-JUN`;
+  if (mes >= 7 && mes <= 11) return `${anio}-AGO-DIC`;
+  return null;
 }
 
 // Menú desplegable
@@ -172,6 +183,40 @@ function actualizarTopbarUsuario() {
   }
 }
 
+async function verificarRenovacionSemestralLaSalle() {
+  const cicloActual = obtenerClaveCicloActual();
+  if (!cicloActual || !currentUserDocId || !currentUserData) return;
+  if (currentUserRole === "master") return;
+  if (currentUserData.ultimoCicloRenovado === cicloActual) return;
+
+  const semActualNum = parseInt(currentUserData.semestre || "1", 10) || 1;
+  const semMusaActual = parseInt(currentUserData.semestresEnMusa ?? "1", 10) || 1;
+  const sigue = confirm(
+    `Ciclo ${cicloActual} en La Salle Bajío.\n\n¿Deseas continuar en MUSA este semestre?\n\n• Aceptar: Sí, sigo en MUSA (tu semestre pasará a ${semActualNum + 1} y llevarás ${semMusaActual + 1} semestres en MUSA).\n• Cancelar: No, deseo darme de baja.`
+  );
+
+  if (sigue) {
+    const nuevoSem = String(semActualNum + 1);
+    const nuevoSemMusa = semMusaActual + 1;
+    await updateDoc(doc(db, "usuarios", currentUserDocId), {
+      semestre: nuevoSem,
+      semestresEnMusa: nuevoSemMusa,
+      ultimoCicloRenovado: cicloActual
+    });
+    currentUserData.semestre = nuevoSem;
+    currentUserData.semestresEnMusa = nuevoSemMusa;
+    currentUserData.ultimoCicloRenovado = cicloActual;
+  } else {
+    await addDoc(collection(db, "bajas_musa"), {
+      ...currentUserData,
+      motivoBaja: `No renovó en ciclo ${cicloActual}`,
+      bajaEn: Date.now()
+    });
+    await deleteDoc(doc(db, "usuarios", currentUserDocId));
+    await signOut(auth);
+  }
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     document.getElementById("login-view").style.display = "flex";
@@ -198,12 +243,13 @@ onAuthStateChanged(auth, async (user) => {
   if (email === MASTER_EMAIL) {
     currentUserRole = "master";
     if (!currentUserData) {
-      currentUserData = { nombre: "Administración MUSA", apodo: "MUSA - Admin", correo: email, rol: "master" };
+      currentUserData = { nombre: "Administración MUSA", apodo: "MUSA - Admin", correo: email, rol: "master", semestresEnMusa: 2 };
     }
   } else {
     currentUserRole = (currentUserData?.rol || "miembro").toLowerCase();
   }
 
+  await verificarRenovacionSemestralLaSalle();
   perfilFotoBase64 = currentUserData?.foto || "";
 
   document.getElementById("login-view").style.display = "none";
@@ -212,6 +258,7 @@ onAuthStateChanged(auth, async (user) => {
 
   const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
   document.getElementById("avisos-create-card").style.display = esLiderOMaster ? "block" : "none";
+  document.getElementById("menu-grp-sitio").style.display = esLiderOMaster ? "block" : "none";
   document.getElementById("tab-btn-imagenes").style.display = esLiderOMaster ? "flex" : "none";
   document.getElementById("tab-btn-blog").style.display = esLiderOMaster ? "flex" : "none";
   document.getElementById("tab-btn-equipo").style.display = esLiderOMaster ? "flex" : "none";
@@ -225,7 +272,7 @@ onAuthStateChanged(auth, async (user) => {
   cargarLogosHeaderAdmin();
   cargarPerfilTab();
   cargarAvisosSede();
-  renderChatSidebar();
+  renderChatSidebar("");
   cargarPropuestas();
   cargarEventosAdmin();
 
@@ -362,7 +409,7 @@ document.getElementById("aviso-form").addEventListener("submit", async (e) => {
     await addDoc(collection(db, "avisos"), {
       titulo: document.getElementById("av-titulo").value.trim(),
       tipo: document.getElementById("av-tipo").value,
-      mensaje: document.getElementById("av-mensaje").value.trim(),
+      mensaje: document.getElementById("av-contenido").value.trim(),
       autor: currentUserData?.apodo || currentUserData?.nombre || "Líder MUSA",
       enterados: [],
       comentarios: [],
@@ -438,15 +485,31 @@ window.borrarComentarioAviso = async (id, idx) => {
   await updateDoc(ref, { comentarios });
 };
 
-// ================= CHAT INTERNO =================
-function renderChatSidebar() {
+// ================= CHAT INTERNO CON BUSCADOR =================
+document.getElementById("chat-search-input")?.addEventListener("input", (e) => {
+  renderChatSidebar(e.target.value.trim().toLowerCase());
+});
+
+function renderChatSidebar(filtro = "") {
   const box = document.getElementById("chat-contacts-list");
   const myEmail = (auth.currentUser?.email || "").toLowerCase();
-  const lista = allUsersCache.filter((u) => (u.correo || "").toLowerCase() !== myEmail);
+  const lista = allUsersCache.filter((u) => {
+    const mail = (u.correo || "").toLowerCase();
+    if (!mail || mail === myEmail) return false;
+    if (!filtro) return true;
+    return (
+      (u.nombre || "").toLowerCase().includes(filtro) ||
+      (u.apodo || "").toLowerCase().includes(filtro) ||
+      (u.carrera || "").toLowerCase().includes(filtro) ||
+      (u.rol || "").toLowerCase().includes(filtro)
+    );
+  });
+
   if (!lista.length) {
-    box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">No hay otros integrantes registrados.</p>`;
+    box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Sin coincidencias.</p>`;
     return;
   }
+
   box.innerHTML = lista.map((u) => {
     const dmId = "dm_" + [myEmail, (u.correo || "").toLowerCase()].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
     const label = u.apodo || u.nombre || u.correo;
@@ -467,7 +530,7 @@ window.abrirChatDirecto = (roomId, nombre) => {
   activeChatRoomId = roomId;
   document.getElementById("chat-active-header").textContent = `Chat con ${nombre}`;
   document.getElementById("chat-send-form").style.display = "flex";
-  renderChatSidebar();
+  renderChatSidebar((document.getElementById("chat-search-input")?.value || "").trim().toLowerCase());
 
   if (unsubscribeChat) unsubscribeChat();
   const msgBox = document.getElementById("chat-messages-box");
@@ -1002,7 +1065,7 @@ async function cargarAnunciosAdmin() {
 }
 window.borrarAnuncio = async (id) => { await deleteDoc(doc(db, "anuncios_carrusel", id)); cargarAnunciosAdmin(); };
 
-// Inscritos y asistencia (manual y QR para líder, master y miembro)
+// Inscritos y asistencia (manual y QR)
 const regModal = document.getElementById("registrations-modal");
 document.getElementById("close-reg-modal").addEventListener("click", () => regModal.classList.remove("open"));
 regModal.addEventListener("click", (e) => { if (e.target === regModal) regModal.classList.remove("open"); });
@@ -1301,8 +1364,19 @@ document.getElementById("prop-form").addEventListener("submit", async (e) => {
   }
 });
 
-// ================= EQUIPO MUSA + PADRÓN + BAJAS =================
+// ================= EQUIPO MUSA + EDICIÓN EXCLUSIVA DEL MASTER + PADRÓN + BAJAS =================
+const teamProgSel = document.getElementById("team-programa");
+teamProgSel?.addEventListener("change", () => {
+  const esOtro = teamProgSel.value === "__OTRA__";
+  const wrap = document.getElementById("team-programa-otro-wrap");
+  const inp = document.getElementById("team-programa-otro");
+  if (wrap) wrap.style.display = esOtro ? "block" : "none";
+  if (inp) inp.required = esOtro;
+});
+
 async function cargarEquipoYBajas() {
+  const esMaster = currentUserRole === "master";
+
   const pwdCard = document.getElementById("pwd-requests-card");
   const pwdSnap = await getDocs(collection(db, "solicitudes_password"));
   const pwdList = [];
@@ -1328,8 +1402,8 @@ async function cargarEquipoYBajas() {
   document.getElementById("nuevos-miembros-list").innerHTML = nuevosList.length ? nuevosList.map((n) => `
     <div class="post-item">
       <div class="post-item-info">
-        <h3>${escHtml(n.nombre)}</h3>
-        <div class="post-meta">${escHtml(n.correo)} · Mat: ${escHtml(n.matricula || "-")} · ${escHtml(n.carrera || "")} (${escHtml(n.semestre || "")}° sem)</div>
+        <h3>${escHtml(n.nombre)} ${n.apodo ? `(${escHtml(n.apodo)})` : ""}</h3>
+        <div class="post-meta">${escHtml(n.correo)} · Mat: ${escHtml(n.matricula || "-")} · ${escHtml(n.programa || n.carrera || "")} (${escHtml(n.semestre || "")}° sem) · WA: ${escHtml(n.whatsapp || "-")}</div>
       </div>
       <div class="post-item-actions">
         <button type="button" class="btn success small" onclick="aprobarNuevoMiembro('${n.id}')">Enviar Credenciales</button>
@@ -1341,25 +1415,43 @@ async function cargarEquipoYBajas() {
   const uSnap = await getDocs(collection(db, "usuarios"));
   allUsersCache = [];
   uSnap.forEach((d) => allUsersCache.push({ id: d.id, ...d.data() }));
-  renderChatSidebar();
+  renderChatSidebar((document.getElementById("chat-search-input")?.value || "").trim().toLowerCase());
 
   const teamWrap = document.getElementById("team-admin-list");
   teamWrap.innerHTML = allUsersCache.length ? `
     <div class="table-wrap">
       <table class="musa-table">
-        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera</th><th>Sem.</th><th>Rol</th><th>Correo</th><th>Acción</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Matrícula</th>
+            <th>Carrera</th>
+            <th>Sem.</th>
+            <th>Sem. en MUSA</th>
+            <th>Rol</th>
+            <th>Correo</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
         <tbody>
-          ${allUsersCache.map((u) => `
-            <tr>
-              <td><strong>${escHtml(u.nombre || u.apodo || "")}</strong></td>
-              <td>${escHtml(u.matricula || "-")}</td>
-              <td>${escHtml(u.carrera || "-")}</td>
-              <td>${escHtml(u.semestre || "-")}</td>
-              <td><span class="pill-tag member">${escHtml((u.rol || "miembro").toUpperCase())}</span></td>
-              <td>${escHtml(u.correo)}</td>
-              <td><button type="button" class="btn danger small" onclick="darBajaUsuario('${u.id}')">Dar de baja</button></td>
-            </tr>
-          `).join("")}
+          ${allUsersCache.map((u) => {
+            const semMusa = u.semestresEnMusa ?? 1;
+            return `
+              <tr>
+                <td><strong>${escHtml(u.nombre || u.apodo || "")}</strong></td>
+                <td>${escHtml(u.matricula || "-")}</td>
+                <td>${escHtml(u.programa || u.carrera || "-")}</td>
+                <td>${escHtml(u.semestre || "-")}</td>
+                <td><strong>${escHtml(semMusa)}</strong></td>
+                <td><span class="pill-tag member">${escHtml((u.rol || "miembro").toUpperCase())}</span></td>
+                <td>${escHtml(u.correo)}</td>
+                <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                  ${esMaster ? `<button type="button" class="btn outline small" onclick="editarMiembroMaster('${u.id}')">Editar (Master)</button>` : ""}
+                  <button type="button" class="btn danger small" onclick="darBajaUsuario('${u.id}')">Dar de baja</button>
+                </td>
+              </tr>
+            `;
+          }).join("")}
         </tbody>
       </table>
     </div>
@@ -1375,6 +1467,52 @@ async function cargarEquipoYBajas() {
   `).join("") : `<p style="color:var(--text-muted); font-size:0.88rem;">Sin historial de bajas.</p>`;
 }
 
+window.editarMiembroMaster = async (userId) => {
+  if (currentUserRole !== "master") {
+    alert("Solo el Master puede editar la información y semestres en MUSA de los miembros.");
+    return;
+  }
+  const u = allUsersCache.find((x) => x.id === userId);
+  if (!u) return;
+
+  const nombre = prompt("Nombre completo:", u.nombre || "");
+  if (nombre === null) return;
+  const apodo = prompt("Apodo:", u.apodo || "");
+  if (apodo === null) return;
+  const matricula = prompt("Matrícula (uni):", u.matricula || "");
+  if (matricula === null) return;
+  const programa = prompt("Programa académico / Carrera:", u.programa || u.carrera || "");
+  if (programa === null) return;
+  const semestre = prompt("Semestre actual (1-10):", u.semestre || "1");
+  if (semestre === null) return;
+  const semMusaStr = prompt("¿Cuántos semestres lleva en MUSA? (número):", String(u.semestresEnMusa ?? 1));
+  if (semMusaStr === null) return;
+  const rol = prompt("Rol (miembro / lider):", u.rol || "miembro");
+  if (rol === null) return;
+
+  const semestresEnMusa = Math.max(0, parseInt(semMusaStr, 10) || 0);
+  const rolLimpio = rol.trim().toLowerCase() === "lider" ? "lider" : "miembro";
+
+  await updateDoc(doc(db, "usuarios", userId), {
+    nombre: nombre.trim(),
+    apodo: apodo.trim(),
+    matricula: matricula.trim(),
+    programa: programa.trim(),
+    carrera: programa.trim(),
+    semestre: semestre.trim(),
+    semestresEnMusa,
+    rol: rolLimpio
+  });
+
+  if (userId === currentUserDocId) {
+    currentUserData = { ...currentUserData, nombre: nombre.trim(), apodo: apodo.trim(), matricula: matricula.trim(), programa: programa.trim(), semestre: semestre.trim(), semestresEnMusa, rol: rolLimpio };
+    cargarPerfilTab();
+    actualizarTopbarUsuario();
+  }
+
+  cargarEquipoYBajas();
+};
+
 window.aprobarNuevoMiembro = async (id) => {
   const n = (window.__nuevosCache || []).find((x) => x.id === id);
   if (!n) return;
@@ -1386,11 +1524,14 @@ window.aprobarNuevoMiembro = async (id) => {
 
   await addDoc(collection(db, "usuarios"), {
     nombre: n.nombre,
+    apodo: n.apodo || "",
     correo: n.correo.toLowerCase(),
     matricula: n.matricula || "",
-    carrera: n.carrera || "",
+    programa: n.programa || n.carrera || "",
+    carrera: n.programa || n.carrera || "",
     semestre: n.semestre || "",
-    telefono: n.telefono || "",
+    semestresEnMusa: 1,
+    whatsapp: n.whatsapp || n.telefono || "",
     rol: "miembro",
     foto: "",
     creadoEn: Date.now()
@@ -1399,7 +1540,14 @@ window.aprobarNuevoMiembro = async (id) => {
   await fetch(CREDENTIALS_API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nombre: n.nombre, correo: n.correo.toLowerCase(), rol: "miembro", password: pass, panelUrl: `${window.location.origin}/admin.html` })
+    body: JSON.stringify({
+      nombre: n.nombre,
+      correo: n.correo.toLowerCase(),
+      rol: "miembro",
+      password: pass,
+      whatsappGroupUrl: WA_GROUP_LINK,
+      panelUrl: `${window.location.origin}/admin.html`
+    })
   }).catch(() => {});
 
   await deleteDoc(doc(db, "nuevos_miembros", id));
@@ -1425,9 +1573,17 @@ document.getElementById("team-form").addEventListener("submit", async (e) => {
   const st = document.getElementById("team-status");
   const btn = document.getElementById("team-submit-btn");
   btn.disabled = true;
+
   const nombre = document.getElementById("team-nombre").value.trim();
-  const correo = document.getElementById("team-correo").value.trim().toLowerCase();
+  const apodo = document.getElementById("team-apodo").value.trim();
+  const matricula = document.getElementById("team-matricula").value.trim();
+  const semestre = document.getElementById("team-semestre").value;
   const rol = document.getElementById("team-rol").value;
+  const programa = teamProgSel.value === "__OTRA__"
+    ? document.getElementById("team-programa-otro").value.trim()
+    : teamProgSel.value;
+  const whatsapp = document.getElementById("team-whatsapp").value.trim();
+  const correo = document.getElementById("team-correo").value.trim().toLowerCase();
   const pass = generarPassword(10);
 
   try {
@@ -1437,14 +1593,39 @@ document.getElementById("team-form").addEventListener("submit", async (e) => {
     } catch (authErr) {
       if (authErr.code !== "auth/email-already-in-use") throw authErr;
     }
-    await addDoc(collection(db, "usuarios"), { nombre, correo, rol, foto: "", creadoEn: Date.now() });
+
+    await addDoc(collection(db, "usuarios"), {
+      nombre,
+      apodo,
+      matricula,
+      semestre,
+      semestresEnMusa: 1,
+      programa,
+      carrera: programa,
+      whatsapp,
+      correo,
+      rol,
+      foto: "",
+      creadoEn: Date.now()
+    });
+
     await fetch(CREDENTIALS_API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nombre, correo, rol, password: pass, panelUrl: `${window.location.origin}/admin.html` })
+      body: JSON.stringify({
+        nombre,
+        correo,
+        rol,
+        password: pass,
+        whatsappGroupUrl: WA_GROUP_LINK,
+        panelUrl: `${window.location.origin}/admin.html`
+      })
     }).catch(() => {});
+
     e.target.reset();
-    st.textContent = `¡Cuenta creada y enviada a ${correo}!`;
+    const wrapOtro = document.getElementById("team-programa-otro-wrap");
+    if (wrapOtro) wrapOtro.style.display = "none";
+    st.textContent = `¡Cuenta creada y enviada a ${correo} (incluye enlace de WhatsApp)!`;
     st.className = "status-msg success";
     cargarEquipoYBajas();
   } catch (err) {
@@ -1457,8 +1638,18 @@ document.getElementById("team-form").addEventListener("submit", async (e) => {
 
 document.getElementById("download-team-csv-btn").addEventListener("click", () => {
   if (!allUsersCache.length) return;
-  const rows = [["Nombre", "Matricula", "Carrera", "Semestre", "Rol", "Correo"]];
-  allUsersCache.forEach((u) => rows.push([u.nombre || "", u.matricula || "", u.carrera || "", u.semestre || "", u.rol || "", u.correo || ""]));
+  const rows = [["Nombre", "Apodo", "Matricula", "Carrera", "Semestre", "Semestres en MUSA", "Rol", "WhatsApp", "Correo"]];
+  allUsersCache.forEach((u) => rows.push([
+    u.nombre || "",
+    u.apodo || "",
+    u.matricula || "",
+    u.programa || u.carrera || "",
+    u.semestre || "",
+    u.semestresEnMusa ?? 1,
+    u.rol || "",
+    u.whatsapp || u.telefono || "",
+    u.correo || ""
+  ]));
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
@@ -1467,11 +1658,29 @@ document.getElementById("download-team-csv-btn").addEventListener("click", () =>
   a.click();
 });
 
-// ================= MI PERFIL Y CONTRASEÑA =================
+// ================= MI PERFIL, CREDENCIAL LOCAL Y CONTRASEÑA =================
 function renderProfileAvatar() {
   const box = document.getElementById("profile-avatar-preview");
   const lbl = currentUserData?.apodo || currentUserData?.nombre || "M";
   box.innerHTML = perfilFotoBase64 ? `<img src="${escHtml(perfilFotoBase64)}" alt="" />` : escHtml(lbl.charAt(0).toUpperCase());
+
+  const credFoto = document.getElementById("sede-cred-foto");
+  if (credFoto) {
+    credFoto.innerHTML = perfilFotoBase64 ? `<img src="${escHtml(perfilFotoBase64)}" alt="" />` : escHtml(lbl.charAt(0).toUpperCase());
+  }
+  const credNom = document.getElementById("sede-cred-nombre");
+  if (credNom) credNom.textContent = lbl;
+  const credRol = document.getElementById("sede-cred-rol");
+  if (credRol) credRol.textContent = `${currentUserRole.toUpperCase()} · MUSA LA SALLE BAJÍO`;
+  const credMat = document.getElementById("sede-cred-mat");
+  if (credMat) credMat.textContent = `MATRÍCULA UNI: ${currentUserData?.matricula || "-"}`;
+  const credCar = document.getElementById("sede-cred-carrera");
+  if (credCar) {
+    const car = currentUserData?.programa || currentUserData?.carrera || "Carrera";
+    const sem = currentUserData?.semestre ? `Semestre ${currentUserData.semestre}` : "";
+    const sMusa = `${currentUserData?.semestresEnMusa ?? 1} sem. en MUSA`;
+    credCar.textContent = [car, sem, sMusa].filter(Boolean).join(" · ");
+  }
 }
 
 function cargarPerfilTab() {
@@ -1479,6 +1688,8 @@ function cargarPerfilTab() {
   document.getElementById("profile-nombre-ro").value = currentUserData?.nombre || "";
   document.getElementById("profile-rol-ro").value = currentUserRole.toUpperCase();
   document.getElementById("profile-correo-ro").value = email;
+  const matRo = document.getElementById("profile-matricula-ro");
+  if (matRo) matRo.value = currentUserData?.matricula || "-";
   document.getElementById("profile-apodo").value = currentUserData?.apodo || "";
   document.getElementById("prop-proponente-nombre").value = currentUserData?.nombre || currentUserData?.apodo || "";
   document.getElementById("prop-proponente-correo").value = email;
@@ -1503,10 +1714,14 @@ document.getElementById("profile-form").addEventListener("submit", async (e) => 
   const apodo = document.getElementById("profile-apodo").value.trim();
   if (currentUserDocId) {
     await updateDoc(doc(db, "usuarios", currentUserDocId), { apodo, foto: perfilFotoBase64 });
-    if (currentUserData) currentUserData.apodo = apodo;
+    if (currentUserData) {
+      currentUserData.apodo = apodo;
+      currentUserData.foto = perfilFotoBase64;
+    }
   }
   actualizarTopbarUsuario();
-  renderChatSidebar();
+  renderProfileAvatar();
+  renderChatSidebar((document.getElementById("chat-search-input")?.value || "").trim().toLowerCase());
   st.textContent = "¡Perfil guardado!";
   st.className = "status-msg success";
 });
