@@ -21,15 +21,35 @@ const WA_GROUP_LINK = ORG_CONFIG?.whatsappGroupUrl || "https://chat.whatsapp.com
 
 let currentUserDocId = null, currentUserData = null, currentUserRole = "miembro";
 let allUsersCache = [], allEventsCache = [], allAvisosLocalesCache = [], allAdsCache = [];
-let activeChatRoomId = null, unsubscribeChat = null;
+let activeChatRoomId = null, activeChatOtherEmail = "", unsubscribeChat = null;
 let currentRegistradosEventId = null, currentRegistradosEventTitle = "", currentRegistradosList = [];
 let qrScanner = null, qrScannerMode = "evento", activeInternoAvisoId = null, lastScannedInfo = null;
 let perfilFotoBase64 = "", postImagenesLista = [], evFlyerBase64 = "", anuncioImgBase64 = "";
 let imgsEditState = { logoHeaderMusa: "", logoGrupos: "", fotoPortada: "", fotoQuienes: "", fotoEnfermeria: "", fotoEje1: "", fotoEje2: "", fotoEje3: "" };
 
+// Estado de respuestas en avisos y notificaciones
+const replyStateByAviso = {};
+let notifState = { propuestas: [], chats: [], nuevos: [], pwd: [] };
+let unsubNotifChats = null, unsubNotifNuevos = null, unsubNotifPwd = null;
+
 const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const abrirModal = (id) => document.getElementById(id)?.classList.add("open");
 const cerrarModal = (id) => document.getElementById(id)?.classList.remove("open");
+
+function formatearHoraFecha(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  const hora = d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+  const fecha = d.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+  return `${hora} · ${fecha}`;
+}
+
+function obtenerFotoPorCorreo(correo) {
+  if (!correo) return "";
+  const u = allUsersCache.find((x) => (x.correo || "").toLowerCase() === correo.toLowerCase());
+  return u?.foto || "";
+}
+
 async function ejecutarModeracion(mensaje, accion) {
   try { await accion(); }
   catch (err) { console.error(mensaje, err); alert(mensaje); }
@@ -79,7 +99,7 @@ function obtenerClaveCicloRenovacion() {
   return null;
 }
 
-// Menú desplegable
+// ================= NAVEGACIÓN Y MENÚ =================
 const adminMenuDropdown = document.getElementById("admin-menu-dropdown");
 document.getElementById("admin-menu-trigger").addEventListener("click", (e) => { e.stopPropagation(); adminMenuDropdown.classList.toggle("open"); });
 document.addEventListener("click", (e) => { if (!adminMenuDropdown.contains(e.target)) adminMenuDropdown.classList.remove("open"); });
@@ -88,9 +108,153 @@ function activarPestana(tabName) {
   document.querySelectorAll(".panel-section").forEach((s) => s.classList.remove("is-active"));
   document.getElementById(`tab-${tabName}`)?.classList.add("is-active");
   document.querySelectorAll(".menu-nav-btn[data-tab]").forEach((b) => b.classList.toggle("is-active", b.getAttribute("data-tab") === tabName));
+  document.getElementById("topbar-chat-btn")?.classList.toggle("is-active", tabName === "chat");
   adminMenuDropdown.classList.remove("open");
 }
 document.querySelectorAll(".menu-nav-btn[data-tab]").forEach((btn) => btn.addEventListener("click", () => activarPestana(btn.getAttribute("data-tab"))));
+document.getElementById("topbar-chat-btn")?.addEventListener("click", () => activarPestana("chat"));
+
+// ================= NOTIFICACIONES =================
+function getSeenMap() {
+  try { return JSON.parse(localStorage.getItem("musa_notifs_seen") || "{}"); }
+  catch { return {}; }
+}
+function markNotifSeen(key, ts = Date.now()) {
+  const map = getSeenMap();
+  map[key] = ts;
+  localStorage.setItem("musa_notifs_seen", JSON.stringify(map));
+  renderNotificaciones();
+}
+
+document.getElementById("notif-trigger-btn")?.addEventListener("click", () => {
+  renderNotificaciones();
+  abrirModal("notif-modal");
+});
+document.getElementById("close-notif-modal")?.addEventListener("click", () => cerrarModal("notif-modal"));
+document.getElementById("notif-modal")?.addEventListener("click", (e) => { if (e.target.id === "notif-modal") cerrarModal("notif-modal"); });
+
+function renderNotificaciones() {
+  const btn = document.getElementById("notif-trigger-btn");
+  const badge = document.getElementById("notif-badge-count");
+  const listEl = document.getElementById("notif-modal-list");
+  if (!btn || !badge || !listEl) return;
+
+  const seen = getSeenMap();
+  const items = [];
+
+  notifState.propuestas.forEach((p) => {
+    const seenAt = seen[`prop_${p.id}`] || 0;
+    if ((p.ts || 0) > seenAt) items.push(p);
+  });
+  notifState.chats.forEach((c) => {
+    const seenAt = seen[`chat_${c.roomId}`] || 0;
+    if ((c.ts || 0) > seenAt) items.push(c);
+  });
+  notifState.nuevos.forEach((n) => items.push(n));
+  notifState.pwd.forEach((p) => items.push(p));
+
+  items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+  badge.textContent = items.length;
+  btn.classList.toggle("has-notifs", items.length > 0);
+
+  if (!items.length) {
+    listEl.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:1rem 0;">No tienes notificaciones pendientes.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map((n, idx) => {
+    const inicial = (n.autor || "M").trim().charAt(0).toUpperCase();
+    const foto = obtenerFotoPorCorreo(n.correo);
+    return `
+      <div class="notif-card" onclick="abrirNotificacion(${idx})">
+        <div class="notif-card-badge">${escHtml(n.badge)}</div>
+        <div class="notif-card-title">${escHtml(n.titulo)}</div>
+        ${n.cta
+          ? `<button type="button" class="notif-card-cta">${escHtml(n.cta)}</button>`
+          : `<div class="notif-card-meta">
+               <span class="aviso-avatar sm">${foto ? `<img src="${escHtml(foto)}" alt="" />` : escHtml(inicial)}</span>
+               <span>${escHtml(n.autor || "MUSA")} · ${escHtml(formatearHoraFecha(n.ts))}</span>
+             </div>`
+        }
+      </div>`;
+  }).join("");
+
+  window.__currentNotifsList = items;
+}
+
+window.abrirNotificacion = (idx) => {
+  const n = (window.__currentNotifsList || [])[idx];
+  if (!n) return;
+  cerrarModal("notif-modal");
+  if (n.seenKey) markNotifSeen(n.seenKey, Date.now());
+  if (n.action === "propuestas") {
+    activarPestana("propuestas");
+  } else if (n.action === "chat") {
+    activarPestana("chat");
+    if (n.roomId) window.abrirChatDirecto(n.roomId, n.autor || "Integrante", n.correo || "");
+  } else if (n.action === "equipo") {
+    activarPestana("equipo");
+  }
+};
+
+function iniciarListenersNotificaciones() {
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
+
+  if (unsubNotifChats) unsubNotifChats();
+  unsubNotifChats = onSnapshot(query(collection(db, "chats"), where("participants", "array-contains", myEmail)), (snap) => {
+    const list = [];
+    snap.forEach((d) => {
+      const data = d.data();
+      if ((data.lastSenderEmail || "").toLowerCase() !== myEmail && data.lastAt) {
+        list.push({
+          badge: "NOTIFICACIÓN",
+          titulo: `${data.lastSender || "Un integrante"} te mandó un mensaje`,
+          autor: data.lastSender || "Integrante",
+          correo: data.lastSenderEmail || "",
+          ts: data.lastAt,
+          roomId: d.id,
+          seenKey: `chat_${d.id}`,
+          action: "chat"
+        });
+      }
+    });
+    notifState.chats = list;
+    renderNotificaciones();
+  });
+
+  if (unsubNotifNuevos) unsubNotifNuevos();
+  if (unsubNotifPwd) unsubNotifPwd();
+  if (esLiderOMaster) {
+    unsubNotifNuevos = onSnapshot(collection(db, "nuevos_miembros"), (snap) => {
+      notifState.nuevos = snap.empty ? [] : [{
+        badge: "EQUIPO MUSA",
+        titulo: `Tienes ${snap.size} solicitud(es) de nuevo ingreso`,
+        cta: "Revisar en Equipo MUSA",
+        ts: Date.now(),
+        action: "equipo"
+      }];
+      renderNotificaciones();
+    });
+    unsubNotifPwd = onSnapshot(collection(db, "solicitudes_password"), (snap) => {
+      let pend = 0;
+      snap.forEach((d) => { if (d.data().estado !== "resuelta") pend++; });
+      notifState.pwd = pend > 0 ? [{
+        badge: "SEGURIDAD",
+        titulo: `Tienes ${pend} solicitud(es) de cambio de contraseña`,
+        cta: "Ir a Equipo MUSA",
+        ts: Date.now(),
+        action: "equipo"
+      }] : [];
+      renderNotificaciones();
+    });
+  } else {
+    notifState.nuevos = [];
+    notifState.pwd = [];
+    renderNotificaciones();
+  }
+}
 
 // ================= LOGIN Y OLVIDÉ CONTRASEÑA =================
 document.getElementById("open-forgot-btn").addEventListener("click", () => abrirModal("forgot-modal"));
@@ -121,7 +285,13 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
   finally { btn.disabled = false; }
 });
 
-document.getElementById("logout-btn").addEventListener("click", () => { if (unsubscribeChat) unsubscribeChat(); signOut(auth); });
+document.getElementById("logout-btn").addEventListener("click", () => {
+  if (unsubscribeChat) unsubscribeChat();
+  if (unsubNotifChats) unsubNotifChats();
+  if (unsubNotifNuevos) unsubNotifNuevos();
+  if (unsubNotifPwd) unsubNotifPwd();
+  signOut(auth);
+});
 
 function actualizarTopbarUsuario() {
   const nombreVisible = currentUserData?.apodo || currentUserData?.nombre || auth.currentUser?.email || "Usuario";
@@ -206,6 +376,7 @@ onAuthStateChanged(auth, async (user) => {
   cargarPropuestas();
   cargarEventosAdmin();
   cargarPostsAdmin();
+  iniciarListenersNotificaciones();
   if (esLiderOMaster) { renderImagesGrid(); await cargarImagenesSitio(); cargarAnunciosAdmin(); cargarEquipoYBajas(); }
   activarPestana("avisos");
 });
@@ -222,11 +393,11 @@ async function cargarLogosHeaderAdmin() {
   } catch (e) {}
 }
 
-// ================= AVISOS Y EVENTOS INTERNOS (CON CUPO Y BAJAS) =================
+// ================= INICIO: AVISOS, ACTIVIDADES INTERNAS Y COMENTARIOS CON RESPUESTAS =================
 document.getElementById("open-aviso-modal-btn").addEventListener("click", () => {
   document.getElementById("aviso-form").reset();
   document.getElementById("aviso-id").value = "";
-  document.querySelector("#aviso-modal .modal-header h2").textContent = "PUBLICAR AVISO O EVENTO INTERNO";
+  document.querySelector("#aviso-modal .modal-header h2").textContent = "PUBLICAR AVISO O ACTIVIDAD";
   document.getElementById("aviso-submit-btn").textContent = "Publicar";
   document.getElementById("aviso-evento-fields").style.display = "none";
   document.getElementById("aviso-status").textContent = "";
@@ -258,7 +429,7 @@ function cargarAvisosSede() {
       const enterados = Array.isArray(av.enterados) ? av.enterados : [];
       const yaEnterado = enterados.some((x) => (x.correo || "").toLowerCase() === myEmail);
       const comentarios = Array.isArray(av.comentarios) ? av.comentarios : [];
-      const fechaTxt = av.creadoEn ? new Date(av.creadoEn).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "";
+      const fechaTxt = formatearHoraFecha(av.creadoEn);
       const esEventoInterno = !av._esNacional && av.tipo === "evento_interno";
       const participantes = Array.isArray(av.participantes) ? av.participantes : [];
       const yaParticipa = participantes.some((p) => (p.correo || "").toLowerCase() === myEmail);
@@ -266,58 +437,113 @@ function cargarAvisosSede() {
       const infoCupo = esEventoInterno ? obtenerEstadoCupo(av.cupo, participantes.length) : { limitado: false, lleno: false };
 
       const cardClass = av.tipo === "importante" ? "is-importante" : (esEventoInterno ? "is-evento-interno" : "");
-      const badgeClass = av.tipo === "importante" ? "importante" : (esEventoInterno ? "interno" : "");
-      const badgeText = av._esNacional ? "RED NACIONAL" : (esEventoInterno ? "EVENTO INTERNO" : (av.tipo === "importante" ? "Importante" : "Aviso"));
+      const badgeClass = av._esNacional ? "nacional" : (av.tipo === "importante" ? "importante" : (esEventoInterno ? "interno" : ""));
+      const badgeText = av._esNacional ? "RED NACIONAL" : (esEventoInterno ? "ACTIVIDAD" : (av.tipo === "importante" ? "IMPORTANTE" : "AVISO"));
+      const autorNombre = av.autor || (av._esNacional ? "Dirección Nacional MUSA" : "Liderazgo MUSA");
+      const autorFoto = obtenerFotoPorCorreo(av.autorCorreo);
+
       const puedeEditar = !av._esNacional && (currentUserRole === "master" || currentUserRole === "lider");
       const accionesModeracion = puedeEditar ? `
         <div class="moderation-actions">
-          ${av.archivado ? `<span class="moderation-status">Archivado</span><button type="button" class="btn outline small" onclick="restaurarAviso('${av.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="editarAviso('${av.id}')">Editar</button>${currentUserRole === "master" ? `<button type="button" class="btn outline small" onclick="archivarAviso('${av.id}')">Archivar</button>` : ""}`}
-          ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="eliminarAvisoPermanentemente('${av.id}')">Borrar permanentemente</button>` : `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>`}
+          ${av.archivado ? `<span class="pill-tag warn">ARCHIVADO</span><button type="button" class="btn outline small" onclick="restaurarAviso('${av.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="editarAviso('${av.id}')">Editar</button>${currentUserRole === "master" ? `<button type="button" class="btn outline small" onclick="archivarAviso('${av.id}')">Archivar</button>` : ""}`}
+          ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="eliminarAvisoPermanentemente('${av.id}')">Borrar</button>` : `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>`}
         </div>` : "";
+
+      const botonPrincipalHtml = !av._esNacional
+        ? (esEventoInterno
+            ? `<button type="button" class="aviso-action-pill ${yaParticipa ? "is-checked" : ""}" ${infoCupo.lleno && !yaParticipa ? "disabled" : ""} onclick="confirmarParticipacionInterna('${av.id}', ${yaParticipa})">
+                 ${yaParticipa ? "✓ REGISTRADO" : (infoCupo.lleno ? "CUPO LLENO" : "REGISTRO")}
+               </button>`
+            : `<button type="button" class="aviso-action-pill ${yaEnterado ? "is-checked" : ""}" onclick="toggleEnterado('${av.id}', ${yaEnterado})">
+                 ${yaEnterado ? "✓ Enterado" : "Enterado"} (${enterados.length})
+               </button>`)
+        : "";
 
       return `
         <div class="aviso-card ${cardClass}">
+          <span class="aviso-floating-badge ${badgeClass}">${badgeText}</span>
+
           <div class="aviso-head">
             <div>
-              ${av.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}
-              <span class="aviso-badge ${badgeClass}">${badgeText}</span>
-              ${infoCupo.limitado ? `<span class="cupo-tag ${infoCupo.clase}">${infoCupo.etiqueta}</span>` : ""}
-              <h3 class="aviso-title">${escHtml(av.titulo)}</h3>
+              <h3 class="aviso-title">${escHtml(av.titulo)} ${infoCupo.limitado ? `<span class="cupo-tag ${infoCupo.clase}">${infoCupo.etiqueta}</span>` : ""}</h3>
+              ${esEventoInterno && (av.fechaEvento || av.lugarEvento) ? `<div class="post-meta" style="margin-top:0.25rem;">📅 ${escHtml(av.fechaEvento || "")} · 📍 ${escHtml(av.lugarEvento || "")}</div>` : ""}
             </div>
             ${accionesModeracion}
           </div>
-          <div class="local-feed-author">
-            <span class="local-feed-avatar">${escHtml((av.autor || (av._esNacional ? "Red MUSA" : "Liderazgo MUSA")).trim().charAt(0).toUpperCase())}</span>
-            <div><strong>${escHtml(av.autor || (av._esNacional ? "Dirección Nacional MUSA" : "Liderazgo MUSA"))}</strong><div class="post-meta">${fechaTxt}</div></div>
-          </div>
-          ${esEventoInterno && (av.fechaEvento || av.lugarEvento) ? `<div class="post-meta">📅 ${escHtml(av.fechaEvento || "")} · 📍 ${escHtml(av.lugarEvento || "")}</div>` : ""}
-          <div class="aviso-body">${escHtml(av.mensaje)}</div>
-          ${esEventoInterno ? `
-            <div class="aviso-footer" style="margin-bottom:0.6rem;">
-              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-                <button type="button" class="btn small ${yaParticipa ? "success" : ""}" ${infoCupo.lleno && !yaParticipa ? "disabled" : ""} onclick="confirmarParticipacionInterna('${av.id}', ${yaParticipa})">
-                  ${yaParticipa ? "✓ Participación confirmada" : (infoCupo.lleno ? "Cupo lleno" : "Sí, participaré (enviar mi credencial)")}
-                </button>
-                ${esLiderOMaster ? `
-                  <button type="button" class="btn outline small" onclick="verParticipantesInternos('${av.id}', '${escHtml(av.titulo)}')">Ver lista / Bajas</button>
-                  <button type="button" class="btn outline small" onclick="abrirEscanerInterno('${av.id}', '${escHtml(av.titulo)}')">Tomar asistencia (QR)</button>
-                ` : ""}
+
+          <div class="aviso-inner-box">
+            <div class="aviso-body">${escHtml(av.mensaje)}</div>
+            <div class="aviso-inner-footer">
+              <div class="aviso-author-row">
+                <span class="aviso-avatar">${autorFoto ? `<img src="${escHtml(autorFoto)}" alt="" />` : escHtml(autorNombre.trim().charAt(0).toUpperCase())}</span>
+                <div class="aviso-author-meta">${escHtml(autorNombre)}${fechaTxt ? ` - ${escHtml(fechaTxt)}` : ""}</div>
               </div>
-              <span class="enterados-names">Confirmados: ${participantes.length}${av.cupo > 0 ? ` / ${av.cupo}` : ""} · Asistieron: ${asistieronCount}</span>
-            </div>` : ""}
-          ${!av._esNacional ? `
-            <div class="aviso-footer">
-              <button type="button" class="enterado-btn ${yaEnterado ? "is-checked" : ""}" onclick="toggleEnterado('${av.id}', ${yaEnterado})">${yaEnterado ? "✓ Enterado" : "Marcar enterado"} (${enterados.length})</button>
-              <span class="enterados-names">${enterados.length ? "Enterados: " + enterados.map((x) => escHtml(x.nombre)).join(", ") : "Nadie ha marcado enterado aún"}</span>
+              ${botonPrincipalHtml}
             </div>
+
+            ${!av._esNacional ? `
+              <div class="aviso-sub-bar">
+                ${esEventoInterno
+                  ? `<span class="enterados-names">Confirmados: ${participantes.length}${av.cupo > 0 ? ` / ${av.cupo}` : ""} · Asistieron: ${asistieronCount}</span>
+                     ${esLiderOMaster ? `<div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                       <button type="button" class="btn outline small" onclick="verParticipantesInternos('${av.id}', '${escHtml(av.titulo)}')">Ver lista / Bajas</button>
+                       <button type="button" class="btn outline small" onclick="abrirEscanerInterno('${av.id}', '${escHtml(av.titulo)}')">Tomar asistencia (QR)</button>
+                     </div>` : ""}`
+                  : `<span class="enterados-names">${enterados.length ? "Enterados: " + enterados.map((x) => escHtml(x.nombre)).join(", ") : "Nadie ha marcado enterado aún"}</span>`
+                }
+              </div>` : ""}
+          </div>
+
+          ${!av._esNacional ? `
             <div class="aviso-comments">
+              <div class="aviso-comments-title">Comentarios</div>
               ${comentarios.map((c, idx) => {
                 if (c.archivado && currentUserRole !== "master") return "";
                 const esMio = (c.correo || "").toLowerCase() === myEmail;
-                return `<div class="aviso-comment-item"><div class="aviso-comment-content"><div class="aviso-comment-meta">${escHtml(c.autor)}</div><div>${escHtml(c.texto)}</div></div>
-                  ${(esMio || esLiderOMaster || currentUserRole === "master") ? `<div class="aviso-comment-actions">${esMio || esLiderOMaster ? `<button type="button" class="comment-mini-btn edit" onclick="editarComentarioAviso('${av.id}', ${idx})">Editar</button>` : ""}${currentUserRole === "master" ? `${c.archivado ? `<button type="button" class="comment-mini-btn" onclick="cambiarArchivoComentarioAviso('${av.id}', ${idx}, false)">Restaurar</button>` : `<button type="button" class="comment-mini-btn" onclick="cambiarArchivoComentarioAviso('${av.id}', ${idx}, true)">Archivar</button>`}<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx}, true)">Borrar permanentemente</button>` : `<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx})">Borrar</button>`}</div>` : ""}</div>`;
+                const cFoto = obtenerFotoPorCorreo(c.correo);
+                const cFecha = formatearHoraFecha(c.creadoEn);
+                const respuestas = Array.isArray(c.respuestas) ? c.respuestas : [];
+                return `
+                  <div class="aviso-comment-item">
+                    <div class="aviso-comment-top">
+                      <div class="aviso-comment-head">
+                        <span class="aviso-avatar sm">${cFoto ? `<img src="${escHtml(cFoto)}" alt="" />` : escHtml((c.autor || "M").trim().charAt(0).toUpperCase())}</span>
+                        <span class="aviso-comment-meta">${escHtml(c.autor)}${cFecha ? ` - ${escHtml(cFecha)}` : ""}</span>
+                      </div>
+                      <div class="aviso-comment-actions">
+                        <button type="button" class="comment-mini-btn" onclick="prepararRespuestaComentario('${av.id}', ${idx}, '${escHtml(c.autor)}')">Responder</button>
+                        ${(esMio || esLiderOMaster) ? `<button type="button" class="comment-mini-btn edit" onclick="editarComentarioAviso('${av.id}', ${idx})">Editar</button>` : ""}
+                        ${currentUserRole === "master"
+                          ? `${c.archivado ? `<button type="button" class="comment-mini-btn" onclick="cambiarArchivoComentarioAviso('${av.id}', ${idx}, false)">Restaurar</button>` : `<button type="button" class="comment-mini-btn" onclick="cambiarArchivoComentarioAviso('${av.id}', ${idx}, true)">Archivar</button>`}<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx}, true)">Borrar</button>`
+                          : ((esMio || esLiderOMaster) ? `<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx})">Borrar</button>` : "")}
+                      </div>
+                    </div>
+                    <div class="aviso-comment-text">${escHtml(c.texto)}</div>
+                    ${respuestas.length ? `
+                      <div class="aviso-replies-wrap">
+                        ${respuestas.map((r) => {
+                          const rFoto = obtenerFotoPorCorreo(r.correo);
+                          const rFecha = formatearHoraFecha(r.creadoEn);
+                          return `<div class="aviso-reply-item">
+                            <div class="aviso-comment-head">
+                              <span class="aviso-avatar sm">${rFoto ? `<img src="${escHtml(rFoto)}" alt="" />` : escHtml((r.autor || "M").trim().charAt(0).toUpperCase())}</span>
+                              <span class="aviso-comment-meta">${escHtml(r.autor)}${rFecha ? ` - ${escHtml(rFecha)}` : ""}</span>
+                            </div>
+                            <div class="aviso-comment-text">${escHtml(r.texto)}</div>
+                          </div>`;
+                        }).join("")}
+                      </div>` : ""}
+                  </div>`;
               }).join("")}
-              <form class="aviso-comment-form" onsubmit="comentarAviso(event, '${av.id}')"><input type="text" required placeholder="Escribe un comentario o duda..." /><button type="submit" class="btn outline small">Comentar</button></form>
+
+              <div class="replying-banner" id="reply-banner-${av.id}">
+                <span id="reply-banner-text-${av.id}"></span>
+                <button type="button" class="comment-mini-btn del" onclick="cancelarRespuestaComentario('${av.id}')">Cancelar</button>
+              </div>
+              <form class="aviso-comment-form" onsubmit="comentarAviso(event, '${av.id}')">
+                <input type="text" id="comment-input-${av.id}" required placeholder="Responder o comentar en este aviso..." />
+                <button type="submit" class="btn small">Enviar</button>
+              </form>
             </div>` : ""}
         </div>`;
     }).join("");
@@ -334,6 +560,29 @@ function cargarAvisosSede() {
   });
   window.__myNombreAviso = myNombre; window.__myEmailAviso = myEmail;
 }
+
+window.prepararRespuestaComentario = (avisoId, commentIdx, autor) => {
+  replyStateByAviso[avisoId] = { idx: commentIdx, autor };
+  const banner = document.getElementById(`reply-banner-${avisoId}`);
+  const txt = document.getElementById(`reply-banner-text-${avisoId}`);
+  const inp = document.getElementById(`comment-input-${avisoId}`);
+  if (banner && txt) {
+    txt.textContent = `Respondiendo a ${autor}`;
+    banner.classList.add("is-visible");
+  }
+  if (inp) {
+    inp.placeholder = `Escribe tu respuesta para ${autor}...`;
+    inp.focus();
+  }
+};
+
+window.cancelarRespuestaComentario = (avisoId) => {
+  delete replyStateByAviso[avisoId];
+  const banner = document.getElementById(`reply-banner-${avisoId}`);
+  const inp = document.getElementById(`comment-input-${avisoId}`);
+  if (banner) banner.classList.remove("is-visible");
+  if (inp) inp.placeholder = "Responder o comentar en este aviso...";
+};
 
 document.getElementById("aviso-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -354,6 +603,7 @@ document.getElementById("aviso-form").addEventListener("submit", async (e) => {
       await addDoc(collection(db, "avisos"), {
         ...payload,
         autor: currentUserData?.apodo || currentUserData?.nombre || "Líder MUSA",
+        autorCorreo: (auth.currentUser?.email || "").toLowerCase(),
         enterados: [], participantes: [], comentarios: [], creadoEn: Date.now()
       });
     }
@@ -371,7 +621,7 @@ window.confirmarParticipacionInterna = async (avisoId, yaParticipa) => {
   if (yaParticipa) {
     arr = arr.filter((p) => (p.correo || "").toLowerCase() !== window.__myEmailAviso);
   } else {
-    if (cupo > 0 && arr.length >= cupo) { alert("El cupo para este evento interno está lleno."); return; }
+    if (cupo > 0 && arr.length >= cupo) { alert("El cupo para esta actividad interna está lleno."); return; }
     arr.push({ correo: window.__myEmailAviso, nombre: currentUserData?.nombre || currentUserData?.apodo || window.__myEmailAviso, matricula: currentUserData?.matricula || "-", asistio: false, confirmadoEn: Date.now() });
   }
   await updateDoc(ref, { participantes: arr });
@@ -419,7 +669,7 @@ window.editarAviso = async (id) => {
   document.getElementById("aviso-ev-lugar").value = aviso.lugarEvento || "";
   document.getElementById("aviso-ev-cupo").value = aviso.cupo || 0;
   document.getElementById("aviso-contenido").value = aviso.mensaje || "";
-  document.querySelector("#aviso-modal .modal-header h2").textContent = "EDITAR AVISO O EVENTO INTERNO";
+  document.querySelector("#aviso-modal .modal-header h2").textContent = "EDITAR AVISO O ACTIVIDAD";
   document.getElementById("aviso-submit-btn").textContent = "Guardar cambios";
   abrirModal("aviso-modal");
 };
@@ -445,17 +695,33 @@ window.toggleEnterado = async (id, ya) => {
   arr = ya ? arr.filter((x) => (x.correo || "").toLowerCase() !== window.__myEmailAviso) : [...arr, { correo: window.__myEmailAviso, nombre: window.__myNombreAviso }];
   await updateDoc(ref, { enterados: arr });
 };
+
 window.comentarAviso = async (e, id) => {
-  e.preventDefault(); const inp = e.target.querySelector("input"), texto = inp.value.trim(); if (!texto) return;
-  const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
-  const comentarios = Array.isArray(snap.data().comentarios) ? snap.data().comentarios : [];
-  comentarios.push({ autor: window.__myNombreAviso, correo: window.__myEmailAviso, texto, creadoEn: Date.now() });
-  await updateDoc(ref, { comentarios }); inp.value = "";
+  e.preventDefault();
+  const inp = e.target.querySelector("input"), texto = inp.value.trim();
+  if (!texto) return;
+  const ref = doc(db, "avisos", id), snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const comentarios = Array.isArray(snap.data().comentarios) ? [...snap.data().comentarios] : [];
+  const replyTarget = replyStateByAviso[id];
+
+  if (replyTarget && comentarios[replyTarget.idx]) {
+    const prevResp = Array.isArray(comentarios[replyTarget.idx].respuestas) ? [...comentarios[replyTarget.idx].respuestas] : [];
+    prevResp.push({ autor: window.__myNombreAviso, correo: window.__myEmailAviso, texto, creadoEn: Date.now() });
+    comentarios[replyTarget.idx] = { ...comentarios[replyTarget.idx], respuestas: prevResp };
+    window.cancelarRespuestaComentario(id);
+  } else {
+    comentarios.push({ autor: window.__myNombreAviso, correo: window.__myEmailAviso, texto, respuestas: [], creadoEn: Date.now() });
+  }
+  await updateDoc(ref, { comentarios });
+  inp.value = "";
 };
+
 window.editarComentarioAviso = async (id, idx) => {
-  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
   const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
   const comentarios = [...(snap.data().comentarios || [])]; if (!comentarios[idx]) return;
+  const esMio = (comentarios[idx].correo || "").toLowerCase() === window.__myEmailAviso;
+  if (!esMio && currentUserRole !== "master" && currentUserRole !== "lider") return;
   const nuevo = prompt("Editar comentario:", comentarios[idx].texto);
   if (nuevo === null || !nuevo.trim()) return;
   comentarios[idx] = { ...comentarios[idx], texto: nuevo.trim() }; await updateDoc(ref, { comentarios });
@@ -470,12 +736,14 @@ window.cambiarArchivoComentarioAviso = async (id, idx, archivado) => {
   });
 };
 window.borrarComentarioAviso = async (id, idx, permanente = false) => {
+  const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
+  const comentarios = [...(snap.data().comentarios || [])]; if (!comentarios[idx]) return;
+  const esMio = (comentarios[idx].correo || "").toLowerCase() === window.__myEmailAviso;
   if (permanente && currentUserRole !== "master") return;
-  if (!permanente && currentUserRole !== "master" && currentUserRole !== "lider") return;
+  if (!permanente && !esMio && currentUserRole !== "master" && currentUserRole !== "lider") return;
   if (!confirm(permanente ? "¿Borrar permanentemente este comentario?" : "¿Borrar este comentario?")) return;
   await ejecutarModeracion("No se pudo borrar el comentario.", async () => {
-    const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
-    const comentarios = [...(snap.data().comentarios || [])]; comentarios.splice(idx, 1); await updateDoc(ref, { comentarios });
+    comentarios.splice(idx, 1); await updateDoc(ref, { comentarios });
   });
 };
 
@@ -492,16 +760,19 @@ function renderChatSidebar(filtro = "") {
   });
   if (!lista.length) { box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Sin coincidencias.</p>`; return; }
   box.innerHTML = lista.map((u) => {
-    const dmId = "dm_" + [myEmail, (u.correo || "").toLowerCase()].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
+    const otherMail = (u.correo || "").toLowerCase();
+    const dmId = "dm_" + [myEmail, otherMail].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
     const label = u.apodo || u.nombre || u.correo;
-    return `<button type="button" class="chat-contact-btn ${activeChatRoomId === dmId ? "is-active" : ""}" onclick="abrirChatDirecto('${dmId}', '${escHtml(label)}')">
+    return `<button type="button" class="chat-contact-btn ${activeChatRoomId === dmId ? "is-active" : ""}" onclick="abrirChatDirecto('${dmId}', '${escHtml(label)}', '${escHtml(otherMail)}')">
       <span class="user-avatar-sm">${u.foto ? `<img src="${escHtml(u.foto)}" alt="" />` : escHtml(label.charAt(0).toUpperCase())}</span>
       <div><div class="chat-contact-name">${escHtml(label)}</div><div class="chat-contact-role">${escHtml(u.rol || "miembro")}</div></div></button>`;
   }).join("");
 }
 
-window.abrirChatDirecto = (roomId, nombre) => {
+window.abrirChatDirecto = (roomId, nombre, otherEmail = "") => {
   activeChatRoomId = roomId;
+  activeChatOtherEmail = (otherEmail || "").toLowerCase();
+  markNotifSeen(`chat_${roomId}`, Date.now());
   document.getElementById("chat-active-header").textContent = `Chat con ${nombre}`;
   document.getElementById("chat-send-form").style.display = "flex";
   renderChatSidebar((document.getElementById("chat-search-input")?.value || "").trim().toLowerCase());
@@ -524,10 +795,16 @@ document.getElementById("chat-send-form").addEventListener("submit", async (e) =
   e.preventDefault(); if (!activeChatRoomId) return;
   const inp = document.getElementById("chat-message-input"), texto = inp.value.trim(); if (!texto) return;
   inp.value = "";
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+  const myName = currentUserData?.apodo || currentUserData?.nombre || myEmail || "Integrante";
+  const now = Date.now();
   await addDoc(collection(db, "chats", activeChatRoomId, "messages"), {
-    autor: currentUserData?.apodo || currentUserData?.nombre || auth.currentUser?.email || "Integrante",
-    correo: auth.currentUser?.email || "", texto, creadoEn: Date.now()
+    autor: myName, correo: myEmail, texto, creadoEn: now
   });
+  const participants = activeChatOtherEmail ? [myEmail, activeChatOtherEmail] : [myEmail];
+  await setDoc(doc(db, "chats", activeChatRoomId), {
+    participants, lastSender: myName, lastSenderEmail: myEmail, lastMsg: texto, lastAt: now
+  }, { merge: true });
 });
 
 // ================= IMÁGENES DEL SITIO =================
@@ -575,7 +852,7 @@ document.getElementById("save-images-btn").addEventListener("click", async () =>
   } catch (err) { st.textContent = "Error al guardar imágenes."; st.className = "status-msg error"; }
 });
 
-// ================= BLOG (POP-UP + PERMISOS: MASTER EDITA/BORRA, LÍDER CREA/EDITA, MIEMBRO VE) =================
+// ================= BLOG =================
 function renderPostGallery() {
   const gal = document.getElementById("post-img-gallery"), empty = document.getElementById("post-img-empty");
   if (!postImagenesLista.length) { gal.innerHTML = ""; empty.style.display = "block"; return; }
@@ -686,7 +963,7 @@ window.restaurarPostAdmin = async (id) => {
   });
 };
 
-// ================= PRÓXIMAS ACTIVIDADES + ANUNCIOS (CON CUPO Y BAJAS) =================
+// ================= PRÓXIMAS ACTIVIDADES + ANUNCIOS =================
 function agregarPanelEv(titulo = "", contenido = "") {
   document.getElementById("ev-paneles-empty").style.display = "none";
   const div = document.createElement("div"); div.className = "builder-item";
@@ -834,7 +1111,7 @@ async function eliminarRegistrosDeEvento(eventId) {
 window.eliminarEventoAdmin = async (id) => {
   if (currentUserRole !== "master" && currentUserRole !== "lider") return;
   if (!confirm("¿Eliminar permanentemente este evento y sus inscripciones? Para conservarlo y poder restaurarlo, usa Archivar.")) return;
-  await ejecutarModeracion("No se pudo completar la eliminación. Algunos registros podrían haberse borrado; verifica el evento y sus inscripciones.", async () => {
+  await ejecutarModeracion("No se pudo completar la eliminación.", async () => {
     await eliminarRegistrosDeEvento(id);
     await deleteDoc(doc(db, "eventos", id));
     await cargarEventosAdmin();
@@ -842,14 +1119,14 @@ window.eliminarEventoAdmin = async (id) => {
 };
 window.borrarEventoPermanentemente = async (id) => {
   if (currentUserRole !== "master" || !confirm("¿Borrar PERMANENTEMENTE el evento y sus registros de inscripción/asistencia? No se podrá restaurar.")) return;
-  await ejecutarModeracion("No se pudo completar la eliminación. Algunos registros podrían haberse borrado; verifica el evento y sus inscripciones.", async () => {
+  await ejecutarModeracion("No se pudo completar la eliminación.", async () => {
     await eliminarRegistrosDeEvento(id);
     await deleteDoc(doc(db, "eventos", id));
     await cargarEventosAdmin();
   });
 };
 
-// Anuncios carrusel (pop-up)
+// Anuncios carrusel
 document.getElementById("open-anuncio-modal-btn").addEventListener("click", () => {
   document.getElementById("anuncio-form").reset(); document.getElementById("anuncio-id").value = "";
   document.getElementById("anuncio-form-heading").textContent = "ANUNCIO DEL CARRUSEL";
@@ -1063,7 +1340,7 @@ document.getElementById("close-scanner-modal").addEventListener("click", async (
   cerrarModal("scanner-modal");
 });
 
-// ================= PROPUESTAS (FORMATO MUSA + JEFATURA + OBSERVACIONES) =================
+// ================= PROPUESTAS (TODOS PUEDEN PROPONER + NOTIFICACIONES) =================
 const PASOS_PROP = ["Recibida", "Revisión liderazgo", "Jefatura Grupos Estudiantiles", "Aprobada"];
 function renderStepperProp(estado, motivoRechazo) {
   if (estado === "rechazada") return `<div class="prop-rejected-wrap"><div class="prop-rejected-circle">✕</div><div class="prop-rejected-title">Propuesta no aprobada</div><div class="prop-rejected-box"><div class="prop-rejected-motivo">${escHtml(motivoRechazo || "Sin motivo especificado.")}</div></div></div>`;
@@ -1078,6 +1355,35 @@ function cargarPropuestas() {
     const lista = []; snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
     lista.sort((a, b) => (b.actualizadoEn || b.creadoEn || 0) - (a.actualizadoEn || a.creadoEn || 0));
     window.__propuestasCache = lista;
+
+    // Alimentar notificaciones de propuestas
+    const propNotifs = [];
+    lista.forEach((p) => {
+      const esMia = (p.proponenteCorreo || "").toLowerCase() === myEmail;
+      if (esMia && (p.estado && p.estado !== "recibida")) {
+        propNotifs.push({
+          id: p.id,
+          badge: "PROPUESTAS",
+          titulo: `¡TIENES UNA ACTUALIZACIÓN EN TU PROPUESTA "${p.nombreActividad || ""}"!`,
+          cta: "Ir a mis propuestas",
+          ts: p.actualizadoEn || p.creadoEn || Date.now(),
+          seenKey: `prop_${p.id}`,
+          action: "propuestas"
+        });
+      } else if (esLiderOMaster && !esMia && (p.estado || "recibida") === "recibida") {
+        propNotifs.push({
+          id: p.id,
+          badge: "PROPUESTAS",
+          titulo: `Nueva propuesta recibida: "${p.nombreActividad || ""}"`,
+          cta: "Revisar propuestas",
+          ts: p.creadoEn || Date.now(),
+          seenKey: `prop_${p.id}`,
+          action: "propuestas"
+        });
+      }
+    });
+    notifState.propuestas = propNotifs;
+    renderNotificaciones();
 
     if (esLiderOMaster) {
       document.getElementById("master-propuestas-list").innerHTML = lista.length ? lista.map((p) => `
@@ -1154,7 +1460,7 @@ document.getElementById("prop-form").addEventListener("submit", async (e) => {
   finally { btn.disabled = false; }
 });
 
-// ================= EQUIPO MUSA (POP-UPS: ALTA MANUAL + EDICIÓN COMPLETA MASTER) =================
+// ================= EQUIPO MUSA (CON ELIMINACIÓN DE HISTORIAL DE BAJAS) =================
 document.getElementById("open-team-modal-btn").addEventListener("click", () => {
   document.getElementById("team-form").reset();
   document.getElementById("team-programa-otro-wrap").style.display = "none";
@@ -1205,8 +1511,26 @@ async function cargarEquipoYBajas() {
 
   const bSnap = await getDocs(collection(db, "bajas_musa")), bajas = [];
   bSnap.forEach((d) => bajas.push({ id: d.id, ...d.data() }));
-  document.getElementById("bajas-admin-list").innerHTML = bajas.length ? bajas.map((b) => `<div class="post-item"><div class="post-item-info"><h3>${escHtml(b.nombre || b.correo)}</h3><div class="post-meta">${escHtml(b.correo)} · ${escHtml(b.motivoBaja || "Baja")}</div></div></div>`).join("") : `<p style="color:var(--text-muted); font-size:0.88rem;">Sin historial de bajas.</p>`;
+  document.getElementById("bajas-admin-list").innerHTML = bajas.length ? bajas.map((b) => `
+    <div class="post-item">
+      <div class="post-item-info">
+        <h3>${escHtml(b.nombre || b.correo)}</h3>
+        <div class="post-meta">${escHtml(b.correo)} · ${escHtml(b.motivoBaja || "Baja")}</div>
+      </div>
+      <div class="post-item-actions">
+        <button type="button" class="btn danger small" onclick="eliminarBajaHistorial('${b.id}')">Eliminar</button>
+      </div>
+    </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.88rem;">Sin historial de bajas.</p>`;
 }
+
+window.eliminarBajaHistorial = async (id) => {
+  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+  if (!confirm("¿Eliminar este registro del historial de bajas permanentemente?")) return;
+  await ejecutarModeracion("No se pudo eliminar el registro de baja.", async () => {
+    await deleteDoc(doc(db, "bajas_musa", id));
+    await cargarEquipoYBajas();
+  });
+};
 
 window.editarMiembroMaster = (userId) => {
   if (currentUserRole !== "master") return;
@@ -1295,7 +1619,7 @@ document.getElementById("download-team-csv-btn").addEventListener("click", () =>
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })); a.download = "padron-musa-lasallebjx.csv"; a.click();
 });
 
-// ================= MI PERFIL, CREDENCIAL LOCAL (MATRÍCULA UNI + QR) Y CONTRASEÑA =================
+// ================= MI PERFIL, CREDENCIAL LOCAL Y CONTRASEÑA =================
 function renderProfileAvatar() {
   const lbl = currentUserData?.apodo || currentUserData?.nombre || "M";
   const imgHtml = perfilFotoBase64 ? `<img src="${escHtml(perfilFotoBase64)}" alt="" />` : escHtml(lbl.charAt(0).toUpperCase());
