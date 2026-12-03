@@ -200,6 +200,10 @@ async function cargarEvento() {
       return;
     }
     currentEvent = snap.data();
+    if (currentEvent.archivado) {
+      loading.textContent = "Este evento ya no está disponible.";
+      return;
+    }
     currentOcupadosReal = ocupados;
 
     document.documentElement.style.setProperty("--ev-bg", currentEvent.colorFondo || "#fcfbf5");
@@ -249,9 +253,13 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
       obtenerConteoRealInscritos(currentEventId)
     ]);
 
-    if (freshSnap.exists()) {
-      currentEvent = { ...currentEvent, ...freshSnap.data() };
+    if (!freshSnap.exists() || freshSnap.data().archivado) {
+      status.textContent = "Este evento ya no está disponible para registrarse.";
+      status.className = "status-msg err";
+      document.getElementById("ev-reg-form").style.display = "none";
+      return;
     }
+    currentEvent = { ...currentEvent, ...freshSnap.data() };
     currentOcupadosReal = ocupadosActuales;
 
     const cupoMax = parseInt(currentEvent?.cupo || currentEvent?.cupoMaximo || "0", 10) || 0;
