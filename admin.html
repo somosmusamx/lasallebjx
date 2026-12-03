@@ -136,6 +136,12 @@
     .card-body { padding: 0 1.35rem 1.35rem; }
     .card-desc { font-size: 0.89rem; color: var(--text-muted); margin-bottom: 1.15rem; }
 
+    /* ETIQUETAS DE CUPO */
+    .cupo-tag { display: inline-block; font-size: 0.72rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px; text-transform: uppercase; margin-left: 0.35rem; vertical-align: middle; }
+    .cupo-tag.ok { background: #ecfdf3; color: var(--success); border: 1px solid var(--success); }
+    .cupo-tag.low { background: #fffaeb; color: var(--warning); border: 1px solid var(--warning); }
+    .cupo-tag.full { background: #fef3f2; color: var(--danger); border: 1px solid var(--danger); }
+
     /* AVISOS Y EVENTOS INTERNOS */
     .aviso-card { border: 1.8px solid var(--musa-lilac); border-radius: 16px; padding: 1.2rem; background: var(--musa-cream); margin-bottom: 1.05rem; }
     .aviso-card.is-importante { border: 2px solid var(--rejected-red); background: #fff5f6; }
@@ -488,6 +494,10 @@
             <div class="form-group"><label for="aviso-ev-fecha">Fecha y hora</label><input type="text" id="aviso-ev-fecha" placeholder="Ej. Viernes 15 · 16:00 hrs" /></div>
             <div class="form-group"><label for="aviso-ev-lugar">Lugar</label><input type="text" id="aviso-ev-lugar" placeholder="Ej. Salón de los Cristales" /></div>
           </div>
+          <div class="form-group">
+            <label for="aviso-ev-cupo">Límite de asistentes / Cupo (0 = sin límite)</label>
+            <input type="number" id="aviso-ev-cupo" min="0" value="0" placeholder="Ej. 20" />
+          </div>
         </div>
         <div class="form-group"><label for="aviso-contenido">Mensaje / Detalles</label><textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado o detalles del evento interno..."></textarea></div>
         <button type="submit" class="btn" id="aviso-submit-btn" style="width:100%; justify-content:center;">Publicar</button>
@@ -566,6 +576,10 @@
             <label for="ev-registro">Formulario de registro</label>
             <select id="ev-registro"><option value="true">Activado</option><option value="false">Desactivado</option></select>
           </div>
+        </div>
+        <div class="form-group">
+          <label for="ev-cupo">Límite de asistentes / Cupo (0 = sin límite)</label>
+          <input type="number" id="ev-cupo" min="0" value="0" placeholder="Ej. 30" />
         </div>
         <div class="form-group">
           <label>Flyer del evento</label>
@@ -896,7 +910,7 @@
           <summary><span class="summary-title">ACTIVIDADES PUBLICADAS Y ANUNCIOS</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
             <div class="section-toolbar" id="actividades-leader-actions" style="display:none;">
-              <p class="card-desc" style="margin-bottom:0;">Gestiona eventos, pases de asistencia y anuncios del carrusel.</p>
+              <p class="card-desc" style="margin-bottom:0;">Gestiona eventos, cupos, pases de asistencia y anuncios del carrusel.</p>
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                 <button type="button" class="btn small" id="open-ev-modal-btn">+ Nueva actividad</button>
                 <button type="button" class="btn outline small" id="open-anuncio-modal-btn">+ Anuncio carrusel</button>
