@@ -60,8 +60,9 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.75rem;
-      position: relative;
-      z-index: 30;
+      position: sticky;
+      top: 0;
+      z-index: 90;
     }
     .topbar-left { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; min-width: 0; }
     .header-logos { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
@@ -85,15 +86,16 @@
     }
     .topbar-actions { display: flex; align-items: center; gap: 0.5rem; }
 
-    /* MENÚ DESPLEGABLE DIVIDIDO POR GRUPOS */
-    .admin-menu-dropdown { position: relative; }
+    /* Navegación por secciones */
+    .admin-menu-dropdown { position: static; width: 100%; }
     .admin-menu-panel {
-      position: absolute; top: calc(100% + 0.5rem); right: 0; background: #ffffff;
-      border: 2px solid var(--musa-lilac); border-radius: 18px; padding: 0.55rem;
-      min-width: 255px; display: none; flex-direction: column; gap: 0.2rem;
-      box-shadow: 0 14px 30px rgba(74, 20, 92, 0.16); z-index: 80;
+      position: static; width: 100%; min-width: 0; max-width: 100%;
+      background: #ffffff; border: 0; border-radius: 0; padding: 0.25rem 0;
+      display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.35rem;
+      overflow-x: auto; overscroll-behavior-x: contain; box-shadow: none; z-index: auto;
     }
-    .admin-menu-dropdown.open .admin-menu-panel { display: flex; }
+    #admin-menu-trigger, .menu-group-title { display: none !important; }
+    .admin-menu-panel hr { display: none; }
     .menu-group-title {
       font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
       color: var(--text-muted); letter-spacing: 0.05em; padding: 0.45rem 0.85rem 0.15rem;
@@ -102,7 +104,7 @@
       background: transparent; color: var(--musa-deep-purple); border: none; padding: 0.6rem 0.9rem;
       border-radius: 12px; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-decoration: none;
       display: flex; align-items: center; justify-content: space-between; text-align: left; font-family: inherit;
-      min-height: 38px;
+      min-height: 38px; flex: 0 0 auto; white-space: nowrap;
     }
     .menu-nav-btn:hover { background: var(--musa-lilac-soft); }
     .menu-nav-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
@@ -118,21 +120,18 @@
       flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1rem;
     }
 
-    details.card-collapsible {
+    .card-collapsible {
       background: #ffffff; border: 2px solid var(--musa-lilac); border-radius: 20px;
       margin-bottom: 1.25rem; overflow: hidden; box-shadow: 0 6px 20px rgba(74, 20, 92, 0.04);
     }
-    details.card-collapsible > summary {
-      list-style: none; cursor: pointer; padding: 1.15rem 1.35rem;
-      display: flex; justify-content: space-between; align-items: center; gap: 1rem; user-select: none;
+    .card-section-heading {
+      padding: 1.15rem 1.35rem; margin: 0;
+      border-bottom: 1px solid var(--musa-lilac);
     }
-    details.card-collapsible > summary::-webkit-details-marker { display: none; }
     .summary-title {
       font-family: 'Anton', Impact, sans-serif; font-size: clamp(1.15rem, 3.6vw, 1.38rem); color: var(--musa-deep-purple);
       letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 0.5rem;
     }
-    .summary-chevron { font-size: 1.2rem; color: var(--musa-deep-purple); transition: transform 0.2s ease; flex-shrink: 0; }
-    details.card-collapsible[open] > summary .summary-chevron { transform: rotate(180deg); }
     .card-body { padding: 0 1.35rem 1.35rem; }
     .card-desc { font-size: 0.89rem; color: var(--text-muted); margin-bottom: 1.15rem; }
 
@@ -404,16 +403,16 @@
     @media (max-width: 680px) {
       .topbar { padding: 0.75rem 1rem; }
       .header-logos img { height: 28px; }
-      .topbar-actions, .admin-menu-dropdown { width: 100%; }
-      #admin-menu-trigger { width: 100%; justify-content: center; }
-      .admin-menu-panel { left: 0; right: 0; width: 100%; min-width: 0; }
+      .topbar-actions, .admin-menu-dropdown { width: 100%; min-width: 0; }
+      .admin-menu-panel { margin: 0 -0.25rem; padding: 0.25rem; }
       .admin-main { padding: 0 0.75rem; margin-top: 1.1rem; }
-      details.card-collapsible > summary { padding: 1rem 1.1rem; }
+      .card-section-heading { padding: 1rem 1.1rem; }
       .card-body { padding: 0 1.1rem 1.2rem; }
       .modal-box { padding: 1.2rem; }
       .post-item-actions .btn { flex: 1 1 auto; }
     }
   </style>
+  <link rel="stylesheet" href="preview-mobile.css">
 </head>
 <body>
 
@@ -480,6 +479,7 @@
         <button type="button" class="modal-close" id="close-aviso-modal">✕</button>
       </div>
       <form id="aviso-form">
+        <input type="hidden" id="aviso-id" />
         <div class="form-group"><label for="aviso-titulo">Título</label><input type="text" id="aviso-titulo" required placeholder="Ej. Junta general o Brigada interna" /></div>
         <div class="form-group">
           <label for="aviso-prioridad">Tipo de publicación</label>
@@ -783,7 +783,7 @@
   <div id="admin-view" style="display:none;">
     <header class="topbar">
       <div class="topbar-left">
-        <a href="/" class="header-logos">
+        <a href="index.html" class="header-logos">
           <img id="admin-header-logo-musa" alt="MUSA" style="display:none;" />
           <img id="admin-header-logo-grupos" alt="Grupos Estudiantiles" style="display:none;" />
           <span class="topbar-brand" id="admin-brand-fallback">PANEL MUSA</span>
@@ -825,7 +825,7 @@
             <a href="https://correo.somosmusa.com.mx" target="_blank" rel="noopener" class="menu-nav-btn" id="tab-btn-correo">CORREO MUSA ↗</a>
 
             <hr style="border:none; border-top:1px solid var(--musa-lilac-soft); margin:0.25rem 0;">
-            <a href="/" target="_blank" rel="noopener" class="menu-nav-btn">Ver sitio ↗</a>
+            <a href="index.html" target="_blank" rel="noopener" class="menu-nav-btn">Ver sitio ↗</a>
             <button type="button" class="menu-nav-btn" id="logout-btn" style="color:var(--danger);">Cerrar sesión</button>
           </div>
         </div>
@@ -835,8 +835,8 @@
     <main class="admin-main">
       <!-- PESTAÑA 0: AVISOS Y EVENTOS INTERNOS -->
       <section id="tab-avisos" class="panel-section">
-        <details class="card-collapsible" open>
-          <summary><span class="summary-title">PORTAL DE AVISOS Y EVENTOS INTERNOS</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">PORTAL DE AVISOS Y EVENTOS INTERNOS</span></h2>
           <div class="card-body">
             <div class="section-toolbar">
               <p class="card-desc" style="margin-bottom:0;">Comunicados de MUSA La Salle Bajío, eventos internos y avisos nacionales vigentes.</p>
@@ -844,13 +844,13 @@
             </div>
             <div id="avisos-list">Cargando avisos...</div>
           </div>
-        </details>
+        </section>
       </section>
 
       <!-- PESTAÑA CHAT INTERNO CON BUSCADOR -->
       <section id="tab-chat" class="panel-section">
-        <details class="card-collapsible" open>
-          <summary><span class="summary-title">CHAT INTERNO MUSA</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">CHAT INTERNO MUSA</span></h2>
           <div class="card-body">
             <p class="card-desc">Espacio de comunicación oficial para coordinación de actividades, propuestas y asuntos internos de MUSA.</p>
             <div class="chat-layout">
@@ -874,26 +874,26 @@
               </div>
             </div>
           </div>
-        </details>
+        </section>
       </section>
 
       <!-- PESTAÑA 1: IMÁGENES -->
       <section id="tab-imagenes" class="panel-section">
-        <details class="card-collapsible" open>
-          <summary><span class="summary-title">IMÁGENES Y LOGOS DEL MICROSITIO</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">IMÁGENES Y LOGOS DEL MICROSITIO</span></h2>
           <div class="card-body">
             <p class="card-desc">Sube los logos de los headers y las fotografías del sitio. Al finalizar, presiona <strong>Guardar imágenes</strong>.</p>
             <div class="images-grid" id="images-grid"></div>
             <button type="button" class="btn" id="save-images-btn">Guardar imágenes</button>
             <p id="images-status" class="status-msg"></p>
           </div>
-        </details>
+        </section>
       </section>
 
       <!-- PESTAÑA 2: BLOG -->
       <section id="tab-blog" class="panel-section">
-        <details class="card-collapsible" open>
-          <summary><span class="summary-title">PUBLICACIONES DEL BLOG</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">PUBLICACIONES DEL BLOG</span></h2>
           <div class="card-body">
             <div class="section-toolbar">
               <p class="card-desc" style="margin-bottom:0;">Crónicas y publicaciones de MUSA La Salle Bajío.</p>
@@ -901,13 +901,13 @@
             </div>
             <div id="posts-admin-list">Cargando publicaciones...</div>
           </div>
-        </details>
+        </section>
       </section>
 
       <!-- PESTAÑA 3: PRÓXIMAS ACTIVIDADES -->
       <section id="tab-actividades" class="panel-section">
-        <details class="card-collapsible" open>
-          <summary><span class="summary-title">ACTIVIDADES PUBLICADAS Y ANUNCIOS</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">ACTIVIDADES PUBLICADAS Y ANUNCIOS</span></h2>
           <div class="card-body">
             <div class="section-toolbar" id="actividades-leader-actions" style="display:none;">
               <p class="card-desc" style="margin-bottom:0;">Gestiona eventos, cupos, pases de asistencia y anuncios del carrusel.</p>
@@ -919,24 +919,24 @@
             <div id="events-admin-list">Cargando actividades...</div>
             <div id="anuncios-admin-list" style="margin-top:1.25rem;"></div>
           </div>
-        </details>
+        </section>
       </section>
 
       <!-- PESTAÑA 4: PROPUESTAS (FORMATO MUSA LA SALLE BAJÍO) -->
       <section id="tab-propuestas" class="panel-section">
         <div id="propuestas-master-view" style="display:none;">
-          <details class="card-collapsible" open>
-            <summary><span class="summary-title">SEGUIMIENTO DE PROPUESTAS DEL EQUIPO</span><span class="summary-chevron">▾</span></summary>
+          <section class="card-collapsible">
+            <h2 class="card-section-heading"><span class="summary-title">SEGUIMIENTO DE PROPUESTAS DEL EQUIPO</span></h2>
             <div class="card-body">
               <p class="card-desc">Líderes y Administración pueden actualizar el estatus (incluyendo Jefatura de Grupos Estudiantiles) y registrar observaciones.</p>
               <div id="master-propuestas-list">Cargando...</div>
             </div>
-          </details>
+          </section>
         </div>
 
         <div id="propuestas-member-view" style="display:none;">
-          <details class="card-collapsible" id="prop-form-details" open>
-            <summary><span class="summary-title" id="prop-form-heading">PROPONER UN EVENTO / ACTIVIDAD</span><span class="summary-chevron">▾</span></summary>
+          <section class="card-collapsible" id="prop-form-details">
+            <h2 class="card-section-heading"><span class="summary-title" id="prop-form-heading">PROPONER UN EVENTO / ACTIVIDAD</span></h2>
             <div class="card-body">
               <form id="prop-form">
                 <input type="hidden" id="prop-edit-id" />
@@ -1014,32 +1014,32 @@
                 <p id="prop-status" class="status-msg"></p>
               </form>
             </div>
-          </details>
+          </section>
 
-          <details class="card-collapsible" open>
-            <summary><span class="summary-title">MIS PROPUESTAS ENVIADAS</span><span class="summary-chevron">▾</span></summary>
+          <section class="card-collapsible">
+            <h2 class="card-section-heading"><span class="summary-title">MIS PROPUESTAS ENVIADAS</span></h2>
             <div class="card-body"><div id="my-propuestas-list">Cargando...</div></div>
-          </details>
+          </section>
         </div>
       </section>
 
       <!-- PESTAÑA 5: EQUIPO MUSA -->
       <section id="tab-equipo" class="panel-section">
-        <details class="card-collapsible" id="pwd-requests-card" style="display:none; border-color:var(--warning);" open>
-          <summary><span class="summary-title" style="color:var(--warning);">SOLICITUDES DE CAMBIO DE CONTRASEÑA</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible" id="pwd-requests-card" style="display:none; border-color:var(--warning);">
+          <h2 class="card-section-heading"><span class="summary-title" style="color:var(--warning);">SOLICITUDES DE CAMBIO DE CONTRASEÑA</span></h2>
           <div class="card-body"><div id="pwd-requests-list"></div></div>
-        </details>
+        </section>
 
-        <details class="card-collapsible" id="nuevos-miembros-card" open>
-          <summary><span class="summary-title">NUEVOS MIEMBROS <span id="nuevos-badge-count" class="notif-dot" style="display:none;">0</span></span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible" id="nuevos-miembros-card">
+          <h2 class="card-section-heading"><span class="summary-title">NUEVOS MIEMBROS <span id="nuevos-badge-count" class="notif-dot" style="display:none;">0</span></span></h2>
           <div class="card-body">
             <p class="card-desc">Estudiantes registrados desde <strong>Quiero Unirme</strong>. Permanecerán aquí hasta que presiones <strong>Enviar Credenciales</strong>.</p>
             <div id="nuevos-miembros-list">Cargando...</div>
           </div>
-        </details>
+        </section>
 
-        <details class="card-collapsible" open>
-          <summary><span class="summary-title">LÍDERES Y MIEMBROS REGISTRADOS</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">LÍDERES Y MIEMBROS REGISTRADOS</span></h2>
           <div class="card-body">
             <div class="section-toolbar">
               <button type="button" class="btn small" id="open-team-modal-btn">+ Registrar líder o miembro</button>
@@ -1047,18 +1047,18 @@
             </div>
             <div id="team-admin-list">Cargando...</div>
           </div>
-        </details>
+        </section>
 
-        <details class="card-collapsible">
-          <summary><span class="summary-title">HISTORIAL DE BAJAS</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">HISTORIAL DE BAJAS</span></h2>
           <div class="card-body"><div id="bajas-admin-list">Cargando...</div></div>
-        </details>
+        </section>
       </section>
 
       <!-- PESTAÑA 6: MI PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI + QR) -->
       <section id="tab-perfil" class="panel-section">
-        <details class="card-collapsible" open>
-          <summary><span class="summary-title">MI PERFIL Y CREDENCIAL LOCAL</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">MI PERFIL Y CREDENCIAL LOCAL</span></h2>
           <div class="card-body">
             <div class="perfil-grid-layout">
               <form id="profile-form">
@@ -1105,10 +1105,10 @@
               </div>
             </div>
           </div>
-        </details>
+        </section>
 
-        <details class="card-collapsible">
-          <summary><span class="summary-title">CAMBIAR MI CONTRASEÑA</span><span class="summary-chevron">▾</span></summary>
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">CAMBIAR MI CONTRASEÑA</span></h2>
           <div class="card-body" style="max-width:620px;">
             <p class="card-desc">De preferencia, no utilices una contraseña que ya uses en tus redes sociales o cuentas privadas.</p>
             <form id="change-pwd-form">
@@ -1118,7 +1118,7 @@
               <p id="change-pwd-status" class="status-msg"></p>
             </form>
           </div>
-        </details>
+        </section>
       </section>
     </main>
   </div>
