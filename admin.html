@@ -107,11 +107,16 @@
     .menu-nav-btn:hover { background: var(--musa-lilac-soft); }
     .menu-nav-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
 
-    /* CONTENEDOR PRINCIPAL Y TARJETAS COLAPSABLES */
+    /* CONTENEDOR PRINCIPAL Y TARJETAS */
     .admin-main { max-width: 1040px; margin: 1.5rem auto 4rem; padding: 0 1rem; }
     .notif-dot { background: var(--danger); color: #ffffff; font-size: 0.72rem; font-weight: 800; padding: 0.12rem 0.5rem; border-radius: 999px; }
     .panel-section { display: none; }
     .panel-section.is-active { display: block; }
+
+    .section-toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.65rem; margin-bottom: 1rem;
+    }
 
     details.card-collapsible {
       background: #ffffff; border: 2px solid var(--musa-lilac); border-radius: 20px;
@@ -131,9 +136,10 @@
     .card-body { padding: 0 1.35rem 1.35rem; }
     .card-desc { font-size: 0.89rem; color: var(--text-muted); margin-bottom: 1.15rem; }
 
-    /* AVISOS */
+    /* AVISOS Y EVENTOS INTERNOS */
     .aviso-card { border: 1.8px solid var(--musa-lilac); border-radius: 16px; padding: 1.2rem; background: var(--musa-cream); margin-bottom: 1.05rem; }
     .aviso-card.is-importante { border: 2px solid var(--rejected-red); background: #fff5f6; }
+    .aviso-card.is-evento-interno { border: 2px solid var(--musa-blue); background: #f4f7fd; }
     .aviso-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.55rem; }
     .aviso-badge {
       display: inline-block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
@@ -141,6 +147,7 @@
       background: var(--musa-deep-purple); color: #ffffff;
     }
     .aviso-badge.importante { background: var(--rejected-red); }
+    .aviso-badge.interno { background: var(--musa-blue); }
     .aviso-title { font-size: 1.1rem; color: var(--musa-deep-purple); font-weight: 800; margin-top: 0.35rem; }
     .aviso-card.is-importante .aviso-title { color: var(--rejected-red); }
     .aviso-body { font-size: 0.94rem; color: var(--text-dark); white-space: pre-wrap; margin-bottom: 0.9rem; word-wrap: break-word; }
@@ -340,13 +347,13 @@
     .post-item-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
 
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
-    table.musa-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 520px; }
+    table.musa-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 560px; }
     table.musa-table th, table.musa-table td { padding: 0.7rem 0.6rem; border-bottom: 1px solid var(--musa-lilac-soft); text-align: left; vertical-align: middle; }
     table.musa-table th { font-size: 0.74rem; text-transform: uppercase; color: var(--musa-deep-purple); background: var(--musa-lilac-soft); }
     .att-checkbox { width: 22px; height: 22px; accent-color: var(--success); cursor: pointer; }
 
-    /* PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI) */
-    .perfil-grid-layout { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 1.5rem; align-items: start; }
+    /* PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI + QR) */
+    .perfil-grid-layout { display: grid; grid-template-columns: 1.2fr 0.9fr; gap: 1.5rem; align-items: start; }
     @media (max-width: 780px) { .perfil-grid-layout { grid-template-columns: 1fr; } }
     .profile-avatar-lg {
       width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--musa-deep-purple);
@@ -371,6 +378,7 @@
     .sede-cred-name { font-size: 1.08rem; font-weight: 800; color: var(--musa-deep-purple); }
     .sede-cred-role { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; margin: 0.25rem 0 0.7rem; text-transform: uppercase; }
     .sede-cred-mat { background: var(--musa-lilac-soft); border: 1.5px dashed var(--musa-lilac); border-radius: 10px; padding: 0.42rem; font-family: monospace; font-size: 0.92rem; font-weight: 800; color: var(--musa-deep-purple); margin-bottom: 0.65rem; }
+    .sede-cred-qr { width: 120px; height: 120px; margin: 0.65rem auto 0.25rem; display: block; border-radius: 10px; border: 1px solid var(--musa-lilac-soft); padding: 4px; background: #ffffff; }
     .sede-cred-foot { background: var(--musa-deep-purple); color: var(--musa-lilac-soft); font-size: 0.68rem; font-weight: 700; padding: 0.5rem; text-transform: uppercase; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(31, 22, 39, 0.72); z-index: 100; display: none; align-items: center; justify-content: center; padding: 0.75rem; }
@@ -443,6 +451,320 @@
     </div>
   </div>
 
+  <!-- MODAL RENOVACIÓN SEMESTRAL (FEBRERO Y AGOSTO) -->
+  <div id="renewal-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:480px; text-align:center;">
+      <h2 class="display-title" style="font-size:1.7rem; color:var(--musa-deep-purple); margin-bottom:0.5rem;">RENOVACIÓN SEMESTRAL MUSA</h2>
+      <p id="renewal-desc" style="font-size:0.94rem; color:var(--text-dark); margin-bottom:1.35rem;">
+        Inicia un nuevo periodo en MUSA La Salle Bajío. ¿Deseas continuar formando parte del grupo estudiantil este semestre?
+      </p>
+      <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn success" id="renewal-yes-btn">Sí, quiero seguir</button>
+        <button type="button" class="btn danger-solid" id="renewal-no-btn">No, deseo darme de baja</button>
+      </div>
+      <p id="renewal-status" class="status-msg"></p>
+    </div>
+  </div>
+
+  <!-- POP-UP PUBLICAR AVISO / EVENTO INTERNO -->
+  <div id="aviso-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">PUBLICAR AVISO O EVENTO INTERNO</h2>
+        <button type="button" class="modal-close" id="close-aviso-modal">✕</button>
+      </div>
+      <form id="aviso-form">
+        <div class="form-group"><label for="aviso-titulo">Título</label><input type="text" id="aviso-titulo" required placeholder="Ej. Junta general o Brigada interna" /></div>
+        <div class="form-group">
+          <label for="aviso-prioridad">Tipo de publicación</label>
+          <select id="aviso-prioridad" required>
+            <option value="normal">Aviso normal</option>
+            <option value="importante">Aviso importante (resaltado)</option>
+            <option value="evento_interno">Evento interno (con confirmación y asistencia QR por credencial)</option>
+          </select>
+        </div>
+        <div id="aviso-evento-fields" style="display:none;">
+          <div class="form-row">
+            <div class="form-group"><label for="aviso-ev-fecha">Fecha y hora</label><input type="text" id="aviso-ev-fecha" placeholder="Ej. Viernes 15 · 16:00 hrs" /></div>
+            <div class="form-group"><label for="aviso-ev-lugar">Lugar</label><input type="text" id="aviso-ev-lugar" placeholder="Ej. Salón de los Cristales" /></div>
+          </div>
+        </div>
+        <div class="form-group"><label for="aviso-contenido">Mensaje / Detalles</label><textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado o detalles del evento interno..."></textarea></div>
+        <button type="submit" class="btn" id="aviso-submit-btn" style="width:100%; justify-content:center;">Publicar</button>
+        <p id="aviso-status" class="status-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- POP-UP NUEVA / EDITAR PUBLICACIÓN DEL BLOG -->
+  <div id="post-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="display-title" id="post-form-heading" style="font-size:1.3rem; color:var(--musa-deep-purple);">NUEVA PUBLICACIÓN</h2>
+        <button type="button" class="modal-close" id="close-post-modal">✕</button>
+      </div>
+      <form id="post-form">
+        <input type="hidden" id="post-id" />
+        <div class="form-row">
+          <div class="form-group"><label for="post-titulo">Título</label><input type="text" id="post-titulo" required /></div>
+          <div class="form-group"><label for="post-fecha-orden">Fecha (define orden)</label><input type="date" id="post-fecha-orden" required /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="post-fecha">Fecha visible</label><input type="text" id="post-fecha" required /></div>
+          <div class="form-group"><label for="post-tags">Etiquetas (coma)</label><input type="text" id="post-tags" value="MUSA, La Salle Bajío" /></div>
+        </div>
+        <div class="form-group">
+          <label>Imágenes de cabecera / carrusel</label>
+          <div id="post-img-gallery" class="post-gallery-grid"></div>
+          <p id="post-img-empty" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.6rem;">Sin imágenes seleccionadas.</p>
+          <div class="img-slot-actions" style="margin-bottom:0.5rem;">
+            <label class="btn outline small" style="cursor:pointer;">Subir imágenes<input type="file" id="post-img-file" accept="image/*" multiple style="display:none;" /></label>
+            <button type="button" class="btn danger small" id="post-img-clear">Quitar todas</button>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <input type="url" id="post-img-url" placeholder="O pega un enlace directo (https://...)" style="flex:1;" />
+            <button type="button" class="btn outline small" id="post-img-add-url">Agregar enlace</button>
+          </div>
+        </div>
+        <div class="form-group"><label for="post-resumen">Resumen breve</label><textarea id="post-resumen" rows="2" required></textarea></div>
+        <div class="form-group"><label for="post-contenido">Contenido completo</label><textarea id="post-contenido" rows="6" required></textarea></div>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+          <button type="submit" class="btn" id="post-submit-btn">Publicar entrada</button>
+          <button type="button" class="btn outline" id="post-cancel-btn">Cancelar</button>
+        </div>
+        <p id="post-status" class="status-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- POP-UP NUEVA / EDITAR ACTIVIDAD -->
+  <div id="evento-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="display-title" id="ev-form-heading" style="font-size:1.3rem; color:var(--musa-deep-purple);">NUEVA ACTIVIDAD / EVENTO</h2>
+        <button type="button" class="modal-close" id="close-ev-modal">✕</button>
+      </div>
+      <form id="ev-form">
+        <input type="hidden" id="ev-id" />
+        <div class="check-row">
+          <label class="check-label"><input type="checkbox" id="ev-destacar" /> DESTACAR en el carrusel</label>
+          <label class="check-label"><input type="checkbox" id="ev-requiere-qr" /> Requiere código QR de asistencia</label>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="ev-titulo">Nombre del evento</label><input type="text" id="ev-titulo" required /></div>
+          <div class="form-group"><label for="ev-fecha-orden">Fecha del evento</label><input type="date" id="ev-fecha-orden" required /></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label for="ev-fecha">Fecha visible</label><input type="text" id="ev-fecha" required /></div>
+          <div class="form-group"><label for="ev-hora">Hora</label><input type="text" id="ev-hora" required /></div>
+          <div class="form-group"><label for="ev-lugar">Lugar</label><input type="text" id="ev-lugar" required /></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label for="ev-color-fondo">Color de fondo</label><input type="color" id="ev-color-fondo" value="#fcfbf5" /></div>
+          <div class="form-group"><label for="ev-color-acento">Color de acento</label><input type="color" id="ev-color-acento" value="#4a145c" /></div>
+          <div class="form-group">
+            <label for="ev-registro">Formulario de registro</label>
+            <select id="ev-registro"><option value="true">Activado</option><option value="false">Desactivado</option></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Flyer del evento</label>
+          <div class="img-preview-box" id="ev-flyer-preview" style="max-width:220px; height:230px; margin-bottom:0.6rem;">Sin flyer seleccionado</div>
+          <div class="img-slot-actions" style="margin-bottom:0.5rem;">
+            <label class="btn outline small" style="cursor:pointer;">Subir flyer<input type="file" id="ev-flyer-file" accept="image/*" style="display:none;" /></label>
+            <button type="button" class="btn danger small" id="ev-flyer-clear">Quitar flyer</button>
+          </div>
+          <input type="url" id="ev-flyer-url" placeholder="O pega un enlace directo (https://...)" />
+        </div>
+        <div class="form-group"><label for="ev-desc-rapida">Descripción rápida</label><textarea id="ev-desc-rapida" rows="2" required></textarea></div>
+        <div class="form-group"><label for="ev-info-completa">Información principal</label><textarea id="ev-info-completa" rows="3" required></textarea></div>
+        <div class="sub-builder">
+          <div class="sub-builder-head"><span class="sub-builder-title">Paneles de "Más Información" (Opcional)</span><button type="button" class="btn outline small" id="add-panel-btn">+ Agregar panel</button></div>
+          <div id="ev-paneles-list"></div>
+          <p id="ev-paneles-empty" style="font-size:0.8rem; color:var(--text-muted);">Sin paneles adicionales.</p>
+        </div>
+        <div class="sub-builder">
+          <div class="sub-builder-head">
+            <span class="sub-builder-title">Programa del Evento (Opcional)</span>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" class="btn outline small" id="add-prog-act-btn">+ Actividad</button>
+              <button type="button" class="btn outline small" id="add-prog-break-btn">+ Descanso</button>
+            </div>
+          </div>
+          <div id="ev-programa-list"></div>
+          <p id="ev-programa-empty" style="font-size:0.8rem; color:var(--text-muted);">Sin programa configurado.</p>
+        </div>
+        <div class="form-group"><label for="ev-preguntas-extra">Preguntas adicionales (una por línea)</label><textarea id="ev-preguntas-extra" rows="2"></textarea></div>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+          <button type="submit" class="btn" id="ev-submit-btn">Publicar actividad</button>
+          <button type="button" class="btn outline" id="ev-cancel-btn">Cancelar</button>
+        </div>
+        <p id="ev-status" class="status-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- POP-UP ANUNCIO DEL CARRUSEL -->
+  <div id="anuncio-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 class="display-title" id="anuncio-form-heading" style="font-size:1.25rem; color:var(--musa-deep-purple);">ANUNCIO DEL CARRUSEL</h2>
+        <button type="button" class="modal-close" id="close-anuncio-modal">✕</button>
+      </div>
+      <form id="anuncio-form">
+        <input type="hidden" id="anuncio-id" />
+        <div class="form-group"><label for="anuncio-titulo">Título del anuncio</label><input type="text" id="anuncio-titulo" required /></div>
+        <div class="form-group"><label for="anuncio-desc">Descripción rápida</label><textarea id="anuncio-desc" rows="2" required></textarea></div>
+        <div class="form-group">
+          <label>Imagen del anuncio</label>
+          <div class="img-preview-box" id="anuncio-img-preview" style="max-width:210px; height:200px; margin-bottom:0.6rem;">Sin imagen</div>
+          <div class="img-slot-actions" style="margin-bottom:0.5rem;">
+            <label class="btn outline small" style="cursor:pointer;">Subir imagen<input type="file" id="anuncio-img-file" accept="image/*" style="display:none;" /></label>
+            <button type="button" class="btn danger small" id="anuncio-img-clear">Quitar imagen</button>
+          </div>
+          <input type="url" id="anuncio-img-url" placeholder="O pega un enlace directo (https://...)" />
+        </div>
+        <div class="check-row"><label class="check-label"><input type="checkbox" id="anuncio-mostrar-btn" /> Incluir botón</label></div>
+        <div id="anuncio-btn-fields" class="form-row" style="display:none;">
+          <div class="form-group"><label for="anuncio-btn-texto">Texto del botón</label><input type="text" id="anuncio-btn-texto" value="Conoce Más" /></div>
+          <div class="form-group"><label for="anuncio-btn-link">Enlace del botón (URL)</label><input type="url" id="anuncio-btn-link" /></div>
+        </div>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+          <button type="submit" class="btn" id="anuncio-submit-btn">Publicar anuncio</button>
+          <button type="button" class="btn outline" id="anuncio-cancel-btn">Cancelar</button>
+        </div>
+        <p id="anuncio-status" class="status-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- POP-UP REGISTRAR LÍDER O MIEMBRO MANUALMENTE -->
+  <div id="team-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:620px;">
+      <div class="modal-header">
+        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">REGISTRAR LÍDER O MIEMBRO MANUALMENTE</h2>
+        <button type="button" class="modal-close" id="close-team-modal">✕</button>
+      </div>
+      <p class="card-desc">Crea la cuenta con los mismos datos de <strong>Quiero Unirme</strong> y envía sus credenciales junto con el enlace del grupo de WhatsApp por correo.</p>
+      <form id="team-form">
+        <div class="form-row">
+          <div class="form-group"><label for="team-nombre">Nombre completo</label><input type="text" id="team-nombre" required placeholder="Ej. Sofía Martínez López" /></div>
+          <div class="form-group"><label for="team-apodo">¿Cómo te gusta que te digan?</label><input type="text" id="team-apodo" required placeholder="Ej. Sofi" /></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label for="team-matricula">Matrícula (uni)</label><input type="text" id="team-matricula" required placeholder="Ej. 123456" inputmode="numeric" /></div>
+          <div class="form-group">
+            <label for="team-semestre">Semestre actual</label>
+            <select id="team-semestre" required>
+              <option value="" disabled selected>Selecciona...</option>
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+              <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="team-rol">Rol</label>
+            <select id="team-rol" required>
+              <option value="miembro">Miembro</option>
+              <option value="lider">Líder</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="team-programa">Programa académico</label>
+          <select id="team-programa" required>
+            <option value="" disabled selected>Selecciona carrera...</option>
+            <option value="Actuaría">Actuaría</option>
+            <option value="Administración de Negocios">Administración de Negocios</option>
+            <option value="Arquitectura">Arquitectura</option>
+            <option value="Ciencias de la Comunicación">Ciencias de la Comunicación</option>
+            <option value="Contaduría Pública">Contaduría Pública</option>
+            <option value="Criminología y Criminalística">Criminología y Criminalística</option>
+            <option value="Derecho">Derecho</option>
+            <option value="Diseño Ambiental y de Espacios">Diseño Ambiental y de Espacios</option>
+            <option value="Diseño de Modas e Imagen">Diseño de Modas e Imagen</option>
+            <option value="Enfermería">Enfermería</option>
+            <option value="Finanzas">Finanzas</option>
+            <option value="Gastronomía y Negocios">Gastronomía y Negocios</option>
+            <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
+            <option value="Ingeniería Civil">Ingeniería Civil</option>
+            <option value="Ingeniería de Software y Sistemas Computacionales">Ingeniería de Software y Sistemas Computacionales</option>
+            <option value="Ingeniería Electromecánica">Ingeniería Electromecánica</option>
+            <option value="Ingeniería en Alimentos">Ingeniería en Alimentos</option>
+            <option value="Ingeniería en Animación Digital">Ingeniería en Animación Digital</option>
+            <option value="Ingeniería en Inteligencia Artificial y Desarrollo de Software">Ingeniería en Inteligencia Artificial y Desarrollo de Software</option>
+            <option value="Ingeniería en Robótica">Ingeniería en Robótica</option>
+            <option value="Ingeniería en Tecnologías y Soluciones de Negocio">Ingeniería en Tecnologías y Soluciones de Negocio</option>
+            <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+            <option value="Ingeniero Agrónomo en Producción">Ingeniero Agrónomo en Producción</option>
+            <option value="Lenguas Modernas e Interculturalidad">Lenguas Modernas e Interculturalidad</option>
+            <option value="Medicina Veterinaria y Zootecnia">Medicina Veterinaria y Zootecnia</option>
+            <option value="Médico Cirujano">Médico Cirujano</option>
+            <option value="Mercadotecnia Estratégica">Mercadotecnia Estratégica</option>
+            <option value="Negocios Digitales">Negocios Digitales</option>
+            <option value="Negocios Internacionales">Negocios Internacionales</option>
+            <option value="Negocios Turísticos">Negocios Turísticos</option>
+            <option value="Odontología">Odontología</option>
+            <option value="Pedagogía">Pedagogía</option>
+            <option value="Políticas Públicas y Gobernanza">Políticas Públicas y Gobernanza</option>
+            <option value="Psicología">Psicología</option>
+            <option value="Recursos Humanos">Recursos Humanos</option>
+            <option value="__OTRA__">No Encuentro Mi Programa</option>
+          </select>
+        </div>
+        <div class="form-group" id="team-programa-otro-wrap" style="display:none;">
+          <label for="team-programa-otro">Escribe el programa académico</label>
+          <input type="text" id="team-programa-otro" placeholder="Ej. Posgrado, Maestría o Licenciatura..." />
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="team-whatsapp">Contacto (WhatsApp)</label><input type="tel" id="team-whatsapp" required placeholder="Ej. 477 123 4567" /></div>
+          <div class="form-group"><label for="team-correo">Correo electrónico</label><input type="email" id="team-correo" required placeholder="tu.correo@ejemplo.com" /></div>
+        </div>
+        <button type="submit" class="btn" id="team-submit-btn" style="width:100%; justify-content:center;">Crear cuenta y enviar por correo</button>
+        <p id="team-status" class="status-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- POP-UP EDICIÓN COMPLETA DE MIEMBRO (EXCLUSIVO MASTER) -->
+  <div id="edit-member-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="modal-header">
+        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">PERFIL COMPLETO DEL INTEGRANTE (MASTER)</h2>
+        <button type="button" class="modal-close" id="close-edit-member-modal">✕</button>
+      </div>
+      <form id="edit-member-form">
+        <input type="hidden" id="em-doc-id" />
+        <div class="form-row">
+          <div class="form-group"><label for="em-nombre">Nombre completo</label><input type="text" id="em-nombre" required /></div>
+          <div class="form-group"><label for="em-apodo">Apodo</label><input type="text" id="em-apodo" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="em-correo">Correo electrónico</label><input type="email" id="em-correo" required /></div>
+          <div class="form-group"><label for="em-matricula">Matrícula (uni)</label><input type="text" id="em-matricula" /></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label for="em-semestre">Semestre actual</label><input type="text" id="em-semestre" /></div>
+          <div class="form-group"><label for="em-sem-musa">Semestres en MUSA</label><input type="number" id="em-sem-musa" min="0" step="1" required /></div>
+          <div class="form-group">
+            <label for="em-rol">Rol en MUSA</label>
+            <select id="em-rol">
+              <option value="miembro">Miembro</option>
+              <option value="lider">Líder</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label for="em-carrera">Programa académico / Carrera</label><input type="text" id="em-carrera" /></div>
+        <div style="display:flex; gap:0.6rem; justify-content:flex-end; flex-wrap:wrap; margin-top:0.5rem;">
+          <button type="button" class="btn outline small" id="cancel-edit-member-btn">Cancelar</button>
+          <button type="submit" class="btn small" id="save-edit-member-btn">Guardar cambios</button>
+        </div>
+        <p id="em-status" class="status-msg"></p>
+      </form>
+    </div>
+  </div>
+
   <!-- PANEL ADMIN -->
   <div id="admin-view" style="display:none;">
     <header class="topbar">
@@ -466,7 +788,7 @@
           </button>
           <div class="admin-menu-panel" id="main-tabs">
             <div class="menu-group-title">Comunicación</div>
-            <button type="button" class="menu-nav-btn" data-tab="avisos" id="tab-btn-avisos">Avisos</button>
+            <button type="button" class="menu-nav-btn" data-tab="avisos" id="tab-btn-avisos">Avisos y Eventos Internos</button>
             <button type="button" class="menu-nav-btn" data-tab="chat" id="tab-btn-chat">Chat Interno</button>
 
             <div class="menu-group-title">Actividades y Propuestas</div>
@@ -485,7 +807,7 @@
               <span>Equipo MUSA</span>
               <span id="equipo-notif-dot" class="notif-dot" style="display:none;">0</span>
             </button>
-            <button type="button" class="menu-nav-btn" data-tab="perfil" id="tab-btn-perfil">Mi Perfil</button>
+            <button type="button" class="menu-nav-btn" data-tab="perfil" id="tab-btn-perfil">Mi Perfil y Credencial</button>
             <a href="https://correo.somosmusa.com.mx" target="_blank" rel="noopener" class="menu-nav-btn" id="tab-btn-correo">CORREO MUSA ↗</a>
 
             <hr style="border:none; border-top:1px solid var(--musa-lilac-soft); margin:0.25rem 0;">
@@ -497,34 +819,15 @@
     </header>
 
     <main class="admin-main">
-      <!-- PESTAÑA 0: AVISOS -->
+      <!-- PESTAÑA 0: AVISOS Y EVENTOS INTERNOS -->
       <section id="tab-avisos" class="panel-section">
-        <details class="card-collapsible" id="avisos-create-card" style="display:none;">
-          <summary><span class="summary-title">PUBLICAR AVISO INTERNO</span><span class="summary-chevron">▾</span></summary>
-          <div class="card-body">
-            <p class="card-desc">Comunica indicaciones, juntas o recordatorios al equipo de MUSA.</p>
-            <form id="aviso-form">
-              <div class="form-row">
-                <div class="form-group"><label for="aviso-titulo">Título del aviso</label><input type="text" id="aviso-titulo" required placeholder="Ej. Junta general de planeación" /></div>
-                <div class="form-group">
-                  <label for="aviso-prioridad">Tipo de aviso</label>
-                  <select id="aviso-prioridad" required>
-                    <option value="normal">Aviso normal</option>
-                    <option value="importante">Importante (fijado y resaltado)</option>
-                  </select>
-                </div>
-              </div>
-              <div class="form-group"><label for="aviso-contenido">Mensaje</label><textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado..."></textarea></div>
-              <button type="submit" class="btn" id="aviso-submit-btn">Publicar aviso</button>
-              <p id="aviso-status" class="status-msg"></p>
-            </form>
-          </div>
-        </details>
-
         <details class="card-collapsible" open>
-          <summary><span class="summary-title">PORTAL DE AVISOS Y NOTIFICACIONES</span><span class="summary-chevron">▾</span></summary>
+          <summary><span class="summary-title">PORTAL DE AVISOS Y EVENTOS INTERNOS</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
-            <p class="card-desc">Comunicados oficiales de MUSA La Salle Bajío y avisos nacionales vigentes. Marca <strong>Enterado</strong> en cada aviso local leído.</p>
+            <div class="section-toolbar">
+              <p class="card-desc" style="margin-bottom:0;">Comunicados de MUSA La Salle Bajío, eventos internos y avisos nacionales vigentes.</p>
+              <button type="button" class="btn small" id="open-aviso-modal-btn" style="display:none;">+ Publicar aviso / evento interno</button>
+            </div>
             <div id="avisos-list">Cargando avisos...</div>
           </div>
         </details>
@@ -575,149 +878,33 @@
 
       <!-- PESTAÑA 2: BLOG -->
       <section id="tab-blog" class="panel-section">
-        <details class="card-collapsible" id="post-form-details">
-          <summary><span class="summary-title" id="post-form-heading">NUEVA PUBLICACIÓN</span><span class="summary-chevron">▾</span></summary>
-          <div class="card-body">
-            <form id="post-form">
-              <input type="hidden" id="post-id" />
-              <div class="form-row">
-                <div class="form-group"><label for="post-titulo">Título</label><input type="text" id="post-titulo" required /></div>
-                <div class="form-group"><label for="post-fecha-orden">Fecha (define orden)</label><input type="date" id="post-fecha-orden" required /></div>
-              </div>
-              <div class="form-row">
-                <div class="form-group"><label for="post-fecha">Fecha visible</label><input type="text" id="post-fecha" required /></div>
-                <div class="form-group"><label for="post-tags">Etiquetas (coma)</label><input type="text" id="post-tags" value="MUSA, La Salle Bajío" /></div>
-              </div>
-              <div class="form-group">
-                <label>Imágenes de cabecera / carrusel</label>
-                <div id="post-img-gallery" class="post-gallery-grid"></div>
-                <p id="post-img-empty" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.6rem;">Sin imágenes seleccionadas.</p>
-                <div class="img-slot-actions" style="margin-bottom:0.5rem;">
-                  <label class="btn outline small" style="cursor:pointer;">Subir imágenes<input type="file" id="post-img-file" accept="image/*" multiple style="display:none;" /></label>
-                  <button type="button" class="btn danger small" id="post-img-clear">Quitar todas</button>
-                </div>
-                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                  <input type="url" id="post-img-url" placeholder="O pega un enlace directo (https://...)" style="flex:1;" />
-                  <button type="button" class="btn outline small" id="post-img-add-url">Agregar enlace</button>
-                </div>
-              </div>
-              <div class="form-group"><label for="post-resumen">Resumen breve</label><textarea id="post-resumen" rows="2" required></textarea></div>
-              <div class="form-group"><label for="post-contenido">Contenido completo</label><textarea id="post-contenido" rows="7" required></textarea></div>
-              <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-                <button type="submit" class="btn" id="post-submit-btn">Publicar entrada</button>
-                <button type="button" class="btn outline" id="post-cancel-btn" style="display:none;">Cancelar edición</button>
-              </div>
-              <p id="post-status" class="status-msg"></p>
-            </form>
-          </div>
-        </details>
-
         <details class="card-collapsible" open>
-          <summary><span class="summary-title">PUBLICACIONES ACTIVAS</span><span class="summary-chevron">▾</span></summary>
-          <div class="card-body"><div id="posts-admin-list">Cargando publicaciones...</div></div>
+          <summary><span class="summary-title">PUBLICACIONES DEL BLOG</span><span class="summary-chevron">▾</span></summary>
+          <div class="card-body">
+            <div class="section-toolbar">
+              <p class="card-desc" style="margin-bottom:0;">Crónicas y publicaciones de MUSA La Salle Bajío.</p>
+              <button type="button" class="btn small" id="open-post-modal-btn" style="display:none;">+ Nueva publicación</button>
+            </div>
+            <div id="posts-admin-list">Cargando publicaciones...</div>
+          </div>
         </details>
       </section>
 
       <!-- PESTAÑA 3: PRÓXIMAS ACTIVIDADES -->
       <section id="tab-actividades" class="panel-section">
-        <details class="card-collapsible" id="ev-create-card">
-          <summary><span class="summary-title" id="ev-form-heading">NUEVA ACTIVIDAD / EVENTO</span><span class="summary-chevron">▾</span></summary>
-          <div class="card-body">
-            <form id="ev-form">
-              <input type="hidden" id="ev-id" />
-              <div class="check-row">
-                <label class="check-label"><input type="checkbox" id="ev-destacar" /> DESTACAR en el carrusel</label>
-                <label class="check-label"><input type="checkbox" id="ev-requiere-qr" /> Requiere código QR de asistencia</label>
-              </div>
-              <div class="form-row">
-                <div class="form-group"><label for="ev-titulo">Nombre del evento</label><input type="text" id="ev-titulo" required /></div>
-                <div class="form-group"><label for="ev-fecha-orden">Fecha del evento</label><input type="date" id="ev-fecha-orden" required /></div>
-              </div>
-              <div class="form-row-3">
-                <div class="form-group"><label for="ev-fecha">Fecha visible</label><input type="text" id="ev-fecha" required /></div>
-                <div class="form-group"><label for="ev-hora">Hora</label><input type="text" id="ev-hora" required /></div>
-                <div class="form-group"><label for="ev-lugar">Lugar</label><input type="text" id="ev-lugar" required /></div>
-              </div>
-              <div class="form-row-3">
-                <div class="form-group"><label for="ev-color-fondo">Color de fondo</label><input type="color" id="ev-color-fondo" value="#fcfbf5" /></div>
-                <div class="form-group"><label for="ev-color-acento">Color de acento</label><input type="color" id="ev-color-acento" value="#4a145c" /></div>
-                <div class="form-group">
-                  <label for="ev-registro">Formulario de registro</label>
-                  <select id="ev-registro"><option value="true">Activado</option><option value="false">Desactivado</option></select>
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Flyer del evento</label>
-                <div class="img-preview-box" id="ev-flyer-preview" style="max-width:240px; height:260px; margin-bottom:0.65rem;">Sin flyer seleccionado</div>
-                <div class="img-slot-actions" style="margin-bottom:0.5rem;">
-                  <label class="btn outline small" style="cursor:pointer;">Subir flyer<input type="file" id="ev-flyer-file" accept="image/*" style="display:none;" /></label>
-                  <button type="button" class="btn danger small" id="ev-flyer-clear">Quitar flyer</button>
-                </div>
-                <input type="url" id="ev-flyer-url" placeholder="O pega un enlace directo (https://...)" />
-              </div>
-              <div class="form-group"><label for="ev-desc-rapida">Descripción rápida</label><textarea id="ev-desc-rapida" rows="2" required></textarea></div>
-              <div class="form-group"><label for="ev-info-completa">Información principal</label><textarea id="ev-info-completa" rows="4" required></textarea></div>
-              <div class="sub-builder">
-                <div class="sub-builder-head"><span class="sub-builder-title">Paneles de "Más Información" (Opcional)</span><button type="button" class="btn outline small" id="add-panel-btn">+ Agregar panel</button></div>
-                <div id="ev-paneles-list"></div>
-                <p id="ev-paneles-empty" style="font-size:0.8rem; color:var(--text-muted);">Sin paneles adicionales.</p>
-              </div>
-              <div class="sub-builder">
-                <div class="sub-builder-head">
-                  <span class="sub-builder-title">Programa del Evento (Opcional)</span>
-                  <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                    <button type="button" class="btn outline small" id="add-prog-act-btn">+ Actividad</button>
-                    <button type="button" class="btn outline small" id="add-prog-break-btn">+ Descanso</button>
-                  </div>
-                </div>
-                <div id="ev-programa-list"></div>
-                <p id="ev-programa-empty" style="font-size:0.8rem; color:var(--text-muted);">Sin programa configurado.</p>
-              </div>
-              <div class="form-group"><label for="ev-preguntas-extra">Preguntas adicionales (una por línea)</label><textarea id="ev-preguntas-extra" rows="3"></textarea></div>
-              <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-                <button type="submit" class="btn" id="ev-submit-btn">Publicar actividad</button>
-                <button type="button" class="btn outline" id="ev-cancel-btn" style="display:none;">Cancelar edición</button>
-              </div>
-              <p id="ev-status" class="status-msg"></p>
-            </form>
-          </div>
-        </details>
-
-        <details class="card-collapsible" id="anuncios-card">
-          <summary><span class="summary-title" id="anuncio-form-heading">ANUNCIOS DEL CARRUSEL</span><span class="summary-chevron">▾</span></summary>
-          <div class="card-body">
-            <form id="anuncio-form">
-              <input type="hidden" id="anuncio-id" />
-              <div class="form-group"><label for="anuncio-titulo">Título del anuncio</label><input type="text" id="anuncio-titulo" required /></div>
-              <div class="form-group"><label for="anuncio-desc">Descripción rápida</label><textarea id="anuncio-desc" rows="2" required></textarea></div>
-              <div class="form-group">
-                <label>Imagen del anuncio</label>
-                <div class="img-preview-box" id="anuncio-img-preview" style="max-width:220px; height:210px; margin-bottom:0.65rem;">Sin imagen</div>
-                <div class="img-slot-actions" style="margin-bottom:0.5rem;">
-                  <label class="btn outline small" style="cursor:pointer;">Subir imagen<input type="file" id="anuncio-img-file" accept="image/*" style="display:none;" /></label>
-                  <button type="button" class="btn danger small" id="anuncio-img-clear">Quitar imagen</button>
-                </div>
-                <input type="url" id="anuncio-img-url" placeholder="O pega un enlace directo (https://...)" />
-              </div>
-              <div class="check-row"><label class="check-label"><input type="checkbox" id="anuncio-mostrar-btn" /> Incluir botón</label></div>
-              <div id="anuncio-btn-fields" class="form-row" style="display:none;">
-                <div class="form-group"><label for="anuncio-btn-texto">Texto del botón</label><input type="text" id="anuncio-btn-texto" value="Conoce Más" /></div>
-                <div class="form-group"><label for="anuncio-btn-link">Enlace del botón (URL)</label><input type="url" id="anuncio-btn-link" /></div>
-              </div>
-              <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
-                <button type="submit" class="btn" id="anuncio-submit-btn">Publicar anuncio</button>
-                <button type="button" class="btn outline" id="anuncio-cancel-btn" style="display:none;">Cancelar edición</button>
-              </div>
-              <p id="anuncio-status" class="status-msg"></p>
-            </form>
-            <hr style="border:none; border-top:1px solid var(--musa-lilac-soft); margin:1.5rem 0;">
-            <div id="anuncios-admin-list">Cargando anuncios...</div>
-          </div>
-        </details>
-
         <details class="card-collapsible" open>
-          <summary><span class="summary-title">ACTIVIDADES PUBLICADAS</span><span class="summary-chevron">▾</span></summary>
-          <div class="card-body"><div id="events-admin-list">Cargando actividades...</div></div>
+          <summary><span class="summary-title">ACTIVIDADES PUBLICADAS Y ANUNCIOS</span><span class="summary-chevron">▾</span></summary>
+          <div class="card-body">
+            <div class="section-toolbar" id="actividades-leader-actions" style="display:none;">
+              <p class="card-desc" style="margin-bottom:0;">Gestiona eventos, pases de asistencia y anuncios del carrusel.</p>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button type="button" class="btn small" id="open-ev-modal-btn">+ Nueva actividad</button>
+                <button type="button" class="btn outline small" id="open-anuncio-modal-btn">+ Anuncio carrusel</button>
+              </div>
+            </div>
+            <div id="events-admin-list">Cargando actividades...</div>
+            <div id="anuncios-admin-list" style="margin-top:1.25rem;"></div>
+          </div>
         </details>
       </section>
 
@@ -837,95 +1024,11 @@
           </div>
         </details>
 
-        <details class="card-collapsible">
-          <summary><span class="summary-title">REGISTRAR LÍDER O MIEMBRO MANUALMENTE</span><span class="summary-chevron">▾</span></summary>
-          <div class="card-body">
-            <p class="card-desc">Crea la cuenta con los mismos datos de <strong>Quiero Unirme</strong> y envía sus credenciales junto con el enlace del grupo de WhatsApp por correo.</p>
-            <form id="team-form">
-              <div class="form-row">
-                <div class="form-group"><label for="team-nombre">Nombre completo</label><input type="text" id="team-nombre" required placeholder="Ej. Sofía Martínez López" /></div>
-                <div class="form-group"><label for="team-apodo">¿Cómo te gusta que te digan?</label><input type="text" id="team-apodo" required placeholder="Ej. Sofi" /></div>
-              </div>
-              <div class="form-row-3">
-                <div class="form-group"><label for="team-matricula">Matrícula (uni)</label><input type="text" id="team-matricula" required placeholder="Ej. 123456" inputmode="numeric" /></div>
-                <div class="form-group">
-                  <label for="team-semestre">Semestre actual</label>
-                  <select id="team-semestre" required>
-                    <option value="" disabled selected>Selecciona...</option>
-                    <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-                    <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-                    <option value="7">7</option><option value="8">8</option><option value="9">9</option>
-                    <option value="10">10</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="team-rol">Rol</label>
-                  <select id="team-rol" required>
-                    <option value="miembro">Miembro</option>
-                    <option value="lider">Líder</option>
-                  </select>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="team-programa">Programa académico</label>
-                <select id="team-programa" required>
-                  <option value="" disabled selected>Selecciona carrera...</option>
-                  <option value="Actuaría">Actuaría</option>
-                  <option value="Administración de Negocios">Administración de Negocios</option>
-                  <option value="Arquitectura">Arquitectura</option>
-                  <option value="Ciencias de la Comunicación">Ciencias de la Comunicación</option>
-                  <option value="Contaduría Pública">Contaduría Pública</option>
-                  <option value="Criminología y Criminalística">Criminología y Criminalística</option>
-                  <option value="Derecho">Derecho</option>
-                  <option value="Diseño Ambiental y de Espacios">Diseño Ambiental y de Espacios</option>
-                  <option value="Diseño de Modas e Imagen">Diseño de Modas e Imagen</option>
-                  <option value="Enfermería">Enfermería</option>
-                  <option value="Finanzas">Finanzas</option>
-                  <option value="Gastronomía y Negocios">Gastronomía y Negocios</option>
-                  <option value="Ingeniería Biomédica">Ingeniería Biomédica</option>
-                  <option value="Ingeniería Civil">Ingeniería Civil</option>
-                  <option value="Ingeniería de Software y Sistemas Computacionales">Ingeniería de Software y Sistemas Computacionales</option>
-                  <option value="Ingeniería Electromecánica">Ingeniería Electromecánica</option>
-                  <option value="Ingeniería en Alimentos">Ingeniería en Alimentos</option>
-                  <option value="Ingeniería en Animación Digital">Ingeniería en Animación Digital</option>
-                  <option value="Ingeniería en Inteligencia Artificial y Desarrollo de Software">Ingeniería en Inteligencia Artificial y Desarrollo de Software</option>
-                  <option value="Ingeniería en Robótica">Ingeniería en Robótica</option>
-                  <option value="Ingeniería en Tecnologías y Soluciones de Negocio">Ingeniería en Tecnologías y Soluciones de Negocio</option>
-                  <option value="Ingeniería Industrial">Ingeniería Industrial</option>
-                  <option value="Ingeniero Agrónomo en Producción">Ingeniero Agrónomo en Producción</option>
-                  <option value="Lenguas Modernas e Interculturalidad">Lenguas Modernas e Interculturalidad</option>
-                  <option value="Medicina Veterinaria y Zootecnia">Medicina Veterinaria y Zootecnia</option>
-                  <option value="Médico Cirujano">Médico Cirujano</option>
-                  <option value="Mercadotecnia Estratégica">Mercadotecnia Estratégica</option>
-                  <option value="Negocios Digitales">Negocios Digitales</option>
-                  <option value="Negocios Internacionales">Negocios Internacionales</option>
-                  <option value="Negocios Turísticos">Negocios Turísticos</option>
-                  <option value="Odontología">Odontología</option>
-                  <option value="Pedagogía">Pedagogía</option>
-                  <option value="Políticas Públicas y Gobernanza">Políticas Públicas y Gobernanza</option>
-                  <option value="Psicología">Psicología</option>
-                  <option value="Recursos Humanos">Recursos Humanos</option>
-                  <option value="__OTRO__">No Encuentro Mi Programa</option>
-                </select>
-              </div>
-              <div class="form-group" id="team-programa-otro-wrap" style="display:none;">
-                <label for="team-programa-otro">Escribe el programa académico</label>
-                <input type="text" id="team-programa-otro" placeholder="Ej. Posgrado, Maestría o Licenciatura..." />
-              </div>
-              <div class="form-row">
-                <div class="form-group"><label for="team-whatsapp">Contacto (WhatsApp)</label><input type="tel" id="team-whatsapp" required placeholder="Ej. 477 123 4567" /></div>
-                <div class="form-group"><label for="team-correo">Correo electrónico</label><input type="email" id="team-correo" required placeholder="tu.correo@ejemplo.com" /></div>
-              </div>
-              <button type="submit" class="btn" id="team-submit-btn">Crear cuenta y enviar por correo</button>
-              <p id="team-status" class="status-msg"></p>
-            </form>
-          </div>
-        </details>
-
         <details class="card-collapsible" open>
           <summary><span class="summary-title">LÍDERES Y MIEMBROS REGISTRADOS</span><span class="summary-chevron">▾</span></summary>
           <div class="card-body">
-            <div style="display:flex; justify-content:flex-end; margin-bottom:1rem;">
+            <div class="section-toolbar">
+              <button type="button" class="btn small" id="open-team-modal-btn">+ Registrar líder o miembro</button>
               <button type="button" class="btn success small" id="download-team-csv-btn">Descargar padrón Excel (.csv)</button>
             </div>
             <div id="team-admin-list">Cargando...</div>
@@ -938,7 +1041,7 @@
         </details>
       </section>
 
-      <!-- PESTAÑA 6: MI PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI) -->
+      <!-- PESTAÑA 6: MI PERFIL + CREDENCIAL LOCAL (MATRÍCULA UNI + QR) -->
       <section id="tab-perfil" class="panel-section">
         <details class="card-collapsible" open>
           <summary><span class="summary-title">MI PERFIL Y CREDENCIAL LOCAL</span><span class="summary-chevron">▾</span></summary>
@@ -977,6 +1080,7 @@
                   <div class="sede-cred-role" id="sede-cred-rol">MIEMBRO · GRUPO ESTUDIANTIL</div>
                   <div class="sede-cred-mat" id="sede-cred-mat">MATRÍCULA UNI: -</div>
                   <div style="font-size:0.8rem; color:var(--text-muted);" id="sede-cred-carrera">Carrera · Semestre</div>
+                  <img id="sede-cred-qr" class="sede-cred-qr" alt="QR Credencial Local MUSA" style="display:none;" />
                 </div>
                 <div class="sede-cred-foot">El arte nuestro lenguaje, la salud nuestro mensaje</div>
               </div>
@@ -1017,7 +1121,7 @@
 
   <div id="scanner-modal" class="modal-backdrop">
     <div class="modal-box" style="max-width:540px;">
-      <div class="modal-header"><h2 class="display-title" style="font-size:1.3rem; color:var(--musa-deep-purple);">ESCANEAR QR DE ASISTENCIA</h2><button type="button" class="modal-close" id="close-scanner-modal">✕</button></div>
+      <div class="modal-header"><h2 class="display-title" style="font-size:1.3rem; color:var(--musa-deep-purple);" id="scanner-modal-title">ESCANEAR QR DE ASISTENCIA</h2><button type="button" class="modal-close" id="close-scanner-modal">✕</button></div>
       <div id="qr-reader"></div>
       <div id="scan-result-card" class="scan-result-card">
         <h3 id="scan-result-title"></h3>
