@@ -77,10 +77,11 @@
       background-color: var(--ev-accent); color: #ffffff; border: 2px solid var(--ev-accent);
       padding: 0.55rem 1.45rem; border-radius: 999px; font-weight: 800; font-size: 0.86rem; cursor: pointer;
       text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
-      letter-spacing: 0.02em; transition: opacity 0.15s ease, transform 0.15s ease;
+      letter-spacing: 0.02em; transition: opacity 0.15s ease, transform 0.15s ease; font-family: inherit;
     }
     .ev-btn:hover { opacity: 0.92; transform: translateY(-1px); }
     .ev-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .ev-btn.lg { padding: 0.85rem 2.2rem; font-size: 1.02rem; }
 
     .ev-main { max-width: 780px; width: 100%; margin: 1.75rem auto 2.5rem; padding: 0 1.25rem; flex: 1; display: flex; flex-direction: column; gap: 1.5rem; }
     .flyer-wrap { max-width: 420px; width: 100%; margin: 0 auto; border-radius: 26px; overflow: hidden; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1); background: #cfd7df; }
@@ -96,6 +97,15 @@
     #ev-info-body p { margin-bottom: 0.85rem; }
     #ev-info-body ul, #ev-info-body ol { margin: 0.5rem 0 1rem 1.4rem; }
     .ev-cta-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
+
+    /* MODO ENCUESTA */
+    .survey-mode-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.35rem;
+      text-align: center;
+    }
 
     .more-info-heading { font-weight: 900; font-size: clamp(1.45rem, 4vw, 2.1rem); color: var(--ev-accent); text-align: center; text-transform: uppercase; margin-bottom: 1rem; letter-spacing: -0.01em; }
     .more-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-bottom: 1.4rem; }
@@ -127,6 +137,21 @@
       width: 100%; padding: 0.7rem 0.9rem; border: 1.5px solid rgba(0, 0, 0, 0.18);
       border-radius: 12px; font-family: 'Inter', sans-serif; font-size: 16px; background: #ffffff;
     }
+    .form-group input.is-dup-error { border-color: var(--danger); background: #fef3f2; }
+    .dup-alert-box {
+      display: none;
+      background: #fef3f2;
+      border: 1.8px solid var(--danger);
+      color: var(--danger);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    .dup-alert-box.show { display: block; }
+
     .dyn-options-list { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.25rem; }
     .dyn-option-label {
       display: inline-flex !important; align-items: center; gap: 0.5rem;
@@ -195,6 +220,15 @@
   <main class="ev-main">
     <div id="ev-loading" class="ev-card" style="text-align:center;">Cargando información del evento...</div>
 
+    <!-- MODO ENCUESTA ACTIVA (SOLO FLYER + BOTÓN INICIAR ENCUESTA) -->
+    <div id="ev-survey-mode" class="survey-mode-wrap">
+      <div id="survey-flyer-wrap" class="flyer-wrap" style="display:none;">
+        <img id="survey-flyer-img" alt="Flyer del evento" />
+      </div>
+      <a id="survey-start-btn" href="#" class="ev-btn lg">INICIAR ENCUESTA</a>
+    </div>
+
+    <!-- MODO NORMAL DEL EVENTO -->
     <div id="ev-content" style="display:none; flex-direction:column; gap:1.5rem;">
       <div id="ev-flyer-wrap" class="flyer-wrap" style="display:none;"><img id="ev-flyer-img" alt="Flyer del evento" /></div>
 
@@ -224,13 +258,15 @@
         <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1.15rem;">Completa tus datos para confirmar tu inscripción.</p>
       </div>
 
+      <div id="ev-dup-alert" class="dup-alert-box">ESTE USUARIO YA ESTÁ REGISTRADO</div>
+
       <form id="ev-reg-form">
         <div class="form-row">
-          <div class="form-group"><label for="reg-nombre">Nombre completo</label><input type="text" id="reg-nombre" required placeholder="Ej. Sofía Martínez López" /></div>
-          <div class="form-group"><label for="reg-correo">Correo electrónico</label><input type="email" id="reg-correo" required placeholder="nombre@ejemplo.com" /></div>
+          <div class="form-group"><label for="reg-nombre">Nombre completo</label><input type="text" id="reg-nombre" required placeholder="Ej. Sofía Martínez López" autocomplete="off" /></div>
+          <div class="form-group"><label for="reg-correo">Correo electrónico</label><input type="email" id="reg-correo" required placeholder="nombre@ejemplo.com" autocomplete="off" /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label for="reg-matricula">Matrícula</label><input type="text" id="reg-matricula" required placeholder="Ej. 123456" inputmode="numeric" /></div>
+          <div class="form-group"><label for="reg-matricula">Matrícula</label><input type="text" id="reg-matricula" required placeholder="Ej. 123456" inputmode="numeric" autocomplete="off" /></div>
           <div class="form-group">
             <label for="reg-semestre">Semestre</label>
             <select id="reg-semestre" required>
