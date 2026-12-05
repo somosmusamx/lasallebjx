@@ -11,6 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="preview-mobile.css">
+  <link rel="stylesheet" href="musa-visual.css">
   <style>
     :root {
       --musa-deep-purple: #4a145c;
@@ -64,55 +66,88 @@
       color: var(--musa-deep-purple); font-size: 0.85rem; font-weight: 700; text-decoration: underline; cursor: pointer; width: 100%;
     }
 
-    /* HEADER ESTÁTICO (NO FIJO) */
-    .topbar {
-      background: #ffffff;
-      border-bottom: 2px solid var(--musa-lilac);
-      padding: 0.75rem 1.15rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.65rem;
-      position: relative;
-      z-index: 60;
+    /* HEADER ESTÁTICO (BLINDADO CONTRA ESTILOS EXTERNOS) */
+    header.topbar {
+      background: #ffffff !important;
+      border-bottom: 2px solid var(--musa-lilac) !important;
+      padding: 0.7rem 1rem !important;
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      gap: 0.55rem !important;
+      position: relative !important;
+      top: auto !important;
+      width: 100% !important;
+      z-index: 60 !important;
     }
-    .topbar-left { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
-    .hamburger-btn {
-      width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid var(--musa-lilac);
-      background: var(--musa-cream); color: var(--musa-deep-purple);
-      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
-      position: relative; transition: background-color 0.15s ease;
+    header.topbar .topbar-left {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 0.55rem !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      width: auto !important;
+      position: static !important;
     }
-    .hamburger-btn:hover { background: var(--musa-lilac-soft); }
+    header.topbar .hamburger-btn {
+      width: 40px !important; height: 40px !important; border-radius: 12px !important;
+      border: 1.5px solid var(--musa-lilac) !important; background: var(--musa-cream) !important;
+      color: var(--musa-deep-purple) !important; display: inline-flex !important;
+      align-items: center !important; justify-content: center !important; cursor: pointer;
+      flex-shrink: 0 !important; position: relative !important; padding: 0 !important;
+    }
+    header.topbar .hamburger-btn:hover { background: var(--musa-lilac-soft) !important; }
     .hamburger-dot {
       position: absolute; top: -4px; right: -4px; background: var(--danger); color: #ffffff;
       font-size: 0.66rem; font-weight: 900; min-width: 18px; height: 18px; padding: 0 4px;
       border-radius: 999px; display: none; align-items: center; justify-content: center;
     }
-    .header-logos { display: flex; align-items: center; gap: 0.45rem; text-decoration: none; min-width: 0; }
-    .header-logos img { height: 32px; width: auto; object-fit: contain; display: block; }
-    .topbar-brand { font-family: 'Anton', sans-serif; font-size: 1.28rem; color: var(--musa-deep-purple); white-space: nowrap; }
-
-    .topbar-right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
-    .notif-pill-btn {
-      display: none; align-items: center; justify-content: center; gap: 0.4rem;
-      background: var(--musa-deep-purple); color: #ffffff; border: none;
-      padding: 0.4rem 0.6rem 0.4rem 0.85rem; border-radius: 999px;
-      font-weight: 800; font-size: 0.78rem; cursor: pointer; font-family: inherit; min-height: 38px;
-      box-shadow: 0 4px 12px rgba(74, 20, 92, 0.18);
+    header.topbar .header-logos {
+      display: flex !important; align-items: center !important; gap: 0.4rem !important;
+      text-decoration: none !important; min-width: 0 !important; flex-shrink: 1 !important; overflow: hidden;
     }
-    .notif-pill-btn.has-notifs { display: inline-flex; }
+    header.topbar .header-logos img { height: 28px !important; width: auto !important; object-fit: contain !important; display: block; flex-shrink: 0; }
+    header.topbar .topbar-brand {
+      font-family: 'Anton', sans-serif; font-size: 1.15rem; color: var(--musa-deep-purple);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    header.topbar .topbar-right {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      gap: 0.45rem !important;
+      flex: 0 0 auto !important;
+      width: auto !important;
+      position: static !important;
+    }
+    .notif-pill-btn {
+      display: none; align-items: center; justify-content: center; gap: 0.35rem;
+      background: var(--musa-deep-purple); color: #ffffff; border: none;
+      padding: 0.35rem 0.55rem 0.35rem 0.75rem; border-radius: 999px;
+      font-weight: 800; font-size: 0.75rem; cursor: pointer; font-family: inherit; min-height: 36px;
+      box-shadow: 0 4px 12px rgba(74, 20, 92, 0.18); flex-shrink: 0;
+    }
+    .notif-pill-btn.has-notifs { display: inline-flex !important; }
     .notif-pill-count {
-      background: #b80f0a; color: #ffffff; min-width: 22px; height: 22px; padding: 0 5px;
+      background: #b80f0a; color: #ffffff; min-width: 20px; height: 20px; padding: 0 5px;
       border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
-      font-size: 0.72rem; font-weight: 900;
+      font-size: 0.7rem; font-weight: 900;
     }
 
     /* INSIGNIA DE RANGO Y AVATAR CLICKEABLES PARA PERFIL */
     .role-pill-btn {
-      border: none; border-radius: 999px; padding: 0.42rem 0.95rem;
-      font-weight: 800; font-size: 0.78rem; cursor: pointer; font-family: inherit;
-      text-transform: capitalize; transition: transform 0.14s ease, filter 0.14s ease;
+      position: static !important;
+      border: none !important; border-radius: 999px !important; padding: 0.38rem 0.85rem !important;
+      font-weight: 800 !important; font-size: 0.76rem !important; cursor: pointer; font-family: inherit;
+      text-transform: capitalize; flex-shrink: 0 !important; white-space: nowrap !important;
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
     .role-pill-btn:hover { transform: translateY(-1px); filter: brightness(0.96); }
     .role-miembro { background: var(--role-miembro-bg) !important; color: var(--role-miembro-txt) !important; }
@@ -121,12 +156,14 @@
     .role-maestro { background: var(--role-maestro-bg) !important; color: var(--role-maestro-txt) !important; }
 
     .topbar-avatar-btn {
-      width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--musa-deep-purple);
-      background: var(--musa-lilac-soft); color: var(--musa-deep-purple);
-      display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 0.92rem; overflow: hidden; cursor: pointer; padding: 0; flex-shrink: 0;
+      position: static !important;
+      width: 38px !important; height: 38px !important; border-radius: 50% !important;
+      border: 2px solid var(--musa-deep-purple) !important; background: var(--musa-lilac-soft) !important;
+      color: var(--musa-deep-purple) !important; display: inline-flex !important;
+      align-items: center !important; justify-content: center !important;
+      font-weight: 900; font-size: 0.88rem; overflow: hidden !important; cursor: pointer; padding: 0 !important; flex-shrink: 0 !important;
     }
-    .topbar-avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+    .topbar-avatar-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     /* MENÚ LATERAL IZQUIERDO (DRAWER) */
     .drawer-backdrop {
@@ -183,8 +220,8 @@
     .bottom-nav-btn span { font-size: 0.66rem; font-weight: 800; line-height: 1; }
     .bottom-nav-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; transform: translateY(-2px); }
 
-    /* CONTENEDOR PRINCIPAL */
-    .admin-main { width: 100%; max-width: 980px; margin: 1.35rem auto 5.8rem; padding: 0 1rem; }
+    /* CONTENEDOR PRINCIPAL CON ESPACIO EXTRA PARA EL MENÚ INFERIOR */
+    .admin-main { width: 100%; max-width: 980px; margin: 1.2rem auto 0; padding: 0 1rem 6.5rem; }
     .panel-section { display: none; }
     .panel-section.is-active { display: block; }
     .section-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.1rem; }
@@ -330,11 +367,15 @@
     .kpi-lbl { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-top: 0.25rem; }
     .chart-box { background: #ffffff; border: 1.5px solid var(--musa-lilac-soft); border-radius: 18px; padding: 1rem; margin-bottom: 1.25rem; min-height: 280px; }
 
-    /* CHAT INTERNO */
-    .chat-layout { display: grid; grid-template-columns: 270px 1fr; gap: 1.1rem; min-height: 460px; }
+    /* CHAT INTERNO (ALTURA ADAPTABLE PARA QUE NO LO TAPE EL MENÚ INFERIOR EN PC) */
+    .chat-layout { display: grid; grid-template-columns: 270px 1fr; gap: 1rem; }
     @media (max-width: 780px) { .chat-layout { grid-template-columns: 1fr; } }
-    .chat-sidebar-wrap { border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream); padding: 0.7rem; display: flex; flex-direction: column; gap: 0.5rem; max-height: 360px; }
-    @media (min-width: 781px) { .chat-sidebar-wrap { max-height: 460px; } }
+    .chat-sidebar-wrap {
+      border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream);
+      padding: 0.7rem; display: flex; flex-direction: column; gap: 0.5rem;
+      height: clamp(240px, calc(100vh - 310px), 440px);
+    }
+    @media (max-width: 780px) { .chat-sidebar-wrap { height: 220px; } }
     .chat-search-input { width: 100%; padding: 0.5rem 0.85rem; border: 1.5px solid var(--musa-lilac); border-radius: 999px; font-size: 15px; background: #ffffff; font-family: inherit; }
     .chat-sidebar { display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; flex: 1; }
     .chat-contact-btn { width: 100%; text-align: left; background: #ffffff; border: 1.5px solid transparent; border-radius: 12px; padding: 0.55rem 0.7rem; display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-family: inherit; min-height: 48px; }
@@ -344,13 +385,18 @@
     .user-avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
     .chat-contact-name { font-size: 0.86rem; font-weight: 700; line-height: 1.2; }
     .chat-contact-role { font-size: 0.72rem; opacity: 0.8; }
-    .chat-window { border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream); display: flex; flex-direction: column; height: 450px; overflow: hidden; }
-    .chat-header { background: #ffffff; border-bottom: 1.5px solid var(--musa-lilac-soft); padding: 0.8rem 1rem; font-weight: 800; color: var(--musa-deep-purple); font-size: 0.92rem; }
+    .chat-window {
+      border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream);
+      display: flex; flex-direction: column;
+      height: clamp(320px, calc(100vh - 310px), 440px);
+      overflow: hidden;
+    }
+    .chat-header { background: #ffffff; border-bottom: 1.5px solid var(--musa-lilac-soft); padding: 0.75rem 1rem; font-weight: 800; color: var(--musa-deep-purple); font-size: 0.92rem; }
     .chat-messages { flex: 1; padding: 0.9rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.55rem; }
     .chat-bubble { max-width: 84%; padding: 0.6rem 0.9rem; border-radius: 14px; font-size: 0.88rem; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; align-self: flex-start; background: #ffffff; border: 1px solid var(--musa-lilac); }
     .chat-bubble.mine { align-self: flex-end; background: var(--musa-deep-purple); color: #ffffff; border-color: var(--musa-deep-purple); }
     .chat-bubble-meta { font-size: 0.7rem; opacity: 0.75; margin-bottom: 0.15rem; font-weight: 700; }
-    .chat-input-bar { display: flex; gap: 0.5rem; padding: 0.65rem; background: #ffffff; border-top: 1.5px solid var(--musa-lilac-soft); }
+    .chat-input-bar { display: flex; gap: 0.5rem; padding: 0.65rem; background: #ffffff; border-top: 1.5px solid var(--musa-lilac-soft); flex-shrink: 0; }
     .chat-input-bar input { flex: 1; min-width: 0; padding: 0.58rem 0.9rem; border: 1.5px solid var(--musa-lilac); border-radius: 999px; font-family: inherit; font-size: 15px; }
 
     /* FORMULARIOS, BOTONES Y UTILIDADES */
@@ -489,17 +535,15 @@
 
     .moderation-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
     @media (max-width: 600px) {
-      .topbar { padding: 0.65rem 0.8rem; }
-      .header-logos img { height: 26px; }
-      .topbar-brand { font-size: 1.08rem; }
-      .role-pill-btn { padding: 0.36rem 0.72rem; font-size: 0.72rem; }
-      .topbar-avatar-btn { width: 36px; height: 36px; font-size: 0.82rem; }
-      .admin-main { padding: 0 0.7rem; }
+      header.topbar { padding: 0.6rem 0.75rem !important; }
+      header.topbar .header-logos img { height: 24px !important; }
+      header.topbar .topbar-brand { font-size: 1.02rem; }
+      .role-pill-btn { padding: 0.34rem 0.7rem !important; font-size: 0.72rem !important; }
+      .topbar-avatar-btn { width: 36px !important; height: 36px !important; font-size: 0.82rem; }
+      .admin-main { padding: 0 0.7rem 6.5rem; }
       .card-body { padding: 0.95rem; }
     }
   </style>
-  <link rel="stylesheet" href="preview-mobile.css">
-  <link rel="stylesheet" href="musa-visual.css">
 </head>
 <body>
 
