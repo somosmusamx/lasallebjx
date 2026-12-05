@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Encuesta de Satisfacción | MUSA La Salle Bajío</title>
+  <link rel="icon" type="image/png" href="./favicon-musa.png" />
+  <link rel="apple-touch-icon" href="./favicon-musa.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --musa-deep-purple: #4a145c;
+      --musa-lilac: #c59cd9;
+      --musa-lilac-soft: #efe5f5;
+      --musa-cream: #fcfbf5;
+      --text-dark: #1f1627;
+      --text-muted: #4b3f54;
+      --success: #067647;
+      --danger: #b42318;
+      --star-gold: #f5b301;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--musa-cream);
+      color: var(--text-dark);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .display-title {
+      font-family: 'Anton', Impact, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+    }
+
+    .site-header {
+      background-color: var(--musa-cream);
+      border-bottom: 2px dotted #8a7b94;
+      padding: 0.65rem 1.25rem;
+    }
+    .site-header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .header-logos { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+    .header-logos img { height: 34px; width: auto; object-fit: contain; display: block; }
+    .brand-fallback { font-weight: 900; font-size: 1.05rem; color: var(--musa-deep-purple); }
+
+    .main-wrap {
+      max-width: 680px;
+      width: 100%;
+      margin: 2rem auto 3.5rem;
+      padding: 0 1rem;
+      flex: 1;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 2px solid var(--musa-lilac);
+      border-radius: 24px;
+      padding: 1.85rem;
+      box-shadow: 0 12px 30px rgba(74, 20, 92, 0.08);
+    }
+
+    .eje-badge {
+      display: inline-block;
+      background: var(--musa-lilac-soft);
+      color: var(--musa-deep-purple);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 0.3rem 0.9rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+    }
+
+    .activity-title {
+      font-size: clamp(1.45rem, 4.5vw, 2rem);
+      color: var(--musa-deep-purple);
+      margin-bottom: 0.5rem;
+    }
+
+    .sub-note {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 1.35rem;
+    }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--musa-deep-purple);
+      margin-bottom: 0.35rem;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 0.75rem 0.95rem;
+      border: 1.5px solid var(--musa-lilac);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 16px;
+      background: var(--musa-cream);
+    }
+
+    .btn {
+      background-color: var(--musa-deep-purple);
+      color: #ffffff;
+      border: 2px solid var(--musa-deep-purple);
+      padding: 0.72rem 1.5rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-family: inherit;
+      width: 100%;
+      transition: opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.outline { background: transparent; color: var(--musa-deep-purple); }
+
+    .status-msg {
+      margin-top: 0.8rem;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .status-msg.err { color: var(--danger); }
+    .status-msg.ok { color: var(--success); }
+
+    /* PREGUNTAS CON ESTRELLAS */
+    .q-block {
+      background: var(--musa-cream);
+      border: 1.5px solid var(--musa-lilac);
+      border-radius: 16px;
+      padding: 1.05rem 1.15rem;
+      margin-bottom: 1rem;
+    }
+    .q-text {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 0.65rem;
+    }
+    .stars-row {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+      justify-content: center;
+    }
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 2.15rem;
+      line-height: 1;
+      cursor: pointer;
+      color: #d6cde0;
+      transition: transform 0.12s ease, color 0.12s ease;
+      padding: 0.15rem;
+    }
+    .star-btn:hover { transform: scale(1.12); }
+    .star-btn.is-active { color: var(--star-gold); }
+    .stars-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 0.35rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.25rem 1rem 2rem;
+      font-size: 0.82rem;
+      color: var(--musa-deep-purple);
+    }
+    footer a { color: var(--musa-deep-purple); font-weight: 800; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="index.html" class="header-logos">
+        <img id="header-logo-musa" alt="MUSA" style="display:none;" />
+        <img id="header-logo-grupos" alt="Grupos Estudiantiles La Salle Bajío" style="display:none;" />
+        <span id="header-brand-fallback" class="brand-fallback">MUSA – La Salle Bajío</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div id="state-loading" class="card" style="text-align:center;">
+      Cargando encuesta de satisfacción...
+    </div>
+
+    <div id="state-error" class="card" style="display:none; text-align:center;">
+      <h2 class="display-title" style="color:var(--danger); margin-bottom:0.5rem;">ENCUESTA NO DISPONIBLE</h2>
+      <p id="error-desc" class="sub-note" style="margin-bottom:1.25rem;"></p>
+      <a href="index.html" class="btn outline">Volver al inicio</a>
+    </div>
+
+    <!-- PASO 1: VERIFICACIÓN DE MATRÍCULA -->
+    <div id="step-verify" class="card" style="display:none;">
+      <span id="verify-eje" class="eje-badge"></span>
+      <h1 id="verify-title" class="display-title activity-title"></h1>
+      <p class="sub-note">
+        Esta encuesta es <strong>100% anónima</strong>. Ingresa tu matrícula únicamente para verificar que te registraste en esta actividad y evitar respuestas duplicadas.
+      </p>
+      <form id="verify-form">
+        <div class="form-group">
+          <label for="inp-matricula">Tu matrícula universitaria</label>
+          <input type="text" id="inp-matricula" required placeholder="Ej. 123456" inputmode="numeric" autocomplete="off" />
+        </div>
+        <button type="submit" class="btn" id="verify-btn">Verificar y continuar</button>
+        <p id="verify-status" class="status-msg"></p>
+      </form>
+    </div>
+
+    <!-- PASO 2: 5 PREGUNTAS DE 1 A 5 ESTRELLAS -->
+    <div id="step-questions" class="card" style="display:none;">
+      <span id="q-eje" class="eje-badge"></span>
+      <h1 id="q-title" class="display-title activity-title"></h1>
+      <p class="sub-note">Califica cada aspecto del 1 al 5. Tus respuestas nos ayudan a mejorar el impacto de MUSA.</p>
+      <form id="survey-form">
+        <div id="questions-container"></div>
+        <button type="submit" class="btn" id="submit-survey-btn">Enviar encuesta anónima</button>
+        <p id="survey-status" class="status-msg"></p>
+      </form>
+    </div>
+
+    <!-- PASO 3: AGRADECIMIENTO -->
+    <div id="step-thanks" class="card" style="display:none; text-align:center;">
+      <h2 class="display-title" style="color:var(--success); font-size:2rem; margin-bottom:0.5rem;">¡GRACIAS POR TU OPINIÓN!</h2>
+      <p class="sub-note" style="margin-bottom:1.4rem;">
+        Tus respuestas se han guardado de forma anónima. Gracias por ayudarnos a construir mejores espacios de arte y salud en La Salle Bajío.
+      </p>
+      <a href="index.html" class="btn">Volver al inicio</a>
+    </div>
+  </main>
+
+  <footer>
+    <div>MUSA · Grupo Estudiantil Universidad La Salle Bajío</div>
+    <div><a href="https://instagram.com/musa.lasallebjx" target="_blank" rel="noopener">@musa.lasallebjx</a></div>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, collection, addDoc, getDocs, query, where
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig } from "./config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const PREGUNTAS_POR_EJE = {
+      "Intervención creativa": [
+        "¿Qué tanto te ayudó esta actividad a reducir el estrés o desconectarte de tu rutina?",
+        "¿Qué tanto sentiste que el espacio te permitió expresarte libremente a través del arte?",
+        "¿Qué tan cómodo(a), respetado(a) y en un entorno seguro te sentiste durante la dinámica?",
+        "¿Cómo calificas la organización, los materiales y el acompañamiento del equipo MUSA?",
+        "¿Qué tanto recomendarías las actividades de MUSA a otros estudiantes?"
+      ],
+      "Brigada de arteterapia": [
+        "¿Qué tanto consideras que la brigada generó un acompañamiento emocional positivo en la comunidad visitada?",
+        "¿Qué tan efectiva fue la dinámica artística para conectar y comunicarse con los participantes?",
+        "¿Cómo calificas la organización, logística y preparación previa por parte de los líderes de MUSA?",
+        "¿Qué tanto aportó esta experiencia a tu sensibilidad humana y formación profesional?",
+        "¿Qué tan dispuesto(a) estás a participar nuevamente o recomendar las brigadas de MUSA?"
+      ],
+      "Promoción a la salud": [
+        "¿Qué tanto conocimiento práctico te llevas para cuidar tu salud física o mental?",
+        "¿Qué tan clara, accesible y comprensible fue la información presentada?",
+        "¿Qué tan efectivo te pareció el enfoque creativo y dinámico para abordar este tema de salud?",
+        "¿Qué tanto te motivó esta actividad a aplicar o compartir lo aprendido en tu vida diaria?",
+        "¿Qué tanto recomendarías las actividades de MUSA a otras personas?"
+      ]
+    };
+
+    const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, "");
+
+    getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() || {};
+      const m = d.logoHeaderMusa || d.logo || "", g = d.logoGrupos || "";
+      let any = false;
+      if (m) { const el = document.getElementById("header-logo-musa"); el.src = m; el.style.display = "block"; any = true; }
+      if (g) { const el = document.getElementById("header-logo-grupos"); el.src = g; el.style.display = "block"; any = true; }
+      if (any) document.getElementById("header-brand-fallback").style.display = "none";
+    }).catch(() => {});
+
+    const params = new URLSearchParams(window.location.search);
+    const tipo = params.get("tipo") || "abierta"; // abierta | interna
+    const actId = params.get("id") || "";
+
+    let actividadData = null;
+    let ejeSeleccionado = "Intervención creativa";
+    let matriculaVerificada = "";
+    const calificaciones = [0, 0, 0, 0, 0];
+
+    function mostrarError(msg) {
+      document.getElementById("state-loading").style.display = "none";
+      document.getElementById("error-desc").textContent = msg;
+      document.getElementById("state-error").style.display = "block";
+    }
+
+    async function iniciar() {
+      if (!actId) { mostrarError("No se especificó ninguna actividad."); return; }
+      try {
+        const colName = tipo === "interna" ? "avisos" : "eventos";
+        const snap = await getDoc(doc(db, colName, actId));
+        if (!snap.exists()) { mostrarError("No se encontró la actividad solicitada."); return; }
+        actividadData = snap.data();
+        if (!actividadData.encuestaActiva) {
+          mostrarError("La encuesta de satisfacción para esta actividad aún no está habilitada o ya finalizó.");
+          return;
+        }
+        ejeSeleccionado = actividadData.ejeEncuesta || "Intervención creativa";
+        if (!PREGUNTAS_POR_EJE[ejeSeleccionado]) ejeSeleccionado = "Intervención creativa";
+
+        document.getElementById("verify-eje").textContent = ejeSeleccionado;
+        document.getElementById("verify-title").textContent = actividadData.titulo || "Actividad MUSA";
+        document.getElementById("q-eje").textContent = ejeSeleccionado;
+        document.getElementById("q-title").textContent = actividadData.titulo || "Actividad MUSA";
+
+        document.getElementById("state-loading").style.display = "none";
+        document.getElementById("step-verify").style.display = "block";
+      } catch (err) {
+        console.error(err);
+        mostrarError("Ocurrió un error al cargar la encuesta.");
+      }
+    }
+
+    document.getElementById("verify-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("verify-btn");
+      const st = document.getElementById("verify-status");
+      const matInput = norm(document.getElementById("inp-matricula").value);
+      if (!matInput) return;
+
+      btn.disabled = true;
+      st.textContent = "Verificando registro...";
+      st.className = "status-msg";
+
+      try {
+        // 1. Verificar que no haya contestado ya
+        const lockId = `${actId}_${matInput}`;
+        const lockSnap = await getDoc(doc(db, "encuestas_participantes", lockId));
+        if (lockSnap.exists()) {
+          st.textContent = "Esta matrícula ya respondió la encuesta de esta actividad.";
+          st.className = "status-msg err";
+          btn.disabled = false;
+          return;
+        }
+
+        // 2. Verificar que esté registrado en la actividad
+        let estaRegistrado = false;
+        if (tipo === "interna") {
+          const parts = Array.isArray(actividadData.participantes) ? actividadData.participantes : [];
+          estaRegistrado = parts.some((p) => norm(p.matricula) === matInput);
+        } else {
+          const q = query(collection(db, "registros_eventos"), where("eventoId", "==", actId));
+          const snap = await getDocs(q);
+          snap.forEach((d) => {
+            if (norm(d.data().matricula) === matInput) estaRegistrado = true;
+          });
+        }
+
+        if (!estaRegistrado) {
+          st.textContent = "No encontramos tu matrícula en la lista de registrados de esta actividad.";
+          st.className = "status-msg err";
+          btn.disabled = false;
+          return;
+        }
+
+        matriculaVerificada = matInput;
+        renderPreguntas();
+        document.getElementById("step-verify").style.display = "none";
+        document.getElementById("step-questions").style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        console.error(err);
+        st.textContent = "Error al verificar tu matrícula. Intenta de nuevo.";
+        st.className = "status-msg err";
+        btn.disabled = false;
+      }
+    });
+
+    function renderPreguntas() {
+      const lista = PREGUNTAS_POR_EJE[ejeSeleccionado];
+      const cont = document.getElementById("questions-container");
+      cont.innerHTML = lista.map((texto, idx) => `
+        <div class="q-block">
+          <div class="q-text">${idx + 1}. ${texto}</div>
+          <div class="stars-row" data-q-idx="${idx}">
+            ${[1, 2, 3, 4, 5].map((val) => `
+              <button type="button" class="star-btn" data-val="${val}" aria-label="${val} estrellas">★</button>
+            `).join("")}
+          </div>
+          <div class="stars-scale">
+            <span>1 · Muy bajo</span>
+            <span>5 · Excelente</span>
+          </div>
+        </div>
+      `).join("");
+
+      cont.querySelectorAll(".stars-row").forEach((row) => {
+        const qIdx = Number(row.dataset.qIdx);
+        const btns = [...row.querySelectorAll(".star-btn")];
+        btns.forEach((b) => {
+          b.addEventListener("click", () => {
+            const val = Number(b.dataset.val);
+            calificaciones[qIdx] = val;
+            btns.forEach((x) => x.classList.toggle("is-active", Number(x.dataset.val) <= val));
+          });
+        });
+      });
+    }
+
+    document.getElementById("survey-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const st = document.getElementById("survey-status");
+      const btn = document.getElementById("submit-survey-btn");
+
+      if (calificaciones.some((c) => c === 0)) {
+        st.textContent = "Por favor responde las 5 preguntas antes de enviar.";
+        st.className = "status-msg err";
+        return;
+      }
+
+      btn.disabled = true;
+      st.textContent = "Enviando tus respuestas anónimas...";
+      st.className = "status-msg";
+
+      try {
+        const promedio = Number((calificaciones.reduce((a, b) => a + b, 0) / 5).toFixed(2));
+        const lockId = `${actId}_${matriculaVerificada}`;
+
+        // Guardar respuestas 100% anónimas (sin matrícula ni nombre)
+        await addDoc(collection(db, "encuestas_respuestas"), {
+          actividadId: actId,
+          tipoActividad: tipo,
+          tituloActividad: actividadData.titulo || "",
+          eje: ejeSeleccionado,
+          respuestas: [...calificaciones],
+          promedio,
+          creadoEn: Date.now()
+        });
+
+        // Registrar bloqueo por matrícula en colección aparte
+        await setDoc(doc(db, "encuestas_participantes", lockId), {
+          actividadId: actId,
+          creadoEn: Date.now()
+        });
+
+        document.getElementById("step-questions").style.display = "none";
+        document.getElementById("step-thanks").style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        console.error(err);
+        st.textContent = "Error al guardar la encuesta. Intenta de nuevo.";
+        st.className = "status-msg err";
+        btn.disabled = false;
+      }
+    });
+
+    iniciar();
+  </script>
+</body>
+</html>
