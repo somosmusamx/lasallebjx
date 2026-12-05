@@ -20,12 +20,15 @@ const CREDENTIALS_API_URL = ORG_CONFIG?.credentialsApiUrl || "https://api.somosm
 const WA_GROUP_LINK = ORG_CONFIG?.whatsappGroupUrl || "https://chat.whatsapp.com/BfCqKdq1b1C5liTS6GgRO0";
 
 let currentUserDocId = null, currentUserData = null, currentUserRole = "miembro";
-let allUsersCache = [], allEventsCache = [], allAvisosLocalesCache = [], allAdsCache = [];
+let allUsersCache = [], allEventsCache = [], allAvisosLocalesCache = [], allAdsCache = [], allPostsInicioCache = [];
+let activeChatsCache = [], allSurveyResponsesCache = [];
 let activeChatRoomId = null, activeChatOtherEmail = "", unsubscribeChat = null;
 let currentRegistradosEventId = null, currentRegistradosEventTitle = "", currentRegistradosList = [];
+let manualRegEventCache = [];
 let qrScanner = null, qrScannerMode = "evento", activeInternoAvisoId = null, lastScannedInfo = null;
-let perfilFotoBase64 = "", postImagenesLista = [], evFlyerBase64 = "", anuncioImgBase64 = "";
+let perfilFotoBase64 = "", composerImgBase64 = "", avisoImgBase64 = "", postImagenesLista = [], evFlyerBase64 = "", anuncioImgBase64 = "";
 let imgsEditState = { logoHeaderMusa: "", logoGrupos: "", fotoPortada: "", fotoQuienes: "", fotoEnfermeria: "", fotoEje1: "", fotoEje2: "", fotoEje3: "" };
+let metricsChartInstance = null;
 
 const replyStateByAviso = {};
 let notifState = { propuestas: [], chats: [], nuevos: [], pwd: [] };
@@ -33,8 +36,28 @@ let unsubNotifChats = null, unsubNotifNuevos = null, unsubNotifPwd = null;
 let activeAnswerAvisoId = null, activeAnswerQuestions = [];
 
 const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const normalizarTexto = (txt) => String(txt || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
 const abrirModal = (id) => document.getElementById(id)?.classList.add("open");
 const cerrarModal = (id) => document.getElementById(id)?.classList.remove("open");
+
+const esAdminOLider = () => currentUserRole === "master" || currentUserRole === "lider";
+const esSoloLectura = () => currentUserRole === "maestro";
+
+function obtenerClaseRol(rolRaw) {
+  const r = String(rolRaw || "miembro").toLowerCase();
+  if (r === "master" || r === "admin") return "role-master";
+  if (r === "lider") return "role-lider";
+  if (r === "maestro") return "role-maestro";
+  return "role-miembro";
+}
+
+function obtenerEtiquetaRol(rolRaw) {
+  const r = String(rolRaw || "miembro").toLowerCase();
+  if (r === "master" || r === "admin") return "Admin";
+  if (r === "lider") return "Líder";
+  if (r === "maestro") return "Maestro";
+  return "Miembro";
+}
 
 function formatearHoraFecha(ts) {
   if (!ts) return "";
@@ -48,6 +71,13 @@ function obtenerFotoPorCorreo(correo) {
   if (!correo) return "";
   const u = allUsersCache.find((x) => (x.correo || "").toLowerCase() === correo.toLowerCase());
   return u?.foto || "";
+}
+
+function obtenerRolPorCorreo(correo) {
+  if (!correo) return "miembro";
+  if (correo.toLowerCase() === MASTER_EMAIL) return "master";
+  const u = allUsersCache.find((x) => (x.correo || "").toLowerCase() === correo.toLowerCase());
+  return (u?.rol || "miembro").toLowerCase();
 }
 
 async function ejecutarModeracion(mensaje, accion) {
@@ -73,7 +103,7 @@ function generarPassword(len = 10) {
   return p;
 }
 
-function leerImagenComprimida(file, maxDim = 800, quality = 0.8, cb) {
+function leerImagenComprimida(file, maxDim = 850, quality = 0.8, cb) {
   if (!file) return;
   const r = new FileReader();
   r.onload = (ev) => {
@@ -96,6 +126,17 @@ function obtenerClaveCicloRenovacion() {
   if (mes === 1) return `${anio}-FEB-JUN`;
   if (mes === 7) return `${anio}-AGO-DIC`;
   return null;
+}
+
+async function sincronizarVerificacionMiembro(docId, data) {
+  if (!docId || !data) return;
+  try {
+    await setDoc(doc(db, "verificacion_miembros", docId), {
+      nombreNorm: normalizarTexto(data.nombre),
+      matricula: normalizarTexto(data.matricula),
+      correo: normalizarTexto(data.correo)
+    }, { merge: true });
+  } catch (e) {}
 }
 
 // ================= MOTOR DE FORMULARIOS ESTILO GOOGLE FORMS =================
@@ -156,11 +197,7 @@ class MusaFormBuilder {
     this.render();
   }
 
-  removeQuestion(idx) {
-    this.questions.splice(idx, 1);
-    this.render();
-  }
-
+  removeQuestion(idx) { this.questions.splice(idx, 1); this.render(); }
   moveQuestion(idx, dir) {
     const target = idx + dir;
     if (target < 0 || target >= this.questions.length) return;
@@ -177,7 +214,7 @@ class MusaFormBuilder {
       </div>`;
 
     if (!this.questions.length) {
-      this.container.innerHTML = `${headerHtml}<p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0;">Sin preguntas agregadas. Puedes añadir preguntas de texto, opción múltiple, desplegables, con imagen y lógica condicional.</p>`;
+      this.container.innerHTML = `${headerHtml}<p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0;">Sin preguntas agregadas.</p>`;
       this.bindEvents();
       return;
     }
@@ -206,15 +243,15 @@ class MusaFormBuilder {
             <div class="form-group">
               <label>Tipo de respuesta</label>
               <select data-fb-field="tipo" data-idx="${idx}">
-                <option value="texto" ${q.tipo === "texto" ? "selected" : ""}>Respuesta corta (escribir)</option>
-                <option value="parrafo" ${q.tipo === "parrafo" ? "selected" : ""}>Párrafo (texto largo)</option>
-                <option value="multiple" ${q.tipo === "multiple" ? "selected" : ""}>Opción múltiple (una sola)</option>
-                <option value="casillas" ${q.tipo === "casillas" ? "selected" : ""}>Casillas (varias opciones)</option>
-                <option value="desplegable" ${q.tipo === "desplegable" ? "selected" : ""}>Lista desplegable</option>
+                <option value="texto" ${q.tipo === "texto" ? "selected" : ""}>Respuesta corta</option>
+                <option value="parrafo" ${q.tipo === "parrafo" ? "selected" : ""}>Párrafo</option>
+                <option value="multiple" ${q.tipo === "multiple" ? "selected" : ""}>Opción múltiple</option>
+                <option value="casillas" ${q.tipo === "casillas" ? "selected" : ""}>Casillas</option>
+                <option value="desplegable" ${q.tipo === "desplegable" ? "selected" : ""}>Desplegable</option>
               </select>
             </div>
           </div>
-          ${usaOpciones ? `<div class="form-group"><label>Opciones (una por línea)</label><textarea rows="3" data-fb-field="opciones" data-idx="${idx}" placeholder="Opción 1&#10;Opción 2">${escHtml(q.opciones.join("\n"))}</textarea></div>` : ""}
+          ${usaOpciones ? `<div class="form-group"><label>Opciones (una por línea)</label><textarea rows="3" data-fb-field="opciones" data-idx="${idx}">${escHtml(q.opciones.join("\n"))}</textarea></div>` : ""}
           <div class="form-group">
             <label>Imagen de apoyo (opcional)</label>
             ${q.imagen ? `<div style="margin-bottom:0.45rem;"><img src="${escHtml(q.imagen)}" alt="" style="max-height:110px; border-radius:10px; border:1px solid var(--musa-lilac);" /></div>` : ""}
@@ -226,7 +263,7 @@ class MusaFormBuilder {
           </div>
           <div class="check-row" style="margin-bottom:0.65rem; padding:0.6rem 0.85rem;">
             <label class="check-label"><input type="checkbox" data-fb-field="obligatoria" data-idx="${idx}" ${q.obligatoria ? "checked" : ""} /> Pregunta obligatoria</label>
-            ${idx > 0 ? `<label class="check-label"><input type="checkbox" data-fb-field="condActiva" data-idx="${idx}" ${q.condicion.activa ? "checked" : ""} /> Mostrar solo según una respuesta anterior</label>` : ""}
+            ${idx > 0 ? `<label class="check-label"><input type="checkbox" data-fb-field="condActiva" data-idx="${idx}" ${q.condicion.activa ? "checked" : ""} /> Mostrar solo según respuesta anterior</label>` : ""}
           </div>
           ${idx > 0 && q.condicion.activa ? `
             <div class="form-row" style="background:var(--musa-lilac-soft); padding:0.75rem; border-radius:12px;">
@@ -238,9 +275,9 @@ class MusaFormBuilder {
                 </select>
               </div>
               <div class="form-group" style="margin-bottom:0;">
-                <label>Eligen / responden exactamente:</label>
+                <label>Responden exactamente:</label>
                 ${parentUsaOpciones
-                  ? `<select data-fb-field="condValor" data-idx="${idx}"><option value="">Selecciona la respuesta...</option>${parentQ.opciones.map((op) => `<option value="${escHtml(op)}" ${q.condicion.valorEsperado === op ? "selected" : ""}>${escHtml(op)}</option>`).join("")}</select>`
+                  ? `<select data-fb-field="condValor" data-idx="${idx}"><option value="">Selecciona...</option>${parentQ.opciones.map((op) => `<option value="${escHtml(op)}" ${q.condicion.valorEsperado === op ? "selected" : ""}>${escHtml(op)}</option>`).join("")}</select>`
                   : `<input type="text" data-fb-field="condValor" data-idx="${idx}" value="${escHtml(q.condicion.valorEsperado)}" placeholder="Ej. Sí" />`}
               </div>
             </div>` : ""}
@@ -257,14 +294,12 @@ class MusaFormBuilder {
     this.container.querySelectorAll('[data-fb-action="up"]').forEach((b) => b.addEventListener("click", () => this.moveQuestion(Number(b.dataset.idx), -1)));
     this.container.querySelectorAll('[data-fb-action="down"]').forEach((b) => b.addEventListener("click", () => this.moveQuestion(Number(b.dataset.idx), 1)));
     this.container.querySelectorAll('[data-fb-action="clear-img"]').forEach((b) => b.addEventListener("click", () => { this.questions[Number(b.dataset.idx)].imagen = ""; this.render(); }));
-
     this.container.querySelectorAll("[data-fb-file]").forEach((inp) => {
       inp.addEventListener("change", (e) => {
         const idx = Number(inp.dataset.fbFile);
         leerImagenComprimida(e.target.files[0], 720, 0.78, (dataUrl) => { this.questions[idx].imagen = dataUrl; this.render(); });
       });
     });
-
     this.container.querySelectorAll("[data-fb-field]").forEach((el) => {
       const idx = Number(el.dataset.idx), field = el.dataset.fbField;
       const evt = el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input";
@@ -290,14 +325,12 @@ function renderDynamicForm(containerEl, questions = []) {
   containerEl.innerHTML = questions.map((q) => {
     const reqMark = q.obligatoria ? ' <span style="color:var(--danger);">*</span>' : "";
     const imgHtml = q.imagen ? `<div style="margin:0.45rem 0 0.65rem;"><img src="${escHtml(q.imagen)}" alt="" style="max-width:100%; max-height:220px; border-radius:12px; border:1px solid var(--musa-lilac); display:block;" /></div>` : "";
-
     let inputHtml = "";
     if (q.tipo === "texto") inputHtml = `<input type="text" data-dyn-input="${escHtml(q.id)}" ${q.obligatoria ? "required" : ""} placeholder="Tu respuesta..." />`;
     else if (q.tipo === "parrafo") inputHtml = `<textarea rows="3" data-dyn-input="${escHtml(q.id)}" ${q.obligatoria ? "required" : ""} placeholder="Escribe tu respuesta..."></textarea>`;
-    else if (q.tipo === "desplegable") inputHtml = `<select data-dyn-input="${escHtml(q.id)}" ${q.obligatoria ? "required" : ""}><option value="">Selecciona una opción...</option>${(q.opciones || []).map((op) => `<option value="${escHtml(op)}">${escHtml(op)}</option>`).join("")}</select>`;
+    else if (q.tipo === "desplegable") inputHtml = `<select data-dyn-input="${escHtml(q.id)}" ${q.obligatoria ? "required" : ""}><option value="">Selecciona...</option>${(q.opciones || []).map((op) => `<option value="${escHtml(op)}">${escHtml(op)}</option>`).join("")}</select>`;
     else if (q.tipo === "multiple") inputHtml = `<div style="display:flex; flex-direction:column; gap:0.4rem;">${(q.opciones || []).map((op) => `<label class="check-label" style="font-weight:600;"><input type="radio" name="dyn_${escHtml(q.id)}" data-dyn-input="${escHtml(q.id)}" value="${escHtml(op)}" ${q.obligatoria ? "required" : ""} /> ${escHtml(op)}</label>`).join("")}</div>`;
     else if (q.tipo === "casillas") inputHtml = `<div style="display:flex; flex-direction:column; gap:0.4rem;">${(q.opciones || []).map((op) => `<label class="check-label" style="font-weight:600;"><input type="checkbox" data-dyn-input="${escHtml(q.id)}" value="${escHtml(op)}" /> ${escHtml(op)}</label>`).join("")}</div>`;
-
     return `<div class="form-group" data-dyn-wrap="${escHtml(q.id)}" data-req="${q.obligatoria ? "1" : "0"}"><label>${escHtml(q.pregunta)}${reqMark}</label>${imgHtml}${inputHtml}</div>`;
   }).join("");
 
@@ -309,7 +342,6 @@ function renderDynamicForm(containerEl, questions = []) {
       else if (q.tipo === "casillas") vals[q.id] = inputs.filter((i) => i.checked).map((i) => i.value);
       else vals[q.id] = inputs[0]?.value?.trim() || "";
     });
-
     questions.forEach((q) => {
       const wrap = containerEl.querySelector(`[data-dyn-wrap="${q.id}"]`);
       if (!wrap) return;
@@ -323,7 +355,6 @@ function renderDynamicForm(containerEl, questions = []) {
       wrap.querySelectorAll("input, select, textarea").forEach((el) => { if (q.tipo !== "casillas") el.required = visible && isReq; });
     });
   };
-
   containerEl.oninput = evaluarCondiciones;
   containerEl.onchange = evaluarCondiciones;
   evaluarCondiciones();
@@ -346,20 +377,47 @@ function collectDynamicFormAnswers(containerEl, questions = []) {
 const avisoFormBuilder = new MusaFormBuilder("aviso-form-builder");
 const evFormBuilder = new MusaFormBuilder("ev-form-builder");
 
-// ================= NAVEGACIÓN Y MENÚ =================
-const adminMenuDropdown = document.getElementById("admin-menu-dropdown");
-document.getElementById("admin-menu-trigger").addEventListener("click", (e) => { e.stopPropagation(); adminMenuDropdown.classList.toggle("open"); });
-document.addEventListener("click", (e) => { if (!adminMenuDropdown.contains(e.target)) adminMenuDropdown.classList.remove("open"); });
+// ================= NAVEGACIÓN: DRAWER IZQUIERDO + BARRA INFERIOR DINÁMICA =================
+const sideDrawer = document.getElementById("side-drawer");
+const drawerBackdrop = document.getElementById("drawer-backdrop");
+const bottomNav = document.getElementById("bottom-nav");
+
+function abrirDrawer() { sideDrawer?.classList.add("open"); drawerBackdrop?.classList.add("open"); }
+function cerrarDrawer() { sideDrawer?.classList.remove("open"); drawerBackdrop?.classList.remove("open"); }
+
+document.getElementById("hamburger-btn")?.addEventListener("click", abrirDrawer);
+document.getElementById("close-drawer-btn")?.addEventListener("click", cerrarDrawer);
+drawerBackdrop?.addEventListener("click", cerrarDrawer);
+
+// Ocultar menú inferior en scroll down, mostrar en scroll up
+let lastScrollY = window.scrollY;
+window.addEventListener("scroll", () => {
+  if (!bottomNav) return;
+  const currentY = window.scrollY;
+  if (currentY > lastScrollY && currentY > 70) {
+    bottomNav.classList.add("is-hidden");
+  } else {
+    bottomNav.classList.remove("is-hidden");
+  }
+  lastScrollY = Math.max(0, currentY);
+}, { passive: true });
 
 function activarPestana(tabName) {
   document.querySelectorAll(".panel-section").forEach((s) => s.classList.remove("is-active"));
   document.getElementById(`tab-${tabName}`)?.classList.add("is-active");
-  document.querySelectorAll(".menu-nav-btn[data-tab]").forEach((b) => b.classList.toggle("is-active", b.getAttribute("data-tab") === tabName));
-  document.getElementById("topbar-chat-btn")?.classList.toggle("is-active", tabName === "chat");
-  adminMenuDropdown.classList.remove("open");
+  document.querySelectorAll(".menu-nav-btn[data-tab], .bottom-nav-btn[data-tab]").forEach((b) => {
+    b.classList.toggle("is-active", b.getAttribute("data-tab") === tabName);
+  });
+  cerrarDrawer();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (tabName === "metricas") renderMetricasVista();
 }
-document.querySelectorAll(".menu-nav-btn[data-tab]").forEach((btn) => btn.addEventListener("click", () => activarPestana(btn.getAttribute("data-tab"))));
-document.getElementById("topbar-chat-btn")?.addEventListener("click", () => activarPestana("chat"));
+
+document.querySelectorAll(".menu-nav-btn[data-tab], .bottom-nav-btn[data-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => activarPestana(btn.getAttribute("data-tab")));
+});
+document.getElementById("topbar-role-btn")?.addEventListener("click", () => activarPestana("perfil"));
+document.getElementById("topbar-avatar-btn")?.addEventListener("click", () => activarPestana("perfil"));
 
 // ================= NOTIFICACIONES =================
 function getSeenMap() {
@@ -377,7 +435,10 @@ document.getElementById("close-notif-modal")?.addEventListener("click", () => ce
 document.getElementById("notif-modal")?.addEventListener("click", (e) => { if (e.target.id === "notif-modal") cerrarModal("notif-modal"); });
 
 function renderNotificaciones() {
-  const btn = document.getElementById("notif-trigger-btn"), badge = document.getElementById("notif-badge-count"), listEl = document.getElementById("notif-modal-list");
+  const btn = document.getElementById("notif-trigger-btn");
+  const badge = document.getElementById("notif-badge-count");
+  const listEl = document.getElementById("notif-modal-list");
+  const hamDot = document.getElementById("hamburger-dot");
   if (!btn || !badge || !listEl) return;
 
   const seen = getSeenMap(), items = [];
@@ -389,8 +450,15 @@ function renderNotificaciones() {
 
   badge.textContent = items.length;
   btn.classList.toggle("has-notifs", items.length > 0);
+  if (hamDot) {
+    hamDot.textContent = items.length;
+    hamDot.style.display = items.length > 0 ? "inline-flex" : "none";
+  }
 
-  if (!items.length) { listEl.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:1rem 0;">No tienes notificaciones pendientes.</p>`; return; }
+  if (!items.length) {
+    listEl.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:1rem 0;">No tienes notificaciones pendientes.</p>`;
+    return;
+  }
 
   listEl.innerHTML = items.map((n, idx) => {
     const inicial = (n.autor || "M").trim().charAt(0).toUpperCase(), foto = obtenerFotoPorCorreo(n.correo);
@@ -416,22 +484,38 @@ window.abrirNotificacion = (idx) => {
 };
 
 function iniciarListenersNotificaciones() {
-  const myEmail = (auth.currentUser?.email || "").toLowerCase(), esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+  const puedeGestionar = esAdminOLider();
+
   if (unsubNotifChats) unsubNotifChats();
   unsubNotifChats = onSnapshot(query(collection(db, "chats"), where("participants", "array-contains", myEmail)), (snap) => {
     const list = [];
+    activeChatsCache = [];
     snap.forEach((d) => {
       const data = d.data();
+      activeChatsCache.push({ id: d.id, ...data });
       if ((data.lastSenderEmail || "").toLowerCase() !== myEmail && data.lastAt) {
-        list.push({ badge: "NOTIFICACIÓN", titulo: `${data.lastSender || "Un integrante"} te mandó un mensaje`, autor: data.lastSender || "Integrante", correo: data.lastSenderEmail || "", ts: data.lastAt, roomId: d.id, seenKey: `chat_${d.id}`, action: "chat" });
+        list.push({
+          badge: "MENSAJE",
+          titulo: `${data.lastSender || "Un integrante"} te mandó un mensaje`,
+          autor: data.lastSender || "Integrante",
+          correo: data.lastSenderEmail || "",
+          ts: data.lastAt,
+          roomId: d.id,
+          seenKey: `chat_${d.id}`,
+          action: "chat"
+        });
       }
     });
-    notifState.chats = list; renderNotificaciones();
+    activeChatsCache.sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+    renderChatSidebar((document.getElementById("chat-search-input")?.value || "").trim().toLowerCase());
+    notifState.chats = list;
+    renderNotificaciones();
   });
 
   if (unsubNotifNuevos) unsubNotifNuevos();
   if (unsubNotifPwd) unsubNotifPwd();
-  if (esLiderOMaster) {
+  if (puedeGestionar) {
     unsubNotifNuevos = onSnapshot(collection(db, "nuevos_miembros"), (snap) => {
       notifState.nuevos = snap.empty ? [] : [{ badge: "EQUIPO MUSA", titulo: `Tienes ${snap.size} solicitud(es) de nuevo ingreso`, cta: "Revisar en Equipo MUSA", ts: Date.now(), action: "equipo" }];
       renderNotificaciones();
@@ -445,11 +529,11 @@ function iniciarListenersNotificaciones() {
 }
 
 // ================= LOGIN Y OLVIDÉ CONTRASEÑA =================
-document.getElementById("open-forgot-btn").addEventListener("click", () => abrirModal("forgot-modal"));
-document.getElementById("close-forgot-modal").addEventListener("click", () => cerrarModal("forgot-modal"));
-document.getElementById("forgot-modal").addEventListener("click", (e) => { if (e.target.id === "forgot-modal") cerrarModal("forgot-modal"); });
+document.getElementById("open-forgot-btn")?.addEventListener("click", () => abrirModal("forgot-modal"));
+document.getElementById("close-forgot-modal")?.addEventListener("click", () => cerrarModal("forgot-modal"));
+document.getElementById("forgot-modal")?.addEventListener("click", (e) => { if (e.target.id === "forgot-modal") cerrarModal("forgot-modal"); });
 
-document.getElementById("forgot-form").addEventListener("submit", async (e) => {
+document.getElementById("forgot-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const st = document.getElementById("forgot-status"), btn = document.getElementById("forgot-submit-btn");
   btn.disabled = true; st.textContent = "Enviando solicitud..."; st.className = "status-msg";
@@ -460,7 +544,7 @@ document.getElementById("forgot-form").addEventListener("submit", async (e) => {
   finally { btn.disabled = false; }
 });
 
-document.getElementById("login-form").addEventListener("submit", async (e) => {
+document.getElementById("login-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const st = document.getElementById("login-status"), btn = document.getElementById("login-btn");
   btn.disabled = true; st.textContent = "Verificando acceso..."; st.className = "status-msg";
@@ -469,7 +553,7 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
   finally { btn.disabled = false; }
 });
 
-document.getElementById("logout-btn").addEventListener("click", () => {
+document.getElementById("logout-btn")?.addEventListener("click", () => {
   if (unsubscribeChat) unsubscribeChat();
   if (unsubNotifChats) unsubNotifChats();
   if (unsubNotifNuevos) unsubNotifNuevos();
@@ -479,16 +563,37 @@ document.getElementById("logout-btn").addEventListener("click", () => {
 
 function actualizarTopbarUsuario() {
   const nombreVisible = currentUserData?.apodo || currentUserData?.nombre || auth.currentUser?.email || "Usuario";
-  document.getElementById("topbar-user-name").textContent = nombreVisible;
-  document.getElementById("topbar-role-badge").textContent = currentUserRole.toUpperCase();
-  const av = document.getElementById("topbar-avatar");
-  av.innerHTML = perfilFotoBase64 ? `<img src="${escHtml(perfilFotoBase64)}" alt="" />` : escHtml(nombreVisible.charAt(0).toUpperCase());
+  const inicial = nombreVisible.charAt(0).toUpperCase();
+  const avatarHtml = perfilFotoBase64 ? `<img src="${escHtml(perfilFotoBase64)}" alt="" />` : escHtml(inicial);
+  const roleClass = obtenerClaseRol(currentUserRole);
+  const roleLabel = obtenerEtiquetaRol(currentUserRole);
+
+  const topAvatar = document.getElementById("topbar-avatar-btn");
+  if (topAvatar) topAvatar.innerHTML = avatarHtml;
+
+  const compAvatar = document.getElementById("composer-avatar");
+  if (compAvatar) compAvatar.innerHTML = avatarHtml;
+
+  const topRole = document.getElementById("topbar-role-btn");
+  if (topRole) {
+    topRole.textContent = roleLabel;
+    topRole.className = `role-pill-btn ${roleClass}`;
+  }
+
+  const drawerName = document.getElementById("drawer-user-name");
+  if (drawerName) drawerName.textContent = nombreVisible;
+
+  const drawerRole = document.getElementById("drawer-role-badge");
+  if (drawerRole) {
+    drawerRole.textContent = roleLabel;
+    drawerRole.className = `role-pill-btn ${roleClass}`;
+  }
 }
 
 // ================= RENOVACIÓN SEMESTRAL =================
 function verificarRenovacionSemestralLaSalle() {
   const cicloActual = obtenerClaveCicloRenovacion();
-  if (!cicloActual || !currentUserDocId || !currentUserData || currentUserRole === "master") return;
+  if (!cicloActual || !currentUserDocId || !currentUserData || currentUserRole === "master" || currentUserRole === "maestro") return;
   if (currentUserData.ultimoCicloRenovado === cicloActual) return;
 
   const semActualNum = parseInt(currentUserData.semestre || "1", 10) || 1;
@@ -507,11 +612,12 @@ function verificarRenovacionSemestralLaSalle() {
     if (!confirm("¿Confirmas que deseas darte de baja de MUSA La Salle Bajío?")) return;
     await addDoc(collection(db, "bajas_musa"), { ...currentUserData, motivoBaja: `No renovó en periodo ${cicloActual}`, bajaEn: Date.now() });
     await deleteDoc(doc(db, "usuarios", currentUserDocId));
+    await deleteDoc(doc(db, "verificacion_miembros", currentUserDocId)).catch(() => {});
     cerrarModal("renewal-modal"); await signOut(auth);
   };
 }
 
-// ================= AUTH Y PERMISOS =================
+// ================= AUTH Y PERMISOS (INCLUYENDO RANGO MAESTRO) =================
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     document.getElementById("login-view").style.display = "flex";
@@ -540,27 +646,41 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById("admin-view").style.display = "block";
   actualizarTopbarUsuario();
 
-  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
-  document.getElementById("open-aviso-modal-btn").style.display = esLiderOMaster ? "inline-flex" : "none";
-  document.getElementById("tab-btn-imagenes").style.display = esLiderOMaster ? "flex" : "none";
-  document.getElementById("tab-btn-blog").style.display = "flex";
-  document.getElementById("open-post-modal-btn").style.display = esLiderOMaster ? "inline-flex" : "none";
-  document.getElementById("actividades-leader-actions").style.display = esLiderOMaster ? "flex" : "none";
-  document.getElementById("tab-btn-equipo").style.display = esLiderOMaster ? "flex" : "none";
-  document.getElementById("propuestas-master-view").style.display = esLiderOMaster ? "block" : "none";
-  document.getElementById("propuestas-member-view").style.display = "block";
-  document.getElementById("tab-propuestas-label").textContent = esLiderOMaster ? "Propuestas" : "Proponer Actividad";
+  const puedeEditar = esAdminOLider();
+  const puedeVerMetricas = puedeEditar || currentUserRole === "maestro";
+  const puedeVerEquipo = puedeEditar || currentUserRole === "maestro";
+
+  document.getElementById("composer-leader-bar").style.display = puedeEditar ? "flex" : "none";
+  document.getElementById("tab-btn-metricas").style.display = puedeVerMetricas ? "flex" : "none";
+  document.getElementById("metricas-leader-actions").style.display = puedeEditar ? "flex" : "none";
+  document.getElementById("tab-btn-imagenes").style.display = puedeEditar ? "flex" : "none";
+  document.getElementById("open-post-modal-btn").style.display = puedeEditar ? "inline-flex" : "none";
+  document.getElementById("actividades-leader-actions").style.display = puedeEditar ? "flex" : "none";
+  document.getElementById("tab-btn-equipo").style.display = puedeVerEquipo ? "flex" : "none";
+  document.getElementById("team-leader-actions").style.display = puedeEditar ? "flex" : "none";
+
+  document.getElementById("propuestas-master-view").style.display = puedeVerMetricas ? "block" : "none";
+  document.getElementById("propuestas-member-view").style.display = currentUserRole === "maestro" ? "none" : "block";
+  document.getElementById("tab-propuestas-label").textContent = puedeVerMetricas ? "Propuestas" : "Proponer Actividad";
+
+  // Sincronización silenciosa de índice de duplicados (solo master/lider)
+  if (puedeEditar) {
+    allUsersCache.forEach((u) => sincronizarVerificacionMiembro(u.id, u));
+  }
 
   verificarRenovacionSemestralLaSalle();
   cargarLogosHeaderAdmin();
   cargarPerfilTab();
-  cargarAvisosSede();
-  renderChatSidebar("");
+  cargarInicioCombinado();
   cargarPropuestas();
   cargarEventosAdmin();
   cargarPostsAdmin();
   iniciarListenersNotificaciones();
-  if (esLiderOMaster) { renderImagesGrid(); await cargarImagenesSitio(); cargarAnunciosAdmin(); cargarEquipoYBajas(); }
+
+  if (puedeVerMetricas) iniciarListenerMetricas();
+  if (puedeVerEquipo) cargarEquipoYBajas();
+  if (puedeEditar) { renderImagesGrid(); await cargarImagenesSitio(); cargarAnunciosAdmin(); }
+
   activarPestana("avisos");
 });
 
@@ -575,11 +695,93 @@ async function cargarLogosHeaderAdmin() {
     if (any) document.getElementById("admin-brand-fallback").style.display = "none";
   } catch (e) {}
 }
+// ================= INICIO: COMPOSER ("COMPARTE ALGO...") =================
+const composerImgFile = document.getElementById("composer-img-file");
+const composerImgPreview = document.getElementById("composer-img-preview");
+const composerImgPreviewSrc = document.getElementById("composer-img-preview-src");
 
-// ================= INICIO: AVISOS, ACTIVIDADES INTERNAS Y FORMULARIOS =================
-document.getElementById("open-aviso-modal-btn").addEventListener("click", () => {
+composerImgFile?.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  leerImagenComprimida(file, 900, 0.8, (dataUrl) => {
+    composerImgBase64 = dataUrl;
+    composerImgPreviewSrc.src = dataUrl;
+    composerImgPreview.style.display = "block";
+  });
+  e.target.value = "";
+});
+
+document.getElementById("composer-img-remove")?.addEventListener("click", () => {
+  composerImgBase64 = "";
+  composerImgPreviewSrc.src = "";
+  composerImgPreview.style.display = "none";
+});
+
+document.getElementById("composer-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const textEl = document.getElementById("composer-text");
+  const st = document.getElementById("composer-status");
+  const btn = document.getElementById("composer-submit-btn");
+  const texto = textEl.value.trim();
+
+  if (!texto && !composerImgBase64) {
+    st.textContent = "Escribe un mensaje o adjunta una imagen para publicar.";
+    st.className = "status-msg error";
+    return;
+  }
+
+  btn.disabled = true;
+  st.textContent = "Publicando...";
+  st.className = "status-msg";
+
+  try {
+    await addDoc(collection(db, "posts_inicio"), {
+      texto,
+      imagen: composerImgBase64 || "",
+      autor: currentUserData?.apodo || currentUserData?.nombre || "Integrante MUSA",
+      autorCorreo: (auth.currentUser?.email || "").toLowerCase(),
+      autorRol: currentUserRole,
+      likes: [],
+      comentarios: [],
+      creadoEn: Date.now()
+    });
+    textEl.value = "";
+    composerImgBase64 = "";
+    composerImgPreviewSrc.src = "";
+    composerImgPreview.style.display = "none";
+    st.textContent = "";
+  } catch (err) {
+    st.textContent = "No se pudo publicar tu post.";
+    st.className = "status-msg error";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ================= INICIO: MODAL DE AVISOS Y ACTIVIDADES INTERNAS (CON IMAGEN) =================
+function renderAvisoImgPreview() {
+  const src = avisoImgBase64 || document.getElementById("aviso-img-url")?.value.trim() || "";
+  const box = document.getElementById("aviso-img-preview");
+  if (box) box.innerHTML = src ? `<img src="${escHtml(src)}" alt="" />` : "Sin imagen";
+}
+
+document.getElementById("aviso-img-file")?.addEventListener("change", (e) => {
+  leerImagenComprimida(e.target.files?.[0], 900, 0.8, (d) => { avisoImgBase64 = d; renderAvisoImgPreview(); });
+  e.target.value = "";
+});
+document.getElementById("aviso-img-url")?.addEventListener("input", renderAvisoImgPreview);
+document.getElementById("aviso-img-clear")?.addEventListener("click", () => {
+  avisoImgBase64 = "";
+  const urlInp = document.getElementById("aviso-img-url");
+  if (urlInp) urlInp.value = "";
+  renderAvisoImgPreview();
+});
+
+document.getElementById("open-aviso-modal-btn")?.addEventListener("click", () => {
   document.getElementById("aviso-form").reset();
   document.getElementById("aviso-id").value = "";
+  avisoImgBase64 = "";
+  renderAvisoImgPreview();
   document.querySelector("#aviso-modal .modal-header h2").textContent = "PUBLICAR AVISO O ACTIVIDAD";
   document.getElementById("aviso-submit-btn").textContent = "Publicar";
   document.getElementById("aviso-evento-fields").style.display = "none";
@@ -587,9 +789,9 @@ document.getElementById("open-aviso-modal-btn").addEventListener("click", () => 
   avisoFormBuilder.setQuestions([]);
   abrirModal("aviso-modal");
 });
-document.getElementById("close-aviso-modal").addEventListener("click", () => cerrarModal("aviso-modal"));
-document.getElementById("aviso-modal").addEventListener("click", (e) => { if (e.target.id === "aviso-modal") cerrarModal("aviso-modal"); });
-document.getElementById("aviso-prioridad").addEventListener("change", (e) => {
+document.getElementById("close-aviso-modal")?.addEventListener("click", () => cerrarModal("aviso-modal"));
+document.getElementById("aviso-modal")?.addEventListener("click", (e) => { if (e.target.id === "aviso-modal") cerrarModal("aviso-modal"); });
+document.getElementById("aviso-prioridad")?.addEventListener("change", (e) => {
   document.getElementById("aviso-evento-fields").style.display = e.target.value === "evento_interno" ? "block" : "none";
 });
 
@@ -650,23 +852,87 @@ window.verRespuestasFormularioAviso = (avisoId) => {
   abrirModal("registrations-modal");
 };
 
-function cargarAvisosSede() {
+// ================= INICIO: FEED COMBINADO (POSTS + AVISOS + NACIONALES) =================
+function cargarInicioCombinado() {
   const cont = document.getElementById("avisos-list");
   const myEmail = (auth.currentUser?.email || "").toLowerCase();
   const myNombre = currentUserData?.apodo || currentUserData?.nombre || myEmail;
-  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
-  let locales = [], nacionales = [];
+  const puedeGestionar = esAdminOLider();
 
-  function pintarCombinados() {
-    const combinados = [
-      ...nacionales.map((n) => ({ ...n, _esNacional: true, tipo: n.prioridad || "normal", mensaje: n.texto || "" })),
-      ...locales.map((l) => ({ ...l, _esNacional: false }))
-    ].filter((av) => !av.archivado || (!av._esNacional && currentUserRole === "master"))
+  let locales = [], nacionales = [], postsSociales = [];
+
+  function pintarFeed() {
+    const items = [
+      ...nacionales.map((n) => ({ ...n, _kind: "aviso", _esNacional: true, tipo: n.prioridad || "normal", mensaje: n.texto || "" })),
+      ...locales.map((l) => ({ ...l, _kind: "aviso", _esNacional: false })),
+      ...postsSociales.map((p) => ({ ...p, _kind: "post_social" }))
+    ]
+      .filter((item) => !item.archivado || (currentUserRole === "master" && !item._esNacional))
       .sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
 
-    if (!combinados.length) { cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">No hay avisos publicados aún.</p>`; return; }
+    if (!items.length) {
+      cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem; text-align:center; padding:1.5rem 0;">Aún no hay publicaciones ni avisos.</p>`;
+      return;
+    }
 
-    cont.innerHTML = combinados.map((av) => {
+    cont.innerHTML = items.map((item) => {
+      // 1. POST NORMAL DE LA COMUNIDAD
+      if (item._kind === "post_social") {
+        const likes = Array.isArray(item.likes) ? item.likes : [];
+        const yaLike = likes.includes(myEmail);
+        const comentarios = Array.isArray(item.comentarios) ? item.comentarios : [];
+        const autorRol = item.autorRol || obtenerRolPorCorreo(item.autorCorreo);
+        const roleClass = obtenerClaseRol(autorRol);
+        const roleLabel = obtenerEtiquetaRol(autorRol);
+        const autorFoto = obtenerFotoPorCorreo(item.autorCorreo);
+        const esMio = (item.autorCorreo || "").toLowerCase() === myEmail;
+        const puedeBorrar = esMio || puedeGestionar;
+
+        return `
+          <article class="social-post-card">
+            <span class="social-role-badge ${roleClass}">${escHtml(roleLabel)}</span>
+            <div class="social-post-head">
+              <div class="aviso-author-row">
+                <span class="aviso-avatar">${autorFoto ? `<img src="${escHtml(autorFoto)}" alt="" />` : escHtml((item.autor || "M").trim().charAt(0).toUpperCase())}</span>
+                <div class="aviso-author-meta">${escHtml(item.autor || "Integrante")} · ${escHtml(formatearHoraFecha(item.creadoEn))}</div>
+              </div>
+              ${puedeBorrar ? `<button type="button" class="comment-mini-btn del" onclick="borrarPostSocial('${item.id}')">Eliminar</button>` : ""}
+            </div>
+            ${item.texto ? `<div class="social-post-body">${escHtml(item.texto)}</div>` : ""}
+            ${item.imagen ? `<img src="${escHtml(item.imagen)}" alt="Imagen de publicación" class="social-post-img" />` : ""}
+            <div class="social-post-footer">
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">${comentarios.length} comentario(s)</span>
+              <button type="button" class="star-like-btn ${yaLike ? "is-liked" : ""}" onclick="toggleLikePostSocial('${item.id}', ${yaLike})" aria-label="Me gusta">
+                <span class="star-ico">★</span>
+                <span>${likes.length}</span>
+              </button>
+            </div>
+            <div>
+              ${comentarios.map((c, idx) => {
+                const cFoto = obtenerFotoPorCorreo(c.correo);
+                const cEsMio = (c.correo || "").toLowerCase() === myEmail;
+                return `
+                  <div class="aviso-comment-item">
+                    <div class="aviso-comment-top">
+                      <div class="aviso-comment-head">
+                        <span class="aviso-avatar sm">${cFoto ? `<img src="${escHtml(cFoto)}" alt="" />` : escHtml((c.autor || "M").trim().charAt(0).toUpperCase())}</span>
+                        <span class="aviso-comment-meta">${escHtml(c.autor)} · ${escHtml(formatearHoraFecha(c.creadoEn))}</span>
+                      </div>
+                      ${(cEsMio || puedeGestionar) ? `<button type="button" class="comment-mini-btn del" onclick="borrarComentarioPostSocial('${item.id}', ${idx})">Borrar</button>` : ""}
+                    </div>
+                    <div class="aviso-comment-text">${escHtml(c.texto)}</div>
+                  </div>`;
+              }).join("")}
+              <form class="aviso-comment-form" onsubmit="comentarPostSocial(event, '${item.id}')">
+                <input type="text" required placeholder="Comenta..." />
+                <button type="submit" class="btn small">Enviar</button>
+              </form>
+            </div>
+          </article>`;
+      }
+
+      // 2. AVISO / IMPORTANTE / ACTIVIDAD INTERNA / ENCUESTA INTERNA
+      const av = item;
       const enterados = Array.isArray(av.enterados) ? av.enterados : [];
       const yaEnterado = enterados.some((x) => (x.correo || "").toLowerCase() === myEmail);
       const comentarios = Array.isArray(av.comentarios) ? av.comentarios : [];
@@ -676,6 +942,12 @@ function cargarAvisosSede() {
       const yaParticipa = participantes.some((p) => (p.correo || "").toLowerCase() === myEmail);
       const asistieronCount = participantes.filter((p) => p.asistio).length;
       const infoCupo = esEventoInterno ? obtenerEstadoCupo(av.cupo, participantes.length) : { limitado: false, lleno: false };
+
+      // Si es aviso automático de encuesta interna, solo mostrarlo a quienes se registraron o a liderazgo/maestros
+      if (av.esAvisoEncuestaInterna && Array.isArray(av.correosPermitidos)) {
+        const permitido = puedeGestionar || currentUserRole === "maestro" || av.correosPermitidos.includes(myEmail);
+        if (!permitido) return "";
+      }
 
       const tieneForm = !av._esNacional && Array.isArray(av.formularioExtra) && av.formularioExtra.length > 0;
       const respsForm = Array.isArray(av.respuestasFormulario) ? av.respuestasFormulario : [];
@@ -687,14 +959,13 @@ function cargarAvisosSede() {
       const autorNombre = av.autor || (av._esNacional ? "Dirección Nacional MUSA" : "Liderazgo MUSA");
       const autorFoto = obtenerFotoPorCorreo(av.autorCorreo);
 
-      const puedeEditar = !av._esNacional && (currentUserRole === "master" || currentUserRole === "lider");
-      const accionesModeracion = puedeEditar ? `
+      const accionesModeracion = (!av._esNacional && puedeGestionar) ? `
         <div class="moderation-actions">
           ${av.archivado ? `<span class="pill-tag warn">ARCHIVADO</span><button type="button" class="btn outline small" onclick="restaurarAviso('${av.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="editarAviso('${av.id}')">Editar</button>${currentUserRole === "master" ? `<button type="button" class="btn outline small" onclick="archivarAviso('${av.id}')">Archivar</button>` : ""}`}
           ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="eliminarAvisoPermanentemente('${av.id}')">Borrar</button>` : `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>`}
         </div>` : "";
 
-      const botonPrincipalHtml = !av._esNacional
+      const botonPrincipalHtml = !av._esNacional && !esSoloLectura()
         ? (esEventoInterno
             ? `<button type="button" class="aviso-action-pill ${yaParticipa ? "is-checked" : ""}" ${infoCupo.lleno && !yaParticipa ? "disabled" : ""} onclick="confirmarParticipacionInterna('${av.id}', ${yaParticipa})">
                  ${yaParticipa ? "✓ REGISTRADO" : (infoCupo.lleno ? "CUPO LLENO" : "REGISTRO")}
@@ -717,14 +988,16 @@ function cargarAvisosSede() {
           </div>
 
           <div class="aviso-inner-box">
+            ${av.imagen ? `<img src="${escHtml(av.imagen)}" alt="Imagen del aviso" class="aviso-img" />` : ""}
             <div class="aviso-body">${escHtml(av.mensaje)}</div>
+            ${av.encuestaLink ? `<div style="margin-bottom:0.9rem;"><a href="${escHtml(av.encuestaLink)}" target="_blank" rel="noopener" class="btn small">INICIAR ENCUESTA DE SATISFACCIÓN</a></div>` : ""}
             <div class="aviso-inner-footer">
               <div class="aviso-author-row">
                 <span class="aviso-avatar">${autorFoto ? `<img src="${escHtml(autorFoto)}" alt="" />` : escHtml(autorNombre.trim().charAt(0).toUpperCase())}</span>
                 <div class="aviso-author-meta">${escHtml(autorNombre)}${fechaTxt ? ` - ${escHtml(fechaTxt)}` : ""}</div>
               </div>
               <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
-                ${tieneForm ? `<button type="button" class="btn ${yaRespondioForm ? "success" : "outline"} small" onclick="abrirFormularioAviso('${av.id}')">${yaRespondioForm ? "✓ Formulario respondido" : "Responder formulario"}</button>` : ""}
+                ${tieneForm && !esSoloLectura() ? `<button type="button" class="btn ${yaRespondioForm ? "success" : "outline"} small" onclick="abrirFormularioAviso('${av.id}')">${yaRespondioForm ? "✓ Formulario respondido" : "Responder formulario"}</button>` : ""}
                 ${botonPrincipalHtml}
               </div>
             </div>
@@ -734,10 +1007,7 @@ function cargarAvisosSede() {
                 ${esEventoInterno
                   ? `<span class="enterados-names">Confirmados: ${participantes.length}${av.cupo > 0 ? ` / ${av.cupo}` : ""} · Asistieron: ${asistieronCount}</span>`
                   : `<span class="enterados-names">${enterados.length ? "Enterados: " + enterados.map((x) => escHtml(x.nombre)).join(", ") : "Nadie ha marcado enterado aún"}</span>`}
-                ${esLiderOMaster ? `<div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                  ${tieneForm ? `<button type="button" class="btn outline small" onclick="verRespuestasFormularioAviso('${av.id}')">Ver respuestas (${respsForm.length})</button>` : ""}
-                  ${esEventoInterno ? `<button type="button" class="btn outline small" onclick="verParticipantesInternos('${av.id}', '${escHtml(av.titulo)}')">Ver lista / Bajas</button><button type="button" class="btn outline small" onclick="abrirEscanerInterno('${av.id}', '${escHtml(av.titulo)}')">Tomar asistencia (QR)</button>` : ""}
-                </div>` : ""}
+                ${puedeGestionar && tieneForm ? `<button type="button" class="btn outline small" onclick="verRespuestasFormularioAviso('${av.id}')">Ver respuestas (${respsForm.length})</button>` : ""}
               </div>` : ""}
           </div>
 
@@ -757,10 +1027,10 @@ function cargarAvisosSede() {
                       </div>
                       <div class="aviso-comment-actions">
                         <button type="button" class="comment-mini-btn" onclick="prepararRespuestaComentario('${av.id}', ${idx}, '${escHtml(c.autor)}')">Responder</button>
-                        ${(esMio || esLiderOMaster) ? `<button type="button" class="comment-mini-btn edit" onclick="editarComentarioAviso('${av.id}', ${idx})">Editar</button>` : ""}
+                        ${(esMio || puedeGestionar) ? `<button type="button" class="comment-mini-btn edit" onclick="editarComentarioAviso('${av.id}', ${idx})">Editar</button>` : ""}
                         ${currentUserRole === "master"
                           ? `${c.archivado ? `<button type="button" class="comment-mini-btn" onclick="cambiarArchivoComentarioAviso('${av.id}', ${idx}, false)">Restaurar</button>` : `<button type="button" class="comment-mini-btn" onclick="cambiarArchivoComentarioAviso('${av.id}', ${idx}, true)">Archivar</button>`}<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx}, true)">Borrar</button>`
-                          : ((esMio || esLiderOMaster) ? `<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx})">Borrar</button>` : "")}
+                          : ((esMio || puedeGestionar) ? `<button type="button" class="comment-mini-btn del" onclick="borrarComentarioAviso('${av.id}', ${idx})">Borrar</button>` : "")}
                       </div>
                     </div>
                     <div class="aviso-comment-text">${escHtml(c.texto)}</div>
@@ -787,17 +1057,60 @@ function cargarAvisosSede() {
     }).join("");
   }
 
-  onSnapshot(collection(db, "avisos"), (snap) => { locales = []; snap.forEach((d) => locales.push({ id: d.id, ...d.data() })); allAvisosLocalesCache = locales; pintarCombinados(); });
+  onSnapshot(collection(db, "avisos"), (snap) => {
+    locales = []; snap.forEach((d) => locales.push({ id: d.id, ...d.data() }));
+    allAvisosLocalesCache = locales;
+    pintarFeed();
+    renderPaseListaInternas();
+  });
+  onSnapshot(collection(db, "posts_inicio"), (snap) => {
+    postsSociales = []; snap.forEach((d) => postsSociales.push({ id: d.id, ...d.data() }));
+    allPostsInicioCache = postsSociales;
+    pintarFeed();
+  });
   onSnapshot(collection(db, "nacional_avisos"), (snap) => {
     nacionales = [];
     snap.forEach((d) => {
       const data = d.data(), aud = data.audiencia || "ambos";
-      if (aud === "ambos" || (aud === "lideres" && esLiderOMaster) || (aud === "miembros" && !esLiderOMaster)) nacionales.push({ id: d.id, ...data });
+      if (aud === "ambos" || (aud === "lideres" && puedeGestionar) || (aud === "miembros" && !puedeGestionar)) nacionales.push({ id: d.id, ...data });
     });
-    pintarCombinados();
+    pintarFeed();
   });
-  window.__myNombreAviso = myNombre; window.__myEmailAviso = myEmail;
+
+  window.__myNombreAviso = myNombre;
+  window.__myEmailAviso = myEmail;
 }
+
+window.toggleLikePostSocial = async (postId, yaLike) => {
+  const ref = doc(db, "posts_inicio", postId), snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  let likes = Array.isArray(snap.data().likes) ? [...snap.data().likes] : [];
+  likes = yaLike ? likes.filter((e) => e !== window.__myEmailAviso) : [...new Set([...likes, window.__myEmailAviso])];
+  await updateDoc(ref, { likes });
+};
+
+window.comentarPostSocial = async (e, postId) => {
+  e.preventDefault();
+  const inp = e.target.querySelector("input"), texto = inp.value.trim(); if (!texto) return;
+  const ref = doc(db, "posts_inicio", postId), snap = await getDoc(ref); if (!snap.exists()) return;
+  const comentarios = Array.isArray(snap.data().comentarios) ? [...snap.data().comentarios] : [];
+  comentarios.push({ autor: window.__myNombreAviso, correo: window.__myEmailAviso, texto, creadoEn: Date.now() });
+  await updateDoc(ref, { comentarios });
+  inp.value = "";
+};
+
+window.borrarComentarioPostSocial = async (postId, idx) => {
+  if (!confirm("¿Borrar este comentario?")) return;
+  const ref = doc(db, "posts_inicio", postId), snap = await getDoc(ref); if (!snap.exists()) return;
+  const comentarios = [...(snap.data().comentarios || [])];
+  comentarios.splice(idx, 1);
+  await updateDoc(ref, { comentarios });
+};
+
+window.borrarPostSocial = async (postId) => {
+  if (!confirm("¿Eliminar esta publicación?")) return;
+  await deleteDoc(doc(db, "posts_inicio", postId));
+};
 
 window.prepararRespuestaComentario = (avisoId, commentIdx, autor) => {
   replyStateByAviso[avisoId] = { idx: commentIdx, autor };
@@ -813,16 +1126,19 @@ window.cancelarRespuestaComentario = (avisoId) => {
   if (inp) inp.placeholder = "Responder o comentar en este aviso...";
 };
 
-document.getElementById("aviso-form").addEventListener("submit", async (e) => {
+document.getElementById("aviso-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!esAdminOLider()) return;
   const st = document.getElementById("aviso-status"), btn = document.getElementById("aviso-submit-btn"), tipo = document.getElementById("aviso-prioridad").value;
   btn.disabled = true; st.textContent = "Publicando..."; st.className = "status-msg";
+  const imagenFinal = avisoImgBase64 || document.getElementById("aviso-img-url")?.value.trim() || "";
   const payload = {
     titulo: document.getElementById("aviso-titulo").value.trim(), tipo,
     fechaEvento: tipo === "evento_interno" ? document.getElementById("aviso-ev-fecha").value.trim() : "",
     lugarEvento: tipo === "evento_interno" ? document.getElementById("aviso-ev-lugar").value.trim() : "",
     cupo: tipo === "evento_interno" ? Math.max(0, parseInt(document.getElementById("aviso-ev-cupo")?.value, 10) || 0) : 0,
     mensaje: document.getElementById("aviso-contenido").value.trim(),
+    imagen: imagenFinal,
     formularioExtra: avisoFormBuilder.getQuestions()
   };
   try {
@@ -837,12 +1153,13 @@ document.getElementById("aviso-form").addEventListener("submit", async (e) => {
         enterados: [], participantes: [], comentarios: [], respuestasFormulario: [], creadoEn: Date.now()
       });
     }
-    e.target.reset(); avisoFormBuilder.setQuestions([]); cerrarModal("aviso-modal");
+    e.target.reset(); avisoImgBase64 = ""; avisoFormBuilder.setQuestions([]); cerrarModal("aviso-modal");
   } catch (err) { st.textContent = "Error al publicar."; st.className = "status-msg error"; }
   finally { btn.disabled = false; }
 });
 
 window.confirmarParticipacionInterna = async (avisoId, yaParticipa) => {
+  if (esSoloLectura()) return;
   const ref = doc(db, "avisos", avisoId), snap = await getDoc(ref); if (!snap.exists()) return;
   const data = snap.data(), cupo = parseInt(data.cupo || "0", 10) || 0;
   let arr = Array.isArray(data.participantes) ? [...data.participantes] : [];
@@ -855,24 +1172,37 @@ window.confirmarParticipacionInterna = async (avisoId, yaParticipa) => {
 };
 
 window.verParticipantesInternos = async (avisoId, titulo) => {
+  if (!esAdminOLider()) return;
   const snap = await getDoc(doc(db, "avisos", avisoId)); if (!snap.exists()) return;
   const parts = Array.isArray(snap.data().participantes) ? snap.data().participantes : [];
   document.getElementById("reg-modal-title").textContent = `Confirmados · ${titulo}`;
   document.getElementById("reg-modal-body").innerHTML = !parts.length
     ? `<p style="color:var(--text-muted);">Aún no hay integrantes confirmados.</p>`
-    : `<div class="table-wrap"><table class="musa-table"><thead><tr><th>Nombre</th><th>Matrícula</th><th>Asistió</th><th>Acción</th></tr></thead><tbody>${parts.map((p) => `<tr><td><strong>${escHtml(p.nombre)}</strong></td><td>${escHtml(p.matricula || "-")}</td><td>${p.asistio ? "✓ Sí" : "Pendiente"}</td><td><button type="button" class="btn danger small" onclick="quitarParticipanteInterno('${avisoId}', '${escHtml(p.correo)}', '${escHtml(titulo)}')">Dar de baja</button></td></tr>`).join("")}</tbody></table></div>`;
+    : `<div style="margin-bottom:0.85rem;"><button type="button" class="btn outline small" onclick="descargarCsvInternos('${avisoId}', '${escHtml(titulo)}')">Descargar Excel (.csv)</button></div>
+       <div class="table-wrap"><table class="musa-table"><thead><tr><th>Nombre</th><th>Matrícula</th><th>Asistió</th><th>Acción</th></tr></thead><tbody>${parts.map((p) => `<tr><td><strong>${escHtml(p.nombre)}</strong></td><td>${escHtml(p.matricula || "-")}</td><td>${p.asistio ? "✓ Sí" : "Pendiente"}</td><td><button type="button" class="btn danger small" onclick="quitarParticipanteInterno('${avisoId}', '${escHtml(p.correo)}', '${escHtml(titulo)}')">Dar de baja</button></td></tr>`).join("")}</tbody></table></div>`;
   abrirModal("registrations-modal");
 };
 
+window.descargarCsvInternos = async (avisoId, titulo) => {
+  if (!esAdminOLider()) return;
+  const snap = await getDoc(doc(db, "avisos", avisoId)); if (!snap.exists()) return;
+  const parts = Array.isArray(snap.data().participantes) ? snap.data().participantes : [];
+  if (!parts.length) return;
+  const rows = [["Nombre", "Correo", "Matricula", "Asistio"], ...parts.map((p) => [p.nombre, p.correo, p.matricula, p.asistio ? "SI" : "NO"])];
+  const csv = rows.map((row) => row.map((v) => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+  a.download = `asistencia-interna-${titulo.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`; a.click();
+};
+
 window.quitarParticipanteInterno = async (avisoId, correo, titulo) => {
-  if (!confirm("¿Dar de baja a este integrante y liberar su lugar?")) return;
+  if (!esAdminOLider() || !confirm("¿Dar de baja a este integrante y liberar su lugar?")) return;
   const ref = doc(db, "avisos", avisoId), snap = await getDoc(ref); if (!snap.exists()) return;
   await updateDoc(ref, { participantes: (snap.data().participantes || []).filter((p) => (p.correo || "").toLowerCase() !== correo.toLowerCase()) });
   window.verParticipantesInternos(avisoId, titulo);
 };
 
 window.editarAviso = async (id) => {
-  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
+  if (!esAdminOLider()) return;
   const snap = await getDoc(doc(db, "avisos", id));
   if (!snap.exists()) { alert("El aviso ya no existe."); return; }
   const aviso = snap.data();
@@ -885,16 +1215,21 @@ window.editarAviso = async (id) => {
   document.getElementById("aviso-ev-lugar").value = aviso.lugarEvento || "";
   document.getElementById("aviso-ev-cupo").value = aviso.cupo || 0;
   document.getElementById("aviso-contenido").value = aviso.mensaje || "";
+  avisoImgBase64 = (aviso.imagen || "").startsWith("data:") ? aviso.imagen : "";
+  document.getElementById("aviso-img-url").value = avisoImgBase64 ? "" : (aviso.imagen || "");
+  renderAvisoImgPreview();
   avisoFormBuilder.setQuestions(aviso.formularioExtra || []);
   document.querySelector("#aviso-modal .modal-header h2").textContent = "EDITAR AVISO O ACTIVIDAD";
   document.getElementById("aviso-submit-btn").textContent = "Guardar cambios";
   abrirModal("aviso-modal");
 };
-window.archivarAviso = async (id) => { if (currentUserRole !== "master" || !confirm("¿Ocultar este aviso? Podrás restaurarlo después.")) return; await ejecutarModeracion("No se pudo archivar el aviso.", () => updateDoc(doc(db, "avisos", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email })); };
-window.restaurarAviso = async (id) => { if (currentUserRole !== "master") return; await ejecutarModeracion("No se pudo restaurar el aviso.", () => updateDoc(doc(db, "avisos", id), { archivado: false, archivadoEn: null, archivadoPor: null })); };
-window.eliminarAvisoPermanentemente = async (id) => { if (currentUserRole !== "master" || !confirm("¿Borrar PERMANENTEMENTE este aviso y todos sus comentarios?")) return; await ejecutarModeracion("No se pudo borrar el aviso permanentemente.", () => deleteDoc(doc(db, "avisos", id))); };
-window.eliminarAviso = async (id) => { if (currentUserRole !== "master" && currentUserRole !== "lider") return; if (confirm("¿Eliminar este aviso permanentemente?")) await ejecutarModeracion("No se pudo eliminar el aviso.", () => deleteDoc(doc(db, "avisos", id))); };
+window.archivarAviso = async (id) => { if (currentUserRole !== "master" || !confirm("¿Ocultar este aviso?")) return; await ejecutarModeracion("No se pudo archivar.", () => updateDoc(doc(db, "avisos", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email })); };
+window.restaurarAviso = async (id) => { if (currentUserRole !== "master") return; await ejecutarModeracion("No se pudo restaurar.", () => updateDoc(doc(db, "avisos", id), { archivado: false, archivadoEn: null, archivadoPor: null })); };
+window.eliminarAvisoPermanentemente = async (id) => { if (currentUserRole !== "master" || !confirm("¿Borrar PERMANENTEMENTE este aviso?")) return; await ejecutarModeracion("No se pudo borrar.", () => deleteDoc(doc(db, "avisos", id))); };
+window.eliminarAviso = async (id) => { if (!esAdminOLider()) return; if (confirm("¿Eliminar este aviso permanentemente?")) await ejecutarModeracion("No se pudo eliminar.", () => deleteDoc(doc(db, "avisos", id))); };
+
 window.toggleEnterado = async (id, ya) => {
+  if (esSoloLectura()) return;
   const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
   let arr = Array.isArray(snap.data().enterados) ? snap.data().enterados : [];
   arr = ya ? arr.filter((x) => (x.correo || "").toLowerCase() !== window.__myEmailAviso) : [...arr, { correo: window.__myEmailAviso, nombre: window.__myNombreAviso }];
@@ -922,18 +1257,17 @@ window.editarComentarioAviso = async (id, idx) => {
   const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
   const comentarios = [...(snap.data().comentarios || [])]; if (!comentarios[idx]) return;
   const esMio = (comentarios[idx].correo || "").toLowerCase() === window.__myEmailAviso;
-  if (!esMio && currentUserRole !== "master" && currentUserRole !== "lider") return;
+  if (!esMio && !esAdminOLider()) return;
   const nuevo = prompt("Editar comentario:", comentarios[idx].texto);
   if (nuevo === null || !nuevo.trim()) return;
   comentarios[idx] = { ...comentarios[idx], texto: nuevo.trim() }; await updateDoc(ref, { comentarios });
 };
 window.cambiarArchivoComentarioAviso = async (id, idx, archivado) => {
   if (currentUserRole !== "master") return;
-  await ejecutarModeracion("No se pudo actualizar el estado del comentario.", async () => {
+  await ejecutarModeracion("No se pudo actualizar.", async () => {
     const ref = doc(db, "avisos", id), snap = await getDoc(ref); if (!snap.exists()) return;
     const comentarios = [...(snap.data().comentarios || [])]; if (!comentarios[idx]) return;
-    comentarios[idx] = { ...comentarios[idx], archivado, archivadoEn: archivado ? Date.now() : null, archivadoPor: archivado ? auth.currentUser.email : null };
-    await updateDoc(ref, { comentarios });
+    comentarios[idx] = { ...comentarios[idx], archivado }; await updateDoc(ref, { comentarios });
   });
 };
 window.borrarComentarioAviso = async (id, idx, permanente = false) => {
@@ -941,30 +1275,55 @@ window.borrarComentarioAviso = async (id, idx, permanente = false) => {
   const comentarios = [...(snap.data().comentarios || [])]; if (!comentarios[idx]) return;
   const esMio = (comentarios[idx].correo || "").toLowerCase() === window.__myEmailAviso;
   if (permanente && currentUserRole !== "master") return;
-  if (!permanente && !esMio && currentUserRole !== "master" && currentUserRole !== "lider") return;
-  if (!confirm(permanente ? "¿Borrar permanentemente este comentario?" : "¿Borrar este comentario?")) return;
-  await ejecutarModeracion("No se pudo borrar el comentario.", async () => { comentarios.splice(idx, 1); await updateDoc(ref, { comentarios }); });
+  if (!permanente && !esMio && !esAdminOLider()) return;
+  if (!confirm("¿Borrar este comentario?")) return;
+  await ejecutarModeracion("No se pudo borrar.", async () => { comentarios.splice(idx, 1); await updateDoc(ref, { comentarios }); });
 };
 
-// ================= CHAT INTERNO =================
+// ================= CHAT INTERNO (SOLO CONVERSACIONES ACTIVAS + BUSCADOR) =================
 document.getElementById("chat-search-input")?.addEventListener("input", (e) => renderChatSidebar(e.target.value.trim().toLowerCase()));
 
 function renderChatSidebar(filtro = "") {
-  const box = document.getElementById("chat-contacts-list"), myEmail = (auth.currentUser?.email || "").toLowerCase();
-  const lista = allUsersCache.filter((u) => {
-    const mail = (u.correo || "").toLowerCase();
-    if (!mail || mail === myEmail) return false;
-    if (!filtro) return true;
-    return [u.nombre, u.apodo, u.carrera, u.programa, u.rol].some((v) => (v || "").toLowerCase().includes(filtro));
-  });
-  if (!lista.length) { box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Sin coincidencias.</p>`; return; }
-  box.innerHTML = lista.map((u) => {
-    const otherMail = (u.correo || "").toLowerCase();
-    const dmId = "dm_" + [myEmail, otherMail].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
-    const label = u.apodo || u.nombre || u.correo;
-    return `<button type="button" class="chat-contact-btn ${activeChatRoomId === dmId ? "is-active" : ""}" onclick="abrirChatDirecto('${dmId}', '${escHtml(label)}', '${escHtml(otherMail)}')">
-      <span class="user-avatar-sm">${u.foto ? `<img src="${escHtml(u.foto)}" alt="" />` : escHtml(label.charAt(0).toUpperCase())}</span>
-      <div><div class="chat-contact-name">${escHtml(label)}</div><div class="chat-contact-role">${escHtml(u.rol || "miembro")}</div></div></button>`;
+  const box = document.getElementById("chat-contacts-list");
+  if (!box) return;
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+
+  // Si hay búsqueda escrita, buscar en todo el directorio de miembros
+  if (filtro) {
+    const lista = allUsersCache.filter((u) => {
+      const mail = (u.correo || "").toLowerCase();
+      if (!mail || mail === myEmail) return false;
+      return [u.nombre, u.apodo, u.carrera, u.programa, u.rol].some((v) => (v || "").toLowerCase().includes(filtro));
+    });
+    if (!lista.length) { box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Sin coincidencias.</p>`; return; }
+    box.innerHTML = lista.map((u) => {
+      const otherMail = (u.correo || "").toLowerCase();
+      const dmId = "dm_" + [myEmail, otherMail].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
+      const label = u.apodo || u.nombre || u.correo;
+      return `<button type="button" class="chat-contact-btn ${activeChatRoomId === dmId ? "is-active" : ""}" onclick="abrirChatDirecto('${dmId}', '${escHtml(label)}', '${escHtml(otherMail)}')">
+        <span class="user-avatar-sm">${u.foto ? `<img src="${escHtml(u.foto)}" alt="" />` : escHtml(label.charAt(0).toUpperCase())}</span>
+        <div><div class="chat-contact-name">${escHtml(label)}</div><div class="chat-contact-role">${escHtml(obtenerEtiquetaRol(u.rol))}</div></div></button>`;
+    }).join("");
+    return;
+  }
+
+  // Sin búsqueda: mostrar ÚNICAMENTE las conversaciones ya iniciadas
+  if (!activeChatsCache.length) {
+    box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.6rem;">Aún no tienes conversaciones. Usa el buscador de arriba para encontrar a un integrante.</p>`;
+    return;
+  }
+
+  box.innerHTML = activeChatsCache.map((chat) => {
+    const participants = Array.isArray(chat.participants) ? chat.participants : [];
+    const otherMail = (participants.find((p) => p.toLowerCase() !== myEmail) || "").toLowerCase();
+    const otherUser = allUsersCache.find((u) => (u.correo || "").toLowerCase() === otherMail);
+    const label = otherUser?.apodo || otherUser?.nombre || otherMail || "Conversación";
+    const foto = otherUser?.foto || "";
+    const preview = chat.lastMsg ? String(chat.lastMsg).slice(0, 32) : "Sin mensajes";
+
+    return `<button type="button" class="chat-contact-btn ${activeChatRoomId === chat.id ? "is-active" : ""}" onclick="abrirChatDirecto('${chat.id}', '${escHtml(label)}', '${escHtml(otherMail)}')">
+      <span class="user-avatar-sm">${foto ? `<img src="${escHtml(foto)}" alt="" />` : escHtml(label.charAt(0).toUpperCase())}</span>
+      <div style="min-width:0;"><div class="chat-contact-name">${escHtml(label)}</div><div class="chat-contact-role" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(preview)}</div></div></button>`;
   }).join("");
 }
 
@@ -982,14 +1341,13 @@ window.abrirChatDirecto = (roomId, nombre, otherEmail = "") => {
     if (snap.empty) { msgBox.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); margin:auto;">Aún no hay mensajes. ¡Saluda!</p>`; return; }
     msgBox.innerHTML = snap.docs.map((d) => {
       const m = d.data();
-      if (m.tipo === "sistema") return `<div class="chat-bubble system"><div>${escHtml(m.texto)}</div></div>`;
       return `<div class="chat-bubble ${(m.correo || "").toLowerCase() === myEmail ? "mine" : ""}"><div class="chat-bubble-meta">${escHtml(m.autor || "")}</div><div>${escHtml(m.texto)}</div></div>`;
     }).join("");
     msgBox.scrollTop = msgBox.scrollHeight;
   });
 };
 
-document.getElementById("chat-send-form").addEventListener("submit", async (e) => {
+document.getElementById("chat-send-form")?.addEventListener("submit", async (e) => {
   e.preventDefault(); if (!activeChatRoomId) return;
   const inp = document.getElementById("chat-message-input"), texto = inp.value.trim(); if (!texto) return;
   inp.value = "";
@@ -1001,140 +1359,7 @@ document.getElementById("chat-send-form").addEventListener("submit", async (e) =
   await setDoc(doc(db, "chats", activeChatRoomId), { participants, lastSender: myName, lastSenderEmail: myEmail, lastMsg: texto, lastAt: now }, { merge: true });
 });
 
-// ================= IMÁGENES DEL SITIO =================
-const SITIO_IMG_SLOTS = [
-  { key: "logoHeaderMusa", label: "Logo MUSA (Header)", isLogo: true },
-  { key: "logoGrupos", label: "Logo Grupos Estudiantiles (Header)", isLogo: true },
-  { key: "fotoPortada", label: "Foto principal de portada", isLogo: false },
-  { key: "fotoQuienes", label: "Foto ¿Quiénes somos?", isLogo: false },
-  { key: "fotoEnfermeria", label: "Foto Núcleo de Enfermería", isLogo: false },
-  { key: "fotoEje1", label: "Foto Eje 1", isLogo: false },
-  { key: "fotoEje2", label: "Foto Eje 2", isLogo: false },
-  { key: "fotoEje3", label: "Foto Eje 3", isLogo: false }
-];
-
-function renderImagesGrid() {
-  document.getElementById("images-grid").innerHTML = SITIO_IMG_SLOTS.map((s) => {
-    const val = imgsEditState[s.key] || "";
-    return `<div class="img-slot"><div class="img-slot-title">${escHtml(s.label)}</div>
-      <div class="img-preview-box ${s.isLogo ? "is-logo" : ""}">${val ? `<img src="${escHtml(val)}" alt="" />` : "Sin imagen"}</div>
-      <div class="img-slot-actions"><label class="btn outline small" style="cursor:pointer;">Subir archivo<input type="file" accept="image/*" style="display:none;" onchange="onSlotImgFileChange(event, '${s.key}')" /></label>
-      <button type="button" class="btn danger small" onclick="limpiarSlotImg('${s.key}')">Quitar</button></div>
-      <input type="url" value="${val.startsWith("data:") ? "" : escHtml(val)}" placeholder="O URL directa (https://...)" oninput="onSlotImgUrlChange(event, '${s.key}')" /></div>`;
-  }).join("");
-}
-window.onSlotImgFileChange = (e, k) => leerImagenComprimida(e.target.files[0], k.startsWith("logo") ? 500 : 900, 0.8, (d) => { imgsEditState[k] = d; renderImagesGrid(); });
-window.onSlotImgUrlChange = (e, k) => { imgsEditState[k] = e.target.value.trim(); };
-window.limpiarSlotImg = (k) => { imgsEditState[k] = ""; renderImagesGrid(); };
-
-async function cargarImagenesSitio() {
-  try {
-    const snap = await getDoc(doc(db, "sitio", "imagenes"));
-    if (snap.exists()) {
-      const d = snap.data() || {};
-      SITIO_IMG_SLOTS.forEach((s) => { imgsEditState[s.key] = s.key === "logoHeaderMusa" ? (d.logoHeaderMusa || d.logo || "") : (d[s.key] || ""); });
-    }
-    renderImagesGrid();
-  } catch (e) {}
-}
-
-document.getElementById("save-images-btn").addEventListener("click", async () => {
-  const st = document.getElementById("images-status"); st.textContent = "Guardando imágenes..."; st.className = "status-msg";
-  try {
-    await setDoc(doc(db, "sitio", "imagenes"), { ...imgsEditState, logo: imgsEditState.logoHeaderMusa || "" }, { merge: true });
-    st.textContent = "¡Imágenes guardadas correctamente!"; st.className = "status-msg success"; cargarLogosHeaderAdmin();
-  } catch (err) { st.textContent = "Error al guardar imágenes."; st.className = "status-msg error"; }
-});
-
-// ================= BLOG =================
-function renderPostGallery() {
-  const gal = document.getElementById("post-img-gallery"), empty = document.getElementById("post-img-empty");
-  if (!postImagenesLista.length) { gal.innerHTML = ""; empty.style.display = "block"; return; }
-  empty.style.display = "none";
-  gal.innerHTML = postImagenesLista.map((src, i) => `<div class="post-thumb"><img src="${escHtml(src)}" alt="" /><button type="button" class="post-thumb-remove" onclick="quitarImgPost(${i})">✕</button></div>`).join("");
-}
-window.quitarImgPost = (i) => { postImagenesLista.splice(i, 1); renderPostGallery(); };
-document.getElementById("post-img-file").addEventListener("change", (e) => { [...(e.target.files || [])].forEach((f) => leerImagenComprimida(f, 900, 0.8, (d) => { postImagenesLista.push(d); renderPostGallery(); })); e.target.value = ""; });
-document.getElementById("post-img-add-url").addEventListener("click", () => { const i = document.getElementById("post-img-url"), u = i.value.trim(); if (!u) return; postImagenesLista.push(u); i.value = ""; renderPostGallery(); });
-document.getElementById("post-img-clear").addEventListener("click", () => { postImagenesLista = []; renderPostGallery(); });
-
-function limpiarFormPost() {
-  document.getElementById("post-form").reset(); document.getElementById("post-id").value = "";
-  postImagenesLista = []; renderPostGallery();
-  document.getElementById("post-form-heading").textContent = "NUEVA PUBLICACIÓN";
-  document.getElementById("post-submit-btn").textContent = "Publicar entrada";
-  document.getElementById("post-status").textContent = "";
-}
-document.getElementById("open-post-modal-btn").addEventListener("click", () => { limpiarFormPost(); abrirModal("post-modal"); });
-document.getElementById("close-post-modal").addEventListener("click", () => cerrarModal("post-modal"));
-document.getElementById("post-cancel-btn").addEventListener("click", () => cerrarModal("post-modal"));
-document.getElementById("post-modal").addEventListener("click", (e) => { if (e.target.id === "post-modal") cerrarModal("post-modal"); });
-
-document.getElementById("post-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const st = document.getElementById("post-status"), btn = document.getElementById("post-submit-btn");
-  btn.disabled = true; st.textContent = "Guardando publicación..."; st.className = "status-msg";
-  const payload = {
-    tipo: "post", titulo: document.getElementById("post-titulo").value.trim(),
-    fechaOrden: document.getElementById("post-fecha-orden").value, fecha: document.getElementById("post-fecha").value.trim(),
-    tags: document.getElementById("post-tags").value.split(",").map((t) => t.trim()).filter(Boolean),
-    imagenes: [...postImagenesLista], imagen: postImagenesLista[0] || "",
-    resumen: document.getElementById("post-resumen").value.trim(), contenido: document.getElementById("post-contenido").value.trim(), creadoEn: Date.now()
-  };
-  try {
-    const editId = document.getElementById("post-id").value;
-    await setDoc(doc(db, "sitio", editId || `post_${Date.now()}`), payload, { merge: true });
-    cerrarModal("post-modal"); cargarPostsAdmin();
-  } catch (err) { st.textContent = "Error al guardar publicación."; st.className = "status-msg error"; }
-  finally { btn.disabled = false; }
-});
-
-async function cargarPostsAdmin() {
-  const cont = document.getElementById("posts-admin-list"), snap = await getDocs(collection(db, "sitio"));
-  const posts = [];
-  snap.forEach((d) => { const data = d.data(); if (d.id.startsWith("post_") || data.tipo === "post") posts.push({ id: d.id, ...data }); });
-  const visibles = (currentUserRole === "master" ? posts : posts.filter((p) => !p.archivado))
-    .sort((a, b) => (b.fechaOrden || "").localeCompare(a.fechaOrden || "") || (b.creadoEn || 0) - (a.creadoEn || 0));
-  window.__postsAdminCache = visibles;
-
-  const esMaster = currentUserRole === "master", esLiderOMaster = esMaster || currentUserRole === "lider";
-  cont.innerHTML = visibles.length ? visibles.map((p) => `
-    <div class="post-item">
-      <div class="post-item-info">
-        <div class="post-meta">${escHtml(p.fecha || p.fechaOrden || "")}</div>
-        <h3>${escHtml(p.titulo)} ${p.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}</h3>
-        <p style="font-size:0.88rem; color:var(--text-muted);">${escHtml(p.resumen || "")}</p>
-      </div>
-      <div class="post-item-actions">
-        <a href="post.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" class="btn outline small">Ver</a>
-        ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="editarPostAdmin('${p.id}')">Editar</button>` : ""}
-        ${esMaster ? (p.archivado ? `<button type="button" class="btn outline small" onclick="restaurarPostAdmin('${p.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarPostAdmin('${p.id}')">Archivar</button>`) : ""}
-        ${esMaster ? `<button type="button" class="btn danger small" onclick="eliminarPostAdmin('${p.id}')">Borrar permanentemente</button>` : ""}
-      </div>
-    </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay publicaciones en el blog.</p>`;
-}
-
-window.editarPostAdmin = (id) => {
-  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
-  const p = (window.__postsAdminCache || []).find((x) => x.id === id); if (!p) return;
-  document.getElementById("post-id").value = p.id;
-  document.getElementById("post-titulo").value = p.titulo || "";
-  document.getElementById("post-fecha-orden").value = p.fechaOrden || "";
-  document.getElementById("post-fecha").value = p.fecha || "";
-  document.getElementById("post-tags").value = (p.tags || []).join(", ");
-  postImagenesLista = Array.isArray(p.imagenes) ? [...p.imagenes] : (p.imagen ? [p.imagen] : []);
-  renderPostGallery();
-  document.getElementById("post-resumen").value = p.resumen || "";
-  document.getElementById("post-contenido").value = p.contenido || "";
-  document.getElementById("post-form-heading").textContent = "EDITAR PUBLICACIÓN";
-  document.getElementById("post-submit-btn").textContent = "Guardar cambios";
-  abrirModal("post-modal");
-};
-window.eliminarPostAdmin = async (id) => { if (currentUserRole !== "master") return; if (confirm("¿Borrar PERMANENTEMENTE esta publicación?")) await ejecutarModeracion("No se pudo borrar la publicación.", async () => { await deleteDoc(doc(db, "sitio", id)); await cargarPostsAdmin(); }); };
-window.archivarPostAdmin = async (id) => { if (currentUserRole !== "master" || !confirm("¿Ocultar esta publicación?")) return; await ejecutarModeracion("No se pudo archivar la publicación.", async () => { await updateDoc(doc(db, "sitio", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email }); await cargarPostsAdmin(); }); };
-window.restaurarPostAdmin = async (id) => { if (currentUserRole !== "master") return; await ejecutarModeracion("No se pudo restaurar la publicación.", async () => { await updateDoc(doc(db, "sitio", id), { archivado: false, archivadoEn: null, archivadoPor: null }); await cargarPostsAdmin(); }); };
-
-// ================= PRÓXIMAS ACTIVIDADES + FORMULARIO ESTILO FORMS =================
+// ================= ACTIVIDADES Y PASE DE LISTA (SEPARADOS) =================
 function agregarPanelEv(titulo = "", contenido = "") {
   document.getElementById("ev-paneles-empty").style.display = "none";
   const div = document.createElement("div"); div.className = "builder-item";
@@ -1151,17 +1376,17 @@ function agregarProgEv(tipo = "actividad", item = {}) {
     : `<div class="builder-item-top"><span>Actividad</span><button type="button" class="btn danger small" onclick="this.closest('.builder-item').remove()">Quitar</button></div><div class="form-row-3" style="margin-bottom:0;"><input type="text" class="ev-pr-hora" value="${escHtml(item.hora || "")}" placeholder="Hora" /><input type="text" class="ev-pr-act" value="${escHtml(item.actividad || "")}" placeholder="Actividad" /><input type="text" class="ev-pr-imp" value="${escHtml(item.imparte || "")}" placeholder="Imparte" /></div>`;
   document.getElementById("ev-programa-list").appendChild(div);
 }
-document.getElementById("add-panel-btn").addEventListener("click", () => agregarPanelEv());
-document.getElementById("add-prog-act-btn").addEventListener("click", () => agregarProgEv("actividad"));
-document.getElementById("add-prog-break-btn").addEventListener("click", () => agregarProgEv("descanso"));
+document.getElementById("add-panel-btn")?.addEventListener("click", () => agregarPanelEv());
+document.getElementById("add-prog-act-btn")?.addEventListener("click", () => agregarProgEv("actividad"));
+document.getElementById("add-prog-break-btn")?.addEventListener("click", () => agregarProgEv("descanso"));
 
 function renderEvFlyerPreview() {
   const src = evFlyerBase64 || document.getElementById("ev-flyer-url").value.trim();
   document.getElementById("ev-flyer-preview").innerHTML = src ? `<img src="${escHtml(src)}" alt="" />` : "Sin flyer seleccionado";
 }
-document.getElementById("ev-flyer-file").addEventListener("change", (e) => leerImagenComprimida(e.target.files[0], 900, 0.8, (d) => { evFlyerBase64 = d; renderEvFlyerPreview(); }));
-document.getElementById("ev-flyer-url").addEventListener("input", renderEvFlyerPreview);
-document.getElementById("ev-flyer-clear").addEventListener("click", () => { evFlyerBase64 = ""; document.getElementById("ev-flyer-url").value = ""; renderEvFlyerPreview(); });
+document.getElementById("ev-flyer-file")?.addEventListener("change", (e) => leerImagenComprimida(e.target.files[0], 900, 0.8, (d) => { evFlyerBase64 = d; renderEvFlyerPreview(); }));
+document.getElementById("ev-flyer-url")?.addEventListener("input", renderEvFlyerPreview);
+document.getElementById("ev-flyer-clear")?.addEventListener("click", () => { evFlyerBase64 = ""; document.getElementById("ev-flyer-url").value = ""; renderEvFlyerPreview(); });
 
 function limpiarFormEvento() {
   document.getElementById("ev-form").reset(); document.getElementById("ev-id").value = "";
@@ -1174,13 +1399,14 @@ function limpiarFormEvento() {
   document.getElementById("ev-submit-btn").textContent = "Publicar actividad";
   document.getElementById("ev-status").textContent = "";
 }
-document.getElementById("open-ev-modal-btn").addEventListener("click", () => { limpiarFormEvento(); abrirModal("evento-modal"); });
-document.getElementById("close-ev-modal").addEventListener("click", () => cerrarModal("evento-modal"));
-document.getElementById("ev-cancel-btn").addEventListener("click", () => cerrarModal("evento-modal"));
-document.getElementById("evento-modal").addEventListener("click", (e) => { if (e.target.id === "evento-modal") cerrarModal("evento-modal"); });
+document.getElementById("open-ev-modal-btn")?.addEventListener("click", () => { limpiarFormEvento(); abrirModal("evento-modal"); });
+document.getElementById("close-ev-modal")?.addEventListener("click", () => cerrarModal("evento-modal"));
+document.getElementById("ev-cancel-btn")?.addEventListener("click", () => cerrarModal("evento-modal"));
+document.getElementById("evento-modal")?.addEventListener("click", (e) => { if (e.target.id === "evento-modal") cerrarModal("evento-modal"); });
 
-document.getElementById("ev-form").addEventListener("submit", async (e) => {
+document.getElementById("ev-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!esAdminOLider()) return;
   const st = document.getElementById("ev-status"), btn = document.getElementById("ev-submit-btn");
   btn.disabled = true; st.textContent = "Guardando actividad..."; st.className = "status-msg";
   const panelesInfo = [...document.querySelectorAll("#ev-paneles-list .builder-item")].map((b) => ({ titulo: b.querySelector(".ev-p-tit").value.trim(), contenido: b.querySelector(".ev-p-cont").value.trim() })).filter((p) => p.titulo || p.contenido);
@@ -1208,173 +1434,214 @@ document.getElementById("ev-form").addEventListener("submit", async (e) => {
 });
 
 async function cargarEventosAdmin() {
-  const cont = document.getElementById("events-admin-list"), snap = await getDocs(collection(db, "eventos"));
-  allEventsCache = []; snap.forEach((d) => allEventsCache.push({ id: d.id, ...d.data() }));
+  const contAct = document.getElementById("events-admin-list");
+  const contPase = document.getElementById("pase-lista-abiertas-list");
+  const [evSnap, regSnap] = await Promise.all([
+    getDocs(collection(db, "eventos")),
+    getDocs(collection(db, "registros_eventos"))
+  ]);
+
+  const conteoPorEvento = {};
+  regSnap.forEach((d) => {
+    const evId = d.data().eventoId;
+    if (evId) conteoPorEvento[evId] = (conteoPorEvento[evId] || 0) + 1;
+  });
+
+  allEventsCache = [];
+  evSnap.forEach((d) => allEventsCache.push({ id: d.id, ...d.data(), _ocupados: conteoPorEvento[d.id] || 0 }));
   allEventsCache.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
+
   const eventosVisibles = currentUserRole === "master" ? allEventsCache : allEventsCache.filter((ev) => !ev.archivado);
-  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
-  cont.innerHTML = eventosVisibles.length ? eventosVisibles.map((ev) => `
-    <div class="post-item">
-      <div class="post-item-info">
-        <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.hora || "")} · ${escHtml(ev.lugar || "")}${ev.cupo > 0 ? ` · Cupo: ${ev.cupo}` : ""}</div>
-        <h3>${escHtml(ev.titulo)} ${ev.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""} ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""} ${ev.requiereQR ? `<span class="pill-tag qr">QR</span>` : ""}</h3>
-        <p style="font-size:0.88rem; color:var(--text-muted);">${escHtml(ev.descripcionRapida || "")}</p>
-      </div>
-      <div class="post-item-actions">
-        <button type="button" class="btn small" onclick="abrirInscritosEvento('${ev.id}', '${escHtml(ev.titulo)}')">${esLiderOMaster ? "Inscritos y Asistencia" : "Pasar Asistencia"}</button>
-        ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="editarEventoAdmin('${ev.id}')">Editar</button>` : ""}
-        ${currentUserRole === "master" ? (ev.archivado ? `<button type="button" class="btn outline small" onclick="restaurarEventoAdmin('${ev.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarEventoAdmin('${ev.id}')">Archivar</button>`) : ""}
-        ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="borrarEventoPermanentemente('${ev.id}')">Borrar permanentemente</button>` : currentUserRole === "lider" ? `<button type="button" class="btn danger small" onclick="eliminarEventoAdmin('${ev.id}')">Eliminar</button>` : ""}
-      </div>
-    </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades registradas.</p>`;
-}
+  const puedeGestionar = esAdminOLider();
 
-window.editarEventoAdmin = (id) => {
-  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
-  const ev = allEventsCache.find((x) => x.id === id); if (!ev) return;
-  document.getElementById("ev-id").value = ev.id;
-  document.getElementById("ev-destacar").checked = Boolean(ev.destacar);
-  document.getElementById("ev-requiere-qr").checked = Boolean(ev.requiereQR);
-  document.getElementById("ev-titulo").value = ev.titulo || "";
-  document.getElementById("ev-fecha-orden").value = ev.fechaOrden || "";
-  document.getElementById("ev-fecha").value = ev.fecha || "";
-  document.getElementById("ev-hora").value = ev.hora || "";
-  document.getElementById("ev-lugar").value = ev.lugar || "";
-  document.getElementById("ev-color-fondo").value = ev.colorFondo || "#fcfbf5";
-  document.getElementById("ev-color-acento").value = ev.colorAcento || "#4a145c";
-  document.getElementById("ev-registro").value = ev.habilitarRegistro === false ? "false" : "true";
-  if (document.getElementById("ev-cupo")) document.getElementById("ev-cupo").value = ev.cupo ?? 0;
-  evFlyerBase64 = (ev.flyer || "").startsWith("data:") ? ev.flyer : "";
-  document.getElementById("ev-flyer-url").value = (ev.flyer || "").startsWith("data:") ? "" : (ev.flyer || "");
-  renderEvFlyerPreview();
-  document.getElementById("ev-desc-rapida").value = ev.descripcionRapida || "";
-  document.getElementById("ev-info-completa").value = ev.infoCompleta || "";
-  document.getElementById("ev-paneles-list").innerHTML = ""; (ev.panelesInfo || []).forEach((p) => agregarPanelEv(p.titulo, p.contenido));
-  document.getElementById("ev-programa-list").innerHTML = ""; (ev.programaEvento || []).forEach((r) => agregarProgEv(r.tipo || "actividad", r));
+  // 1. PESTAÑA ACTIVIDADES (CUPO + REGISTRO MANUAL + GESTIÓN)
+  contAct.innerHTML = eventosVisibles.length ? eventosVisibles.map((ev) => {
+    const cupoInfo = obtenerEstadoCupo(ev.cupo, ev._ocupados);
+    return `
+      <div class="post-item">
+        <div class="post-item-info">
+          <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.hora || "")} · ${escHtml(ev.lugar || "")} · Inscritos: ${ev._ocupados}${ev.cupo > 0 ? ` / ${ev.cupo}` : ""}</div>
+          <h3>${escHtml(ev.titulo)}
+            ${cupoInfo.limitado ? `<span class="cupo-tag ${cupoInfo.clase}">${cupoInfo.etiqueta}</span>` : ""}
+            ${ev.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}
+            ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""}
+            ${ev.encuestaActiva ? `<span class="pill-tag qr">ENCUESTA ACTIVA</span>` : ""}
+          </h3>
+          <p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(ev.descripcionRapida || "")}</p>
+        </div>
+        <div class="post-item-actions">
+          <a href="evento.html?id=${encodeURIComponent(ev.id)}" target="_blank" rel="noopener" class="btn outline small">Ver página</a>
+          ${!esSoloLectura() ? `<button type="button" class="btn small" ${cupoInfo.lleno ? "disabled" : ""} onclick="abrirRegistroManualEvento('${ev.id}', '${escHtml(ev.titulo)}')">+ Registrar participante</button>` : ""}
+          ${puedeGestionar ? `<button type="button" class="btn outline small" onclick="editarEventoAdmin('${ev.id}')">Editar</button>` : ""}
+          ${currentUserRole === "master" ? (ev.archivado ? `<button type="button" class="btn outline small" onclick="restaurarEventoAdmin('${ev.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarEventoAdmin('${ev.id}')">Archivar</button>`) : ""}
+          ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="borrarEventoPermanentemente('${ev.id}')">Borrar</button>` : currentUserRole === "lider" ? `<button type="button" class="btn danger small" onclick="eliminarEventoAdmin('${ev.id}')">Eliminar</button>` : ""}
+        </div>
+      </div>`;
+  }).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades registradas.</p>`;
 
-  if (Array.isArray(ev.formularioExtra) && ev.formularioExtra.length) evFormBuilder.setQuestions(ev.formularioExtra);
-  else if (Array.isArray(ev.preguntasExtra) && ev.preguntasExtra.length) evFormBuilder.setQuestions(ev.preguntasExtra.map((txt, i) => ({ id: `q_legacy_${i}`, tipo: "texto", pregunta: txt, obligatoria: false })));
-  else evFormBuilder.setQuestions([]);
-
-  document.getElementById("ev-form-heading").textContent = "EDITAR ACTIVIDAD / EVENTO";
-  document.getElementById("ev-submit-btn").textContent = "Guardar cambios";
-  abrirModal("evento-modal");
-};
-window.archivarEventoAdmin = async (id) => { if (currentUserRole !== "master" || !confirm("¿Ocultar este evento?")) return; await ejecutarModeracion("No se pudo archivar el evento.", async () => { await updateDoc(doc(db, "eventos", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email }); await cargarEventosAdmin(); }); };
-window.restaurarEventoAdmin = async (id) => { if (currentUserRole !== "master") return; await ejecutarModeracion("No se pudo restaurar el evento.", async () => { await updateDoc(doc(db, "eventos", id), { archivado: false, archivadoEn: null, archivadoPor: null }); await cargarEventosAdmin(); }); };
-async function eliminarRegistrosDeEvento(eventId) {
-  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", eventId)));
-  for (let inicio = 0; inicio < snap.docs.length; inicio += 400) {
-    const batch = writeBatch(db);
-    snap.docs.slice(inicio, inicio + 400).forEach((registro) => batch.delete(registro.ref));
-    await batch.commit();
+  // 2. PESTAÑA PASE DE LISTA (SEPARADA)
+  if (contPase) {
+    contPase.innerHTML = eventosVisibles.length ? eventosVisibles.map((ev) => `
+      <div class="post-item">
+        <div class="post-item-info">
+          <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.lugar || "")} · Registrados: ${ev._ocupados}</div>
+          <h3>${escHtml(ev.titulo)} ${ev.requiereQR ? `<span class="pill-tag qr">QR</span>` : ""}</h3>
+        </div>
+        <div class="post-item-actions">
+          ${puedeGestionar
+            ? `<button type="button" class="btn small" onclick="abrirInscritosEvento('${ev.id}', '${escHtml(ev.titulo)}')">Ver lista / Pasar lista / Excel</button>`
+            : (!esSoloLectura()
+                ? `<button type="button" class="btn small" onclick="abrirPaseListaMiembro('${ev.id}', '${escHtml(ev.titulo)}')">Pasar asistencia (QR)</button>`
+                : `<span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">Solo lectura</span>`)}
+        </div>
+      </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades disponibles para pase de lista.</p>`;
   }
 }
-window.eliminarEventoAdmin = async (id) => { if (currentUserRole !== "master" && currentUserRole !== "lider") return; if (!confirm("¿Eliminar permanentemente este evento y sus inscripciones?")) return; await ejecutarModeracion("No se pudo completar la eliminación.", async () => { await eliminarRegistrosDeEvento(id); await deleteDoc(doc(db, "eventos", id)); await cargarEventosAdmin(); }); };
-window.borrarEventoPermanentemente = async (id) => { if (currentUserRole !== "master" || !confirm("¿Borrar PERMANENTEMENTE el evento y sus registros?")) return; await ejecutarModeracion("No se pudo completar la eliminación.", async () => { await eliminarRegistrosDeEvento(id); await deleteDoc(doc(db, "eventos", id)); await cargarEventosAdmin(); }); };
 
-// Anuncios carrusel
-document.getElementById("open-anuncio-modal-btn").addEventListener("click", () => {
-  document.getElementById("anuncio-form").reset(); document.getElementById("anuncio-id").value = "";
-  document.getElementById("anuncio-form-heading").textContent = "ANUNCIO DEL CARRUSEL";
-  document.getElementById("anuncio-submit-btn").textContent = "Publicar anuncio";
-  anuncioImgBase64 = ""; renderAnuncioImgPreview(); document.getElementById("anuncio-btn-fields").style.display = "none";
-  abrirModal("anuncio-modal");
-});
-document.getElementById("close-anuncio-modal").addEventListener("click", () => cerrarModal("anuncio-modal"));
-document.getElementById("anuncio-cancel-btn").addEventListener("click", () => cerrarModal("anuncio-modal"));
-document.getElementById("anuncio-modal").addEventListener("click", (e) => { if (e.target.id === "anuncio-modal") cerrarModal("anuncio-modal"); });
-document.getElementById("anuncio-mostrar-btn").addEventListener("change", (e) => { document.getElementById("anuncio-btn-fields").style.display = e.target.checked ? "grid" : "none"; });
-function renderAnuncioImgPreview() { const src = anuncioImgBase64 || document.getElementById("anuncio-img-url").value.trim(); document.getElementById("anuncio-img-preview").innerHTML = src ? `<img src="${escHtml(src)}" alt="" />` : "Sin imagen"; }
-document.getElementById("anuncio-img-file").addEventListener("change", (e) => leerImagenComprimida(e.target.files[0], 800, 0.8, (d) => { anuncioImgBase64 = d; renderAnuncioImgPreview(); }));
-document.getElementById("anuncio-img-url").addEventListener("input", renderAnuncioImgPreview);
-document.getElementById("anuncio-img-clear").addEventListener("click", () => { anuncioImgBase64 = ""; document.getElementById("anuncio-img-url").value = ""; renderAnuncioImgPreview(); });
+function renderPaseListaInternas() {
+  const cont = document.getElementById("pase-lista-internas-list");
+  if (!cont) return;
+  const internas = allAvisosLocalesCache.filter((a) => a.tipo === "evento_interno" && (!a.archivado || currentUserRole === "master"));
+  const puedeGestionar = esAdminOLider();
 
-document.getElementById("anuncio-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const payload = {
-    titulo: document.getElementById("anuncio-titulo").value.trim(), descripcionRapida: document.getElementById("anuncio-desc").value.trim(),
-    imagen: anuncioImgBase64 || document.getElementById("anuncio-img-url").value.trim(),
-    mostrarBoton: document.getElementById("anuncio-mostrar-btn").checked,
-    botonTexto: document.getElementById("anuncio-btn-texto").value.trim(), botonLink: document.getElementById("anuncio-btn-link").value.trim()
-  };
-  const editId = document.getElementById("anuncio-id").value;
-  if (editId) await updateDoc(doc(db, "anuncios_carrusel", editId), payload);
-  else await addDoc(collection(db, "anuncios_carrusel"), { ...payload, creadoEn: Date.now() });
-  cerrarModal("anuncio-modal"); cargarAnunciosAdmin();
-});
-
-async function cargarAnunciosAdmin() {
-  const cont = document.getElementById("anuncios-admin-list"), snap = await getDocs(collection(db, "anuncios_carrusel"));
-  allAdsCache = []; snap.forEach((d) => allAdsCache.push({ id: d.id, ...d.data() }));
-  const esMaster = currentUserRole === "master", anunciosVisibles = esMaster ? allAdsCache : allAdsCache.filter((a) => !a.archivado);
-  cont.innerHTML = anunciosVisibles.length ? `<h4 style="color:var(--musa-deep-purple); margin-bottom:0.65rem;">Anuncios en el carrusel</h4>` + anunciosVisibles.map((a) => `
-    <div class="post-item"><div class="post-item-info"><h3>${escHtml(a.titulo)} ${a.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}</h3><p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(a.descripcionRapida || "")}</p></div>
-    <div class="post-item-actions"><button type="button" class="btn outline small" onclick="editarAnuncio('${a.id}')">Editar</button>
-    ${esMaster ? (a.archivado ? `<button type="button" class="btn outline small" onclick="restaurarAnuncio('${a.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarAnuncio('${a.id}')">Archivar</button>`) : ""}
-    <button type="button" class="btn danger small" onclick="borrarAnuncio('${a.id}')">${esMaster ? "Borrar permanentemente" : "Eliminar"}</button></div></div>`).join("") : "";
+  cont.innerHTML = internas.length ? internas.map((av) => {
+    const parts = Array.isArray(av.participantes) ? av.participantes : [];
+    const asist = parts.filter((p) => p.asistio).length;
+    return `
+      <div class="post-item">
+        <div class="post-item-info">
+          <div class="post-meta">${escHtml(av.fechaEvento || "")} · ${escHtml(av.lugarEvento || "")} · Confirmados: ${parts.length} · Asistieron: ${asist}</div>
+          <h3>${escHtml(av.titulo)}</h3>
+        </div>
+        <div class="post-item-actions">
+          ${puedeGestionar ? `<button type="button" class="btn outline small" onclick="verParticipantesInternos('${av.id}', '${escHtml(av.titulo)}')">Ver lista / Excel</button>` : ""}
+          ${!esSoloLectura() ? `<button type="button" class="btn small" onclick="abrirEscanerInterno('${av.id}', '${escHtml(av.titulo)}')">Escanear Credencial (QR)</button>` : ""}
+        </div>
+      </div>`;
+  }).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades internas registradas.</p>`;
 }
-window.editarAnuncio = (id) => {
-  const anuncio = allAdsCache.find((item) => item.id === id);
-  if (!anuncio || (currentUserRole !== "master" && currentUserRole !== "lider")) return;
-  document.getElementById("anuncio-id").value = id;
-  document.getElementById("anuncio-titulo").value = anuncio.titulo || "";
-  document.getElementById("anuncio-desc").value = anuncio.descripcionRapida || "";
-  anuncioImgBase64 = (anuncio.imagen || "").startsWith("data:") ? anuncio.imagen : "";
-  document.getElementById("anuncio-img-url").value = anuncioImgBase64 ? "" : (anuncio.imagen || "");
-  document.getElementById("anuncio-mostrar-btn").checked = Boolean(anuncio.mostrarBoton);
-  document.getElementById("anuncio-btn-texto").value = anuncio.botonTexto || "Conoce Más";
-  document.getElementById("anuncio-btn-link").value = anuncio.botonLink || "";
-  document.getElementById("anuncio-btn-fields").style.display = anuncio.mostrarBoton ? "grid" : "none";
-  document.getElementById("anuncio-form-heading").textContent = "EDITAR ANUNCIO";
-  document.getElementById("anuncio-submit-btn").textContent = "Guardar cambios";
-  renderAnuncioImgPreview(); abrirModal("anuncio-modal");
-};
-window.archivarAnuncio = async (id) => { if (currentUserRole !== "master" || !confirm("¿Ocultar este anuncio?")) return; await ejecutarModeracion("No se pudo archivar el anuncio.", async () => { await updateDoc(doc(db, "anuncios_carrusel", id), { archivado: true, archivadoEn: Date.now(), archivadoPor: auth.currentUser.email }); await cargarAnunciosAdmin(); }); };
-window.restaurarAnuncio = async (id) => { if (currentUserRole !== "master") return; await ejecutarModeracion("No se pudo restaurar el anuncio.", async () => { await updateDoc(doc(db, "anuncios_carrusel", id), { archivado: false, archivadoEn: null, archivadoPor: null }); await cargarAnunciosAdmin(); }); };
-window.borrarAnuncio = async (id) => {
-  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
-  if (!confirm(currentUserRole === "master" ? "¿Borrar PERMANENTEMENTE este anuncio?" : "¿Eliminar este anuncio?")) return;
-  await ejecutarModeracion("No se pudo borrar el anuncio.", async () => {
-    await deleteDoc(doc(db, "anuncios_carrusel", id));
-    await cargarAnunciosAdmin();
+
+// ================= REGISTRO MANUAL DE PARTICIPANTE A EVENTO (CON DETECCIÓN DE DUPLICADOS) =================
+const mrNombre = document.getElementById("manual-reg-nombre");
+const mrCorreo = document.getElementById("manual-reg-correo");
+const mrMat = document.getElementById("manual-reg-matricula");
+const mrDupAlert = document.getElementById("manual-reg-dup-alert");
+const mrSubmitBtn = document.getElementById("manual-reg-submit-btn");
+
+function verificarDuplicadoManualEvento() {
+  const nVal = normalizarTexto(mrNombre.value);
+  const cVal = normalizarTexto(mrCorreo.value);
+  const mVal = normalizarTexto(mrMat.value);
+  const dup =
+    (nVal.length >= 4 && manualRegEventCache.some((r) => r.nombreNorm === nVal)) ||
+    (cVal.length >= 5 && manualRegEventCache.some((r) => r.correo === cVal)) ||
+    (mVal.length >= 4 && manualRegEventCache.some((r) => r.matricula === mVal));
+  mrDupAlert.classList.toggle("show", dup);
+  mrSubmitBtn.disabled = dup;
+  return dup;
+}
+mrNombre?.addEventListener("input", verificarDuplicadoManualEvento);
+mrCorreo?.addEventListener("input", verificarDuplicadoManualEvento);
+mrMat?.addEventListener("input", verificarDuplicadoManualEvento);
+
+window.abrirRegistroManualEvento = async (eventId, titulo) => {
+  document.getElementById("manual-reg-form").reset();
+  document.getElementById("manual-reg-event-id").value = eventId;
+  document.getElementById("manual-reg-title").textContent = `REGISTRO MANUAL · ${titulo}`;
+  document.getElementById("manual-reg-status").textContent = "";
+  mrDupAlert.classList.remove("show");
+  mrSubmitBtn.disabled = false;
+
+  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", eventId)));
+  manualRegEventCache = [];
+  snap.forEach((d) => {
+    const r = d.data();
+    manualRegEventCache.push({
+      nombreNorm: normalizarTexto(r.nombre),
+      correo: normalizarTexto(r.correo),
+      matricula: normalizarTexto(r.matricula)
+    });
   });
+  abrirModal("manual-reg-modal");
 };
 
-// ================= INSCRITOS, BAJAS Y ESCÁNER QR =================
-document.getElementById("close-reg-modal").addEventListener("click", () => cerrarModal("registrations-modal"));
-document.getElementById("registrations-modal").addEventListener("click", (e) => { if (e.target.id === "registrations-modal") cerrarModal("registrations-modal"); });
+document.getElementById("close-manual-reg-modal")?.addEventListener("click", () => cerrarModal("manual-reg-modal"));
+document.getElementById("manual-reg-modal")?.addEventListener("click", (e) => { if (e.target.id === "manual-reg-modal") cerrarModal("manual-reg-modal"); });
+
+document.getElementById("manual-reg-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (verificarDuplicadoManualEvento()) return;
+  const st = document.getElementById("manual-reg-status");
+  const eventId = document.getElementById("manual-reg-event-id").value;
+  const ev = allEventsCache.find((x) => x.id === eventId);
+  mrSubmitBtn.disabled = true;
+  st.textContent = "Registrando..."; st.className = "status-msg";
+
+  try {
+    await addDoc(collection(db, "registros_eventos"), {
+      eventoId: eventId,
+      eventoTitulo: ev?.titulo || "",
+      nombre: mrNombre.value.trim(),
+      correo: mrCorreo.value.trim().toLowerCase(),
+      matricula: mrMat.value.trim(),
+      semestre: document.getElementById("manual-reg-semestre").value.trim(),
+      programa: document.getElementById("manual-reg-programa").value.trim(),
+      asistio: false,
+      registradoManualmentePor: auth.currentUser?.email || "",
+      registradoEn: Date.now()
+    });
+    cerrarModal("manual-reg-modal");
+    cargarEventosAdmin();
+  } catch (err) {
+    st.textContent = "Error al guardar registro."; st.className = "status-msg error";
+  } finally {
+    mrSubmitBtn.disabled = false;
+  }
+});
+
+// ================= INSCRITOS, EXCEL Y ESCÁNER QR =================
+document.getElementById("close-reg-modal")?.addEventListener("click", () => cerrarModal("registrations-modal"));
+document.getElementById("registrations-modal")?.addEventListener("click", (e) => { if (e.target.id === "registrations-modal") cerrarModal("registrations-modal"); });
+
+window.abrirPaseListaMiembro = async (eventId, titulo) => {
+  currentRegistradosEventId = eventId;
+  currentRegistradosEventTitle = titulo;
+  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", eventId)));
+  currentRegistradosList = [];
+  snap.forEach((d) => currentRegistradosList.push({ id: d.id, ...d.data() }));
+  window.abrirEscanerQR();
+};
 
 window.abrirInscritosEvento = async (eventId, titulo) => {
+  if (!esAdminOLider()) return;
   currentRegistradosEventId = eventId; currentRegistradosEventTitle = titulo;
   document.getElementById("reg-modal-title").textContent = titulo;
   document.getElementById("reg-modal-body").innerHTML = "Cargando inscritos...";
   abrirModal("registrations-modal");
-  const snap = await getDocs(collection(db, "registros_eventos"));
-  currentRegistradosList = []; snap.forEach((d) => { if (d.data().eventoId === eventId) currentRegistradosList.push({ id: d.id, ...d.data() }); });
+  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", eventId)));
+  currentRegistradosList = []; snap.forEach((d) => currentRegistradosList.push({ id: d.id, ...d.data() }));
   renderInscritosModalBody();
 };
 
 function renderInscritosModalBody() {
-  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider";
   const ev = allEventsCache.find((x) => x.id === currentRegistradosEventId);
   const infoCupo = obtenerEstadoCupo(ev?.cupo, currentRegistradosList.length);
   document.getElementById("reg-modal-body").innerHTML = `
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin-bottom:1rem;">
       ${ev?.requiereQR ? `<button type="button" class="btn small" onclick="abrirEscanerQR()">Escanear QR</button>` : ""}
-      ${esLiderOMaster ? `<button type="button" class="btn outline small" onclick="descargarCsvInscritos()">Exportar CSV</button>` : ""}
+      <button type="button" class="btn outline small" onclick="descargarCsvInscritos()">Exportar Excel (.csv)</button>
       ${infoCupo.limitado ? `<span class="cupo-tag ${infoCupo.clase}">${infoCupo.etiqueta}</span>` : ""}
     </div>
     ${!currentRegistradosList.length ? `<p style="color:var(--text-muted);">Sin inscritos registrados.</p>` : `
       <div class="table-wrap"><table class="musa-table">
-        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera / Sem.</th>${esLiderOMaster ? "<th>Correo</th>" : ""}<th>Asistencia</th>${esLiderOMaster ? "<th>Acción</th>" : ""}</tr></thead>
+        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera / Sem.</th><th>Correo</th><th>Asistencia</th><th>Acción</th></tr></thead>
         <tbody>${currentRegistradosList.map((r) => `<tr>
           <td><strong>${escHtml(r.nombre)}</strong></td>
           <td>${escHtml(r.matricula || "-")}</td>
           <td>${escHtml(r.programa || "-")} (${escHtml(r.semestre || "-")}°)</td>
-          ${esLiderOMaster ? `<td>${escHtml(r.correo || "-")}</td>` : ""}
+          <td>${escHtml(r.correo || "-")}</td>
           <td><input type="checkbox" class="att-checkbox" ${r.asistio ? "checked" : ""} onchange="marcarAsistenciaManual('${r.id}', this.checked)" /></td>
-          ${esLiderOMaster ? `<td><button type="button" class="btn danger small" onclick="darBajaInscritoEvento('${r.id}')">Dar de baja</button></td>` : ""}
+          <td><button type="button" class="btn danger small" onclick="darBajaInscritoEvento('${r.id}')">Dar de baja</button></td>
         </tr>`).join("")}</tbody>
       </table></div>`}`;
 }
@@ -1385,14 +1652,15 @@ window.marcarAsistenciaManual = async (regId, estado) => {
 };
 
 window.darBajaInscritoEvento = async (regId) => {
-  if (!confirm("¿Dar de baja a esta persona del evento? Su lugar se reabrirá automáticamente.")) return;
+  if (!esAdminOLider() || !confirm("¿Dar de baja a esta persona del evento?")) return;
   await deleteDoc(doc(db, "registros_eventos", regId));
   currentRegistradosList = currentRegistradosList.filter((r) => r.id !== regId);
   renderInscritosModalBody();
+  cargarEventosAdmin();
 };
 
 window.descargarCsvInscritos = () => {
-  if (!currentRegistradosList.length) return;
+  if (!esAdminOLider() || !currentRegistradosList.length) return;
   const rows = [["Nombre", "Correo", "Matricula", "Programa", "Semestre", "Asistio"], ...currentRegistradosList.map((r) => [r.nombre, r.correo, r.matricula, r.programa, r.semestre, r.asistio ? "SI" : "NO"])];
   const csv = rows.map((row) => row.map((v) => `"${String(v || "").replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
@@ -1432,7 +1700,7 @@ function iniciarCamaraQR() {
       document.getElementById("scan-result-title").textContent = "✓ Asistencia registrada";
       document.getElementById("scan-result-info").innerHTML = `<div><strong>Nombre:</strong> ${escHtml(reg?.nombre || parts[2])}</div><div><strong>Matrícula:</strong> ${escHtml(reg?.matricula || "-")}</div>`;
       document.getElementById("scan-undo-btn").style.display = "inline-flex";
-      renderInscritosModalBody();
+      if (esAdminOLider()) renderInscritosModalBody();
     } else {
       resCard.className = "scan-result-card is-error"; resCard.style.display = "block";
       document.getElementById("scan-result-title").textContent = "QR no válido";
@@ -1442,10 +1710,334 @@ function iniciarCamaraQR() {
 }
 
 window.abrirEscanerQR = () => { qrScannerMode = "evento"; document.getElementById("scanner-modal-title").textContent = "ESCANEAR QR DE ASISTENCIA"; abrirModal("scanner-modal"); iniciarCamaraQR(); };
-window.abrirEscanerInterno = (avisoId, titulo) => { if (currentUserRole !== "master" && currentUserRole !== "lider") return; qrScannerMode = "interno"; activeInternoAvisoId = avisoId; document.getElementById("scanner-modal-title").textContent = `ASISTENCIA INTERNA · ${titulo}`; abrirModal("scanner-modal"); iniciarCamaraQR(); };
-document.getElementById("scan-undo-btn").addEventListener("click", async () => { if (!lastScannedInfo) return; await updateDoc(doc(db, "registros_eventos", lastScannedInfo), { asistio: false }); const reg = currentRegistradosList.find((r) => r.id === lastScannedInfo); if (reg) reg.asistio = false; document.getElementById("scan-result-card").style.display = "none"; renderInscritosModalBody(); });
-document.getElementById("scan-next-btn").addEventListener("click", () => { document.getElementById("scan-result-card").style.display = "none"; });
-document.getElementById("close-scanner-modal").addEventListener("click", async () => { if (qrScanner) { try { await qrScanner.stop(); } catch (e) {} qrScanner = null; } cerrarModal("scanner-modal"); });
+window.abrirEscanerInterno = (avisoId, titulo) => { qrScannerMode = "interno"; activeInternoAvisoId = avisoId; document.getElementById("scanner-modal-title").textContent = `ASISTENCIA INTERNA · ${titulo}`; abrirModal("scanner-modal"); iniciarCamaraQR(); };
+document.getElementById("scan-undo-btn")?.addEventListener("click", async () => { if (!lastScannedInfo) return; await updateDoc(doc(db, "registros_eventos", lastScannedInfo), { asistio: false }); const reg = currentRegistradosList.find((r) => r.id === lastScannedInfo); if (reg) reg.asistio = false; document.getElementById("scan-result-card").style.display = "none"; if (esAdminOLider()) renderInscritosModalBody(); });
+document.getElementById("scan-next-btn")?.addEventListener("click", () => { document.getElementById("scan-result-card").style.display = "none"; });
+document.getElementById("close-scanner-modal")?.addEventListener("click", async () => { if (qrScanner) { try { await qrScanner.stop(); } catch (e) {} qrScanner = null; } cerrarModal("scanner-modal"); });
+
+// Edición / borrado de eventos y anuncios carrusel
+window.editarEventoAdmin = (id) => {
+  if (!esAdminOLider()) return;
+  const ev = allEventsCache.find((x) => x.id === id); if (!ev) return;
+  document.getElementById("ev-id").value = ev.id;
+  document.getElementById("ev-destacar").checked = Boolean(ev.destacar);
+  document.getElementById("ev-requiere-qr").checked = Boolean(ev.requiereQR);
+  document.getElementById("ev-titulo").value = ev.titulo || "";
+  document.getElementById("ev-fecha-orden").value = ev.fechaOrden || "";
+  document.getElementById("ev-fecha").value = ev.fecha || "";
+  document.getElementById("ev-hora").value = ev.hora || "";
+  document.getElementById("ev-lugar").value = ev.lugar || "";
+  document.getElementById("ev-color-fondo").value = ev.colorFondo || "#fcfbf5";
+  document.getElementById("ev-color-acento").value = ev.colorAcento || "#4a145c";
+  document.getElementById("ev-registro").value = ev.habilitarRegistro === false ? "false" : "true";
+  if (document.getElementById("ev-cupo")) document.getElementById("ev-cupo").value = ev.cupo ?? 0;
+  evFlyerBase64 = (ev.flyer || "").startsWith("data:") ? ev.flyer : "";
+  document.getElementById("ev-flyer-url").value = evFlyerBase64 ? "" : (ev.flyer || "");
+  renderEvFlyerPreview();
+  document.getElementById("ev-desc-rapida").value = ev.descripcionRapida || "";
+  document.getElementById("ev-info-completa").value = ev.infoCompleta || "";
+  document.getElementById("ev-paneles-list").innerHTML = ""; (ev.panelesInfo || []).forEach((p) => agregarPanelEv(p.titulo, p.contenido));
+  document.getElementById("ev-programa-list").innerHTML = ""; (ev.programaEvento || []).forEach((r) => agregarProgEv(r.tipo || "actividad", r));
+  if (Array.isArray(ev.formularioExtra) && ev.formularioExtra.length) evFormBuilder.setQuestions(ev.formularioExtra);
+  else if (Array.isArray(ev.preguntasExtra) && ev.preguntasExtra.length) evFormBuilder.setQuestions(ev.preguntasExtra.map((txt, i) => ({ id: `q_legacy_${i}`, tipo: "texto", pregunta: txt, obligatoria: false })));
+  else evFormBuilder.setQuestions([]);
+  document.getElementById("ev-form-heading").textContent = "EDITAR ACTIVIDAD / EVENTO";
+  document.getElementById("ev-submit-btn").textContent = "Guardar cambios";
+  abrirModal("evento-modal");
+};
+window.archivarEventoAdmin = async (id) => { if (currentUserRole !== "master" || !confirm("¿Ocultar este evento?")) return; await ejecutarModeracion("No se pudo archivar.", async () => { await updateDoc(doc(db, "eventos", id), { archivado: true }); await cargarEventosAdmin(); }); };
+window.restaurarEventoAdmin = async (id) => { if (currentUserRole !== "master") return; await ejecutarModeracion("No se pudo restaurar.", async () => { await updateDoc(doc(db, "eventos", id), { archivado: false }); await cargarEventosAdmin(); }); };
+async function eliminarRegistrosDeEvento(eventId) {
+  const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", eventId)));
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = writeBatch(db);
+    snap.docs.slice(i, i + 400).forEach((r) => batch.delete(r.ref));
+    await batch.commit();
+  }
+}
+window.eliminarEventoAdmin = async (id) => { if (!esAdminOLider() || !confirm("¿Eliminar permanentemente este evento y sus inscripciones?")) return; await ejecutarModeracion("Error al eliminar.", async () => { await eliminarRegistrosDeEvento(id); await deleteDoc(doc(db, "eventos", id)); await cargarEventosAdmin(); }); };
+window.borrarEventoPermanentemente = async (id) => { if (currentUserRole !== "master" || !confirm("¿Borrar PERMANENTEMENTE el evento y sus registros?")) return; await ejecutarModeracion("Error al eliminar.", async () => { await eliminarRegistrosDeEvento(id); await deleteDoc(doc(db, "eventos", id)); await cargarEventosAdmin(); }); };
+
+document.getElementById("open-anuncio-modal-btn")?.addEventListener("click", () => {
+  document.getElementById("anuncio-form").reset(); document.getElementById("anuncio-id").value = "";
+  document.getElementById("anuncio-form-heading").textContent = "ANUNCIO DEL CARRUSEL";
+  document.getElementById("anuncio-submit-btn").textContent = "Publicar anuncio";
+  anuncioImgBase64 = ""; renderAnuncioImgPreview(); document.getElementById("anuncio-btn-fields").style.display = "none";
+  abrirModal("anuncio-modal");
+});
+document.getElementById("close-anuncio-modal")?.addEventListener("click", () => cerrarModal("anuncio-modal"));
+document.getElementById("anuncio-cancel-btn")?.addEventListener("click", () => cerrarModal("anuncio-modal"));
+document.getElementById("anuncio-modal")?.addEventListener("click", (e) => { if (e.target.id === "anuncio-modal") cerrarModal("anuncio-modal"); });
+document.getElementById("anuncio-mostrar-btn")?.addEventListener("change", (e) => { document.getElementById("anuncio-btn-fields").style.display = e.target.checked ? "grid" : "none"; });
+function renderAnuncioImgPreview() { const src = anuncioImgBase64 || document.getElementById("anuncio-img-url").value.trim(); document.getElementById("anuncio-img-preview").innerHTML = src ? `<img src="${escHtml(src)}" alt="" />` : "Sin imagen"; }
+document.getElementById("anuncio-img-file")?.addEventListener("change", (e) => leerImagenComprimida(e.target.files[0], 800, 0.8, (d) => { anuncioImgBase64 = d; renderAnuncioImgPreview(); }));
+document.getElementById("anuncio-img-url")?.addEventListener("input", renderAnuncioImgPreview);
+document.getElementById("anuncio-img-clear")?.addEventListener("click", () => { anuncioImgBase64 = ""; document.getElementById("anuncio-img-url").value = ""; renderAnuncioImgPreview(); });
+
+document.getElementById("anuncio-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!esAdminOLider()) return;
+  const payload = {
+    titulo: document.getElementById("anuncio-titulo").value.trim(), descripcionRapida: document.getElementById("anuncio-desc").value.trim(),
+    imagen: anuncioImgBase64 || document.getElementById("anuncio-img-url").value.trim(),
+    mostrarBoton: document.getElementById("anuncio-mostrar-btn").checked,
+    botonTexto: document.getElementById("anuncio-btn-texto").value.trim(), botonLink: document.getElementById("anuncio-btn-link").value.trim()
+  };
+  const editId = document.getElementById("anuncio-id").value;
+  if (editId) await updateDoc(doc(db, "anuncios_carrusel", editId), payload);
+  else await addDoc(collection(db, "anuncios_carrusel"), { ...payload, creadoEn: Date.now() });
+  cerrarModal("anuncio-modal"); cargarAnunciosAdmin();
+});
+
+async function cargarAnunciosAdmin() {
+  const cont = document.getElementById("anuncios-admin-list"), snap = await getDocs(collection(db, "anuncios_carrusel"));
+  allAdsCache = []; snap.forEach((d) => allAdsCache.push({ id: d.id, ...d.data() }));
+  const esMaster = currentUserRole === "master", anunciosVisibles = esMaster ? allAdsCache : allAdsCache.filter((a) => !a.archivado);
+  cont.innerHTML = anunciosVisibles.length ? `<h4 style="color:var(--musa-deep-purple); margin-bottom:0.65rem;">Anuncios en el carrusel</h4>` + anunciosVisibles.map((a) => `
+    <div class="post-item"><div class="post-item-info"><h3>${escHtml(a.titulo)} ${a.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}</h3><p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(a.descripcionRapida || "")}</p></div>
+    <div class="post-item-actions"><button type="button" class="btn outline small" onclick="editarAnuncio('${a.id}')">Editar</button>
+    ${esMaster ? (a.archivado ? `<button type="button" class="btn outline small" onclick="restaurarAnuncio('${a.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarAnuncio('${a.id}')">Archivar</button>`) : ""}
+    <button type="button" class="btn danger small" onclick="borrarAnuncio('${a.id}')">${esMaster ? "Borrar" : "Eliminar"}</button></div></div>`).join("") : "";
+}
+window.editarAnuncio = (id) => {
+  const a = allAdsCache.find((x) => x.id === id); if (!a || !esAdminOLider()) return;
+  document.getElementById("anuncio-id").value = id;
+  document.getElementById("anuncio-titulo").value = a.titulo || "";
+  document.getElementById("anuncio-desc").value = a.descripcionRapida || "";
+  anuncioImgBase64 = (a.imagen || "").startsWith("data:") ? a.imagen : "";
+  document.getElementById("anuncio-img-url").value = anuncioImgBase64 ? "" : (a.imagen || "");
+  document.getElementById("anuncio-mostrar-btn").checked = Boolean(a.mostrarBoton);
+  document.getElementById("anuncio-btn-texto").value = a.botonTexto || "Conoce Más";
+  document.getElementById("anuncio-btn-link").value = a.botonLink || "";
+  document.getElementById("anuncio-btn-fields").style.display = a.mostrarBoton ? "grid" : "none";
+  document.getElementById("anuncio-form-heading").textContent = "EDITAR ANUNCIO";
+  document.getElementById("anuncio-submit-btn").textContent = "Guardar cambios";
+  renderAnuncioImgPreview(); abrirModal("anuncio-modal");
+};
+window.archivarAnuncio = async (id) => { if (currentUserRole !== "master" || !confirm("¿Ocultar este anuncio?")) return; await updateDoc(doc(db, "anuncios_carrusel", id), { archivado: true }); cargarAnunciosAdmin(); };
+window.restaurarAnuncio = async (id) => { if (currentUserRole !== "master") return; await updateDoc(doc(db, "anuncios_carrusel", id), { archivado: false }); cargarAnunciosAdmin(); };
+window.borrarAnuncio = async (id) => { if (!esAdminOLider() || !confirm("¿Eliminar este anuncio?")) return; await deleteDoc(doc(db, "anuncios_carrusel", id)); cargarAnunciosAdmin(); };
+// ================= MÉTRICAS Y ENCUESTAS DE SATISFACCIÓN =================
+const LABELS_PREGUNTAS_CORTAS = {
+  "Intervención creativa": ["Alivio estrés", "Expresión libre", "Espacio seguro", "Organización", "Recomendación"],
+  "Brigada de arteterapia": ["Impacto social", "Conexión arte", "Logística", "Formación", "Recomendación"],
+  "Promoción a la salud": ["Autocuidado", "Claridad", "Enfoque creativo", "Aplicación", "Recomendación"],
+  "GLOBAL": ["Pregunta 1", "Pregunta 2", "Pregunta 3", "Pregunta 4", "Recomendación"]
+};
+
+function iniciarListenerMetricas() {
+  onSnapshot(collection(db, "encuestas_respuestas"), (snap) => {
+    allSurveyResponsesCache = [];
+    snap.forEach((d) => allSurveyResponsesCache.push({ id: d.id, ...d.data() }));
+    allSurveyResponsesCache.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+    renderMetricasVista();
+  });
+}
+
+document.getElementById("metrics-filter-select")?.addEventListener("change", renderMetricasVista);
+
+document.getElementById("open-enable-survey-btn")?.addEventListener("click", () => {
+  if (!esAdminOLider()) return;
+  const sel = document.getElementById("survey-activity-select");
+  const opciones = [];
+
+  allEventsCache.filter((ev) => !ev.archivado).forEach((ev) => {
+    opciones.push(`<option value="abierta::${escHtml(ev.id)}">[Abierta] ${escHtml(ev.titulo)}</option>`);
+  });
+  allAvisosLocalesCache.filter((av) => av.tipo === "evento_interno" && !av.archivado).forEach((av) => {
+    opciones.push(`<option value="interna::${escHtml(av.id)}">[Interna] ${escHtml(av.titulo)}</option>`);
+  });
+
+  sel.innerHTML = opciones.length
+    ? `<option value="" disabled selected>Selecciona una actividad...</option>${opciones.join("")}`
+    : `<option value="" disabled selected>No hay actividades disponibles</option>`;
+  document.getElementById("enable-survey-status").textContent = "";
+  abrirModal("enable-survey-modal");
+});
+
+document.getElementById("close-enable-survey-modal")?.addEventListener("click", () => cerrarModal("enable-survey-modal"));
+document.getElementById("enable-survey-modal")?.addEventListener("click", (e) => { if (e.target.id === "enable-survey-modal") cerrarModal("enable-survey-modal"); });
+
+document.getElementById("enable-survey-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!esAdminOLider()) return;
+  const val = document.getElementById("survey-activity-select").value;
+  const eje = document.getElementById("survey-eje-select").value;
+  const st = document.getElementById("enable-survey-status");
+  const btn = document.getElementById("enable-survey-submit-btn");
+  if (!val) return;
+
+  const [tipo, actId] = val.split("::");
+  btn.disabled = true;
+  st.textContent = "Habilitando encuesta...";
+  st.className = "status-msg";
+
+  try {
+    if (tipo === "abierta") {
+      await updateDoc(doc(db, "eventos", actId), {
+        encuestaActiva: true,
+        ejeEncuesta: eje
+      });
+      await cargarEventosAdmin();
+    } else {
+      const avRef = doc(db, "avisos", actId);
+      const avSnap = await getDoc(avRef);
+      if (avSnap.exists()) {
+        const avData = avSnap.data();
+        const correosPermitidos = (Array.isArray(avData.participantes) ? avData.participantes : [])
+          .map((p) => (p.correo || "").toLowerCase())
+          .filter(Boolean);
+
+        await updateDoc(avRef, { encuestaActiva: true, ejeEncuesta: eje });
+
+        // Publicar aviso automático en el Inicio como IMPORTANTE solo para registrados
+        await addDoc(collection(db, "avisos"), {
+          titulo: `ENCUESTA DE SATISFACCIÓN · ${avData.titulo || "Actividad interna"}`,
+          tipo: "importante",
+          mensaje: `Tu opinión es muy importante para MUSA. Por favor responde esta breve encuesta anónima de 5 preguntas sobre "${avData.titulo || "esta actividad"}".`,
+          autor: "Sistema de Métricas MUSA",
+          autorCorreo: (auth.currentUser?.email || "").toLowerCase(),
+          esAvisoEncuestaInterna: true,
+          actividadOrigenId: actId,
+          correosPermitidos,
+          encuestaLink: `encuesta.html?tipo=interna&id=${encodeURIComponent(actId)}`,
+          enterados: [],
+          participantes: [],
+          comentarios: [],
+          respuestasFormulario: [],
+          creadoEn: Date.now()
+        });
+      }
+    }
+    cerrarModal("enable-survey-modal");
+    renderMetricasVista();
+  } catch (err) {
+    console.error(err);
+    st.textContent = "Error al habilitar la encuesta.";
+    st.className = "status-msg error";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+window.deshabilitarEncuesta = async (tipo, actId) => {
+  if (!esAdminOLider() || !confirm("¿Deshabilitar esta encuesta? La página volverá a su estado normal.")) return;
+  const col = tipo === "interna" ? "avisos" : "eventos";
+  await updateDoc(doc(db, col, actId), { encuestaActiva: false });
+  if (tipo === "abierta") await cargarEventosAdmin();
+  renderMetricasVista();
+};
+
+window.eliminarRegistroEncuesta = async (docId) => {
+  if (!esAdminOLider() || !confirm("¿Eliminar este registro de encuesta de las métricas?")) return;
+  await deleteDoc(doc(db, "encuestas_respuestas", docId));
+};
+
+function renderMetricasVista() {
+  const filterSel = document.getElementById("metrics-filter-select");
+  if (!filterSel) return;
+
+  const prevVal = filterSel.value || "ALL";
+  const actividadesMap = new Map();
+  allSurveyResponsesCache.forEach((r) => {
+    if (r.actividadId) actividadesMap.set(r.actividadId, r.tituloActividad || "Actividad sin título");
+  });
+
+  filterSel.innerHTML = `<option value="ALL">Todas las actividades (Global)</option>` +
+    [...actividadesMap.entries()].map(([id, tit]) => `<option value="${escHtml(id)}">${escHtml(tit)}</option>`).join("");
+  if ([...actividadesMap.keys()].includes(prevVal)) filterSel.value = prevVal;
+  else filterSel.value = "ALL";
+
+  const selectedId = filterSel.value;
+  const filtradas = selectedId === "ALL"
+    ? allSurveyResponsesCache
+    : allSurveyResponsesCache.filter((r) => r.actividadId === selectedId);
+
+  // KPIs
+  const total = filtradas.length;
+  const promGlobal = total
+    ? (filtradas.reduce((acc, r) => acc + Number(r.promedio || 0), 0) / total).toFixed(2)
+    : "0.0";
+  const altas = filtradas.filter((r) => Number(r.promedio || 0) >= 4).length;
+  const pctAltas = total ? Math.round((altas / total) * 100) : 0;
+
+  document.getElementById("kpi-total-resp").textContent = total;
+  document.getElementById("kpi-prom-global").textContent = promGlobal;
+  document.getElementById("kpi-recom").textContent = `${pctAltas}%`;
+
+  // Promedios por pregunta (1 a 5)
+  const sumas = [0, 0, 0, 0, 0];
+  filtradas.forEach((r) => {
+    const arr = Array.isArray(r.respuestas) ? r.respuestas : [];
+    for (let i = 0; i < 5; i++) sumas[i] += Number(arr[i] || 0);
+  });
+  const promediosPreg = sumas.map((s) => (total ? Number((s / total).toFixed(2)) : 0));
+
+  const ejeDetectado = selectedId !== "ALL" && filtradas[0]?.eje ? filtradas[0].eje : "GLOBAL";
+  const labels = LABELS_PREGUNTAS_CORTAS[ejeDetectado] || LABELS_PREGUNTAS_CORTAS.GLOBAL;
+
+  // Gráfica Chart.js
+  const canvas = document.getElementById("metrics-chart");
+  if (canvas && typeof Chart !== "undefined") {
+    if (metricsChartInstance) metricsChartInstance.destroy();
+    metricsChartInstance = new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          label: "Promedio (1 a 5 estrellas)",
+          data: promediosPreg,
+          backgroundColor: ["#4a145c", "#732d88", "#a8c7ee", "#b5e3c2", "#c59cd9"],
+          borderRadius: 10
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, max: 5, ticks: { stepSize: 1 } } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  // Lista de encuestas activas actualmente
+  const actListEl = document.getElementById("metrics-active-surveys-list");
+  if (actListEl) {
+    const activas = [
+      ...allEventsCache.filter((ev) => ev.encuestaActiva).map((ev) => ({ tipo: "abierta", id: ev.id, titulo: ev.titulo, eje: ev.ejeEncuesta || "Intervención creativa" })),
+      ...allAvisosLocalesCache.filter((av) => av.tipo === "evento_interno" && av.encuestaActiva).map((av) => ({ tipo: "interna", id: av.id, titulo: av.titulo, eje: av.ejeEncuesta || "Intervención creativa" }))
+    ];
+    actListEl.innerHTML = activas.length ? activas.map((a) => `
+      <div class="post-item">
+        <div class="post-item-info">
+          <div class="post-meta">${a.tipo === "abierta" ? "Actividad abierta" : "Actividad interna"} · Eje: ${escHtml(a.eje)}</div>
+          <h3>${escHtml(a.titulo)} <span class="pill-tag qr">ACTIVA</span></h3>
+        </div>
+        <div class="post-item-actions">
+          <a href="encuesta.html?tipo=${a.tipo}&id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener" class="btn outline small">Abrir encuesta</a>
+          ${esAdminOLider() ? `<button type="button" class="btn danger small" onclick="deshabilitarEncuesta('${a.tipo}', '${a.id}')">Deshabilitar</button>` : ""}
+        </div>
+      </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.86rem;">No hay encuestas habilitadas en este momento.</p>`;
+  }
+
+  // Tabla de registros anónimos (con opción de borrar pruebas para Máster y Líderes)
+  const respListEl = document.getElementById("metrics-responses-list");
+  if (respListEl) {
+    const puedeBorrar = esAdminOLider();
+    respListEl.innerHTML = filtradas.length ? `
+      <div class="table-wrap"><table class="musa-table">
+        <thead><tr><th>Actividad</th><th>Eje</th><th>Calificaciones (P1–P5)</th><th>Promedio</th><th>Fecha</th>${puedeBorrar ? "<th>Acción</th>" : ""}</tr></thead>
+        <tbody>${filtradas.map((r) => `<tr>
+          <td><strong>${escHtml(r.tituloActividad || "-")}</strong></td>
+          <td>${escHtml(r.eje || "-")}</td>
+          <td>${escHtml((r.respuestas || []).join(" · "))}</td>
+          <td><strong>${escHtml(r.promedio || 0)} ★</strong></td>
+          <td>${escHtml(formatearHoraFecha(r.creadoEn))}</td>
+          ${puedeBorrar ? `<td><button type="button" class="btn danger small" onclick="eliminarRegistroEncuesta('${r.id}')">Eliminar</button></td>` : ""}
+        </tr>`).join("")}</tbody>
+      </table></div>` : `<p style="color:var(--text-muted); font-size:0.86rem;">Aún no hay respuestas registradas para esta selección.</p>`;
+  }
+}
 
 // ================= PROPUESTAS =================
 const PASOS_PROP = ["Recibida", "Revisión liderazgo", "Jefatura Grupos Estudiantiles", "Aprobada"];
@@ -1456,7 +2048,10 @@ function renderStepperProp(estado, motivoRechazo) {
 }
 
 function cargarPropuestas() {
-  const esLiderOMaster = currentUserRole === "master" || currentUserRole === "lider", myEmail = (auth.currentUser?.email || "").toLowerCase();
+  const puedeGestionar = esAdminOLider();
+  const puedeVerTodas = puedeGestionar || currentUserRole === "maestro";
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+
   onSnapshot(collection(db, "propuestas"), (snap) => {
     const lista = []; snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
     lista.sort((a, b) => (b.actualizadoEn || b.creadoEn || 0) - (a.actualizadoEn || a.creadoEn || 0));
@@ -1466,37 +2061,40 @@ function cargarPropuestas() {
     lista.forEach((p) => {
       const esMia = (p.proponenteCorreo || "").toLowerCase() === myEmail;
       if (esMia && p.estado && p.estado !== "recibida") {
-        propNotifs.push({ id: p.id, badge: "PROPUESTAS", titulo: `¡TIENES UNA ACTUALIZACIÓN EN TU PROPUESTA "${p.nombreActividad || ""}"!`, cta: "Ir a mis propuestas", ts: p.actualizadoEn || p.creadoEn || Date.now(), seenKey: `prop_${p.id}`, action: "propuestas" });
-      } else if (esLiderOMaster && !esMia && (p.estado || "recibida") === "recibida") {
+        propNotifs.push({ id: p.id, badge: "PROPUESTAS", titulo: `Actualización en tu propuesta "${p.nombreActividad || ""}"`, cta: "Ir a mis propuestas", ts: p.actualizadoEn || p.creadoEn || Date.now(), seenKey: `prop_${p.id}`, action: "propuestas" });
+      } else if (puedeGestionar && !esMia && (p.estado || "recibida") === "recibida") {
         propNotifs.push({ id: p.id, badge: "PROPUESTAS", titulo: `Nueva propuesta recibida: "${p.nombreActividad || ""}"`, cta: "Revisar propuestas", ts: p.creadoEn || Date.now(), seenKey: `prop_${p.id}`, action: "propuestas" });
       }
     });
     notifState.propuestas = propNotifs; renderNotificaciones();
 
-    if (esLiderOMaster) {
+    if (puedeVerTodas) {
       document.getElementById("master-propuestas-list").innerHTML = lista.length ? lista.map((p) => `
         <div class="prop-card">
           <div class="prop-card-header"><div><h3 style="color:var(--musa-deep-purple);">${escHtml(p.nombreActividad)}</h3><div class="post-meta">Por ${escHtml(p.proponenteNombre)} (${escHtml(p.proponenteCorreo)}) · ${escHtml(p.tipoActividad || "")} · Lugar: ${escHtml(p.lugarTentativo || "-")}</div></div>
           <button type="button" class="btn outline small" onclick="verDetallePropuesta('${p.id}')">Ver detalle</button></div>
           ${renderStepperProp(p.estado || "recibida", p.motivoRechazo)}
-          <div class="form-group" style="margin-top:0.75rem; margin-bottom:0.65rem;"><label for="obs-${p.id}">Observaciones (responsables / Jefatura — no editable por el proponente)</label><input type="text" id="obs-${p.id}" value="${escHtml(p.observacionesResponsables || "")}" placeholder="Escribe observaciones o acuerdos..." /></div>
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'revision_lideres')">Revisión liderazgo</button>
-            <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'jefatura')">Jefatura Grupos Estudiantiles</button>
-            <button type="button" class="btn success small" onclick="cambiarEstadoPropuesta('${p.id}', 'aprobada')">Aprobar</button>
-            <button type="button" class="btn danger small" onclick="rechazarPropuesta('${p.id}')">No aprobar</button>
-          </div>
+          ${puedeGestionar ? `
+            <div class="form-group" style="margin-top:0.75rem; margin-bottom:0.65rem;"><label for="obs-${p.id}">Observaciones</label><input type="text" id="obs-${p.id}" value="${escHtml(p.observacionesResponsables || "")}" placeholder="Escribe observaciones o acuerdos..." /></div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'revision_lideres')">Revisión liderazgo</button>
+              <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'jefatura')">Jefatura Grupos Estudiantiles</button>
+              <button type="button" class="btn success small" onclick="cambiarEstadoPropuesta('${p.id}', 'aprobada')">Aprobar</button>
+              <button type="button" class="btn danger small" onclick="rechazarPropuesta('${p.id}')">No aprobar</button>
+            </div>` : ""}
         </div>`).join("") : `<p style="color:var(--text-muted);">No hay propuestas enviadas.</p>`;
     }
 
-    const mias = lista.filter((p) => (p.proponenteCorreo || "").toLowerCase() === myEmail);
-    document.getElementById("my-propuestas-list").innerHTML = mias.length ? mias.map((p) => `
-      <div class="prop-card">
-        <div class="prop-card-header"><div><h3 style="color:var(--musa-deep-purple);">${escHtml(p.nombreActividad)}</h3><div class="post-meta">${escHtml(p.fechasTentativas || "")} · ${escHtml(p.lugarTentativo || "")}</div></div>
-        <button type="button" class="btn outline small" onclick="verDetallePropuesta('${p.id}')">Ver detalle</button></div>
-        ${renderStepperProp(p.estado || "recibida", p.motivoRechazo)}
-        ${p.observacionesResponsables ? `<div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0;"><strong>Observaciones (no editable)</strong>${escHtml(p.observacionesResponsables)}</div>` : ""}
-      </div>`).join("") : `<p style="color:var(--text-muted);">Aún no has enviado propuestas.</p>`;
+    if (!esSoloLectura()) {
+      const mias = lista.filter((p) => (p.proponenteCorreo || "").toLowerCase() === myEmail);
+      document.getElementById("my-propuestas-list").innerHTML = mias.length ? mias.map((p) => `
+        <div class="prop-card">
+          <div class="prop-card-header"><div><h3 style="color:var(--musa-deep-purple);">${escHtml(p.nombreActividad)}</h3><div class="post-meta">${escHtml(p.fechasTentativas || "")} · ${escHtml(p.lugarTentativo || "")}</div></div>
+          <button type="button" class="btn outline small" onclick="verDetallePropuesta('${p.id}')">Ver detalle</button></div>
+          ${renderStepperProp(p.estado || "recibida", p.motivoRechazo)}
+          ${p.observacionesResponsables ? `<div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0;"><strong>Observaciones (no editable)</strong>${escHtml(p.observacionesResponsables)}</div>` : ""}
+        </div>`).join("") : `<p style="color:var(--text-muted);">Aún no has enviado propuestas.</p>`;
+    }
   });
 }
 
@@ -1511,19 +2109,21 @@ window.verDetallePropuesta = (id) => {
     <div class="prop-detail-block"><strong>Descripción y cronograma</strong>${escHtml(p.descripcionDetallada || "-")}<hr style="margin:0.55rem 0;">${escHtml(p.cronograma || "-")}</div>
     <div class="prop-detail-block"><strong>Recursos y presupuesto</strong>Humanos: ${escHtml(p.recursosHumanos || "-")}<br>Materiales: ${escHtml(p.recursosMateriales || "-")}<br>Presupuesto: ${escHtml(p.presupuesto || "No aplica")}</div>
     <div class="prop-detail-block"><strong>Indicadores y anexos</strong>Indicadores: ${escHtml(p.indicadores || "-")}<br>Anexos: ${escHtml(p.anexos || "Ninguno")}</div>
-    <div class="prop-detail-block"><strong>Observaciones (no editable)</strong>${escHtml(p.observacionesResponsables || "Sin observaciones registradas.")}</div>`;
+    <div class="prop-detail-block"><strong>Observaciones</strong>${escHtml(p.observacionesResponsables || "Sin observaciones registradas.")}</div>`;
   abrirModal("prop-detail-modal");
 };
-document.getElementById("close-prop-modal").addEventListener("click", () => cerrarModal("prop-detail-modal"));
-window.cambiarEstadoPropuesta = async (id, estado) => updateDoc(doc(db, "propuestas", id), { estado, observacionesResponsables: document.getElementById(`obs-${id}`)?.value.trim() || "", actualizadoEn: Date.now() });
+document.getElementById("close-prop-modal")?.addEventListener("click", () => cerrarModal("prop-detail-modal"));
+window.cambiarEstadoPropuesta = async (id, estado) => { if (!esAdminOLider()) return; await updateDoc(doc(db, "propuestas", id), { estado, observacionesResponsables: document.getElementById(`obs-${id}`)?.value.trim() || "", actualizadoEn: Date.now() }); };
 window.rechazarPropuesta = async (id) => {
+  if (!esAdminOLider()) return;
   const motivo = prompt("Motivo por el que no se aprueba:"); if (motivo === null) return;
   const obs = document.getElementById(`obs-${id}`)?.value.trim() || "";
   await updateDoc(doc(db, "propuestas", id), { estado: "rechazada", motivoRechazo: motivo.trim(), observacionesResponsables: obs || motivo.trim(), actualizadoEn: Date.now() });
 };
 
-document.getElementById("prop-form").addEventListener("submit", async (e) => {
+document.getElementById("prop-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (esSoloLectura()) return;
   const st = document.getElementById("prop-status"), btn = document.getElementById("prop-submit-btn");
   btn.disabled = true; st.textContent = "Enviando propuesta..."; st.className = "status-msg";
   try {
@@ -1548,28 +2148,200 @@ document.getElementById("prop-form").addEventListener("submit", async (e) => {
   finally { btn.disabled = false; }
 });
 
-// ================= EQUIPO MUSA (CON CONTRASEÑA INICIAL DIFUMINADA PARA MÁSTER) =================
-document.getElementById("open-team-modal-btn").addEventListener("click", () => {
-  document.getElementById("team-form").reset(); document.getElementById("team-programa-otro-wrap").style.display = "none";
-  document.getElementById("team-status").textContent = ""; abrirModal("team-modal");
+// ================= IMÁGENES DEL SITIO =================
+const SITIO_IMG_SLOTS = [
+  { key: "logoHeaderMusa", label: "Logo MUSA (Header)", isLogo: true },
+  { key: "logoGrupos", label: "Logo Grupos Estudiantiles (Header)", isLogo: true },
+  { key: "fotoPortada", label: "Foto principal de portada", isLogo: false },
+  { key: "fotoQuienes", label: "Foto ¿Quiénes somos?", isLogo: false },
+  { key: "fotoEnfermeria", label: "Foto Núcleo de Enfermería", isLogo: false },
+  { key: "fotoEje1", label: "Foto Eje 1", isLogo: false },
+  { key: "fotoEje2", label: "Foto Eje 2", isLogo: false },
+  { key: "fotoEje3", label: "Foto Eje 3", isLogo: false }
+];
+
+function renderImagesGrid() {
+  document.getElementById("images-grid").innerHTML = SITIO_IMG_SLOTS.map((s) => {
+    const val = imgsEditState[s.key] || "";
+    return `<div class="img-slot"><div class="img-slot-title">${escHtml(s.label)}</div>
+      <div class="img-preview-box ${s.isLogo ? "is-logo" : ""}">${val ? `<img src="${escHtml(val)}" alt="" />` : "Sin imagen"}</div>
+      <div class="img-slot-actions"><label class="btn outline small" style="cursor:pointer;">Subir archivo<input type="file" accept="image/*" style="display:none;" onchange="onSlotImgFileChange(event, '${s.key}')" /></label>
+      <button type="button" class="btn danger small" onclick="limpiarSlotImg('${s.key}')">Quitar</button></div>
+      <input type="url" value="${val.startsWith("data:") ? "" : escHtml(val)}" placeholder="O URL directa (https://...)" oninput="onSlotImgUrlChange(event, '${s.key}')" /></div>`;
+  }).join("");
+}
+window.onSlotImgFileChange = (e, k) => leerImagenComprimida(e.target.files[0], k.startsWith("logo") ? 500 : 900, 0.8, (d) => { imgsEditState[k] = d; renderImagesGrid(); });
+window.onSlotImgUrlChange = (e, k) => { imgsEditState[k] = e.target.value.trim(); };
+window.limpiarSlotImg = (k) => { imgsEditState[k] = ""; renderImagesGrid(); };
+
+async function cargarImagenesSitio() {
+  try {
+    const snap = await getDoc(doc(db, "sitio", "imagenes"));
+    if (snap.exists()) {
+      const d = snap.data() || {};
+      SITIO_IMG_SLOTS.forEach((s) => { imgsEditState[s.key] = s.key === "logoHeaderMusa" ? (d.logoHeaderMusa || d.logo || "") : (d[s.key] || ""); });
+    }
+    renderImagesGrid();
+  } catch (e) {}
+}
+
+document.getElementById("save-images-btn")?.addEventListener("click", async () => {
+  if (!esAdminOLider()) return;
+  const st = document.getElementById("images-status"); st.textContent = "Guardando imágenes..."; st.className = "status-msg";
+  try {
+    await setDoc(doc(db, "sitio", "imagenes"), { ...imgsEditState, logo: imgsEditState.logoHeaderMusa || "" }, { merge: true });
+    st.textContent = "¡Imágenes guardadas correctamente!"; st.className = "status-msg success"; cargarLogosHeaderAdmin();
+  } catch (err) { st.textContent = "Error al guardar imágenes."; st.className = "status-msg error"; }
 });
-document.getElementById("close-team-modal").addEventListener("click", () => cerrarModal("team-modal"));
-document.getElementById("team-modal").addEventListener("click", (e) => { if (e.target.id === "team-modal") cerrarModal("team-modal"); });
+
+// ================= BLOG =================
+function renderPostGallery() {
+  const gal = document.getElementById("post-img-gallery"), empty = document.getElementById("post-img-empty");
+  if (!postImagenesLista.length) { gal.innerHTML = ""; empty.style.display = "block"; return; }
+  empty.style.display = "none";
+  gal.innerHTML = postImagenesLista.map((src, i) => `<div class="post-thumb"><img src="${escHtml(src)}" alt="" /><button type="button" class="post-thumb-remove" onclick="quitarImgPost(${i})">✕</button></div>`).join("");
+}
+window.quitarImgPost = (i) => { postImagenesLista.splice(i, 1); renderPostGallery(); };
+document.getElementById("post-img-file")?.addEventListener("change", (e) => { [...(e.target.files || [])].forEach((f) => leerImagenComprimida(f, 900, 0.8, (d) => { postImagenesLista.push(d); renderPostGallery(); })); e.target.value = ""; });
+document.getElementById("post-img-add-url")?.addEventListener("click", () => { const i = document.getElementById("post-img-url"), u = i.value.trim(); if (!u) return; postImagenesLista.push(u); i.value = ""; renderPostGallery(); });
+document.getElementById("post-img-clear")?.addEventListener("click", () => { postImagenesLista = []; renderPostGallery(); });
+
+function limpiarFormPost() {
+  document.getElementById("post-form").reset(); document.getElementById("post-id").value = "";
+  postImagenesLista = []; renderPostGallery();
+  document.getElementById("post-form-heading").textContent = "NUEVA PUBLICACIÓN";
+  document.getElementById("post-submit-btn").textContent = "Publicar entrada";
+  document.getElementById("post-status").textContent = "";
+}
+document.getElementById("open-post-modal-btn")?.addEventListener("click", () => { limpiarFormPost(); abrirModal("post-modal"); });
+document.getElementById("close-post-modal")?.addEventListener("click", () => cerrarModal("post-modal"));
+document.getElementById("post-cancel-btn")?.addEventListener("click", () => cerrarModal("post-modal"));
+document.getElementById("post-modal")?.addEventListener("click", (e) => { if (e.target.id === "post-modal") cerrarModal("post-modal"); });
+
+document.getElementById("post-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!esAdminOLider()) return;
+  const st = document.getElementById("post-status"), btn = document.getElementById("post-submit-btn");
+  btn.disabled = true; st.textContent = "Guardando publicación..."; st.className = "status-msg";
+  const payload = {
+    tipo: "post", titulo: document.getElementById("post-titulo").value.trim(),
+    fechaOrden: document.getElementById("post-fecha-orden").value, fecha: document.getElementById("post-fecha").value.trim(),
+    tags: document.getElementById("post-tags").value.split(",").map((t) => t.trim()).filter(Boolean),
+    imagenes: [...postImagenesLista], imagen: postImagenesLista[0] || "",
+    resumen: document.getElementById("post-resumen").value.trim(), contenido: document.getElementById("post-contenido").value.trim(), creadoEn: Date.now()
+  };
+  try {
+    const editId = document.getElementById("post-id").value;
+    await setDoc(doc(db, "sitio", editId || `post_${Date.now()}`), payload, { merge: true });
+    cerrarModal("post-modal"); cargarPostsAdmin();
+  } catch (err) { st.textContent = "Error al guardar publicación."; st.className = "status-msg error"; }
+  finally { btn.disabled = false; }
+});
+
+async function cargarPostsAdmin() {
+  const cont = document.getElementById("posts-admin-list"), snap = await getDocs(collection(db, "sitio"));
+  const posts = [];
+  snap.forEach((d) => { const data = d.data(); if (d.id.startsWith("post_") || data.tipo === "post") posts.push({ id: d.id, ...data }); });
+  const visibles = (currentUserRole === "master" ? posts : posts.filter((p) => !p.archivado))
+    .sort((a, b) => (b.fechaOrden || "").localeCompare(a.fechaOrden || "") || (b.creadoEn || 0) - (a.creadoEn || 0));
+  window.__postsAdminCache = visibles;
+
+  const esMaster = currentUserRole === "master", puedeEditar = esAdminOLider();
+  cont.innerHTML = visibles.length ? visibles.map((p) => `
+    <div class="post-item">
+      <div class="post-item-info">
+        <div class="post-meta">${escHtml(p.fecha || p.fechaOrden || "")}</div>
+        <h3>${escHtml(p.titulo)} ${p.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}</h3>
+        <p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(p.resumen || "")}</p>
+      </div>
+      <div class="post-item-actions">
+        <a href="post.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" class="btn outline small">Ver</a>
+        ${puedeEditar ? `<button type="button" class="btn outline small" onclick="editarPostAdmin('${p.id}')">Editar</button>` : ""}
+        ${esMaster ? (p.archivado ? `<button type="button" class="btn outline small" onclick="restaurarPostAdmin('${p.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarPostAdmin('${p.id}')">Archivar</button>`) : ""}
+        ${esMaster ? `<button type="button" class="btn danger small" onclick="eliminarPostAdmin('${p.id}')">Borrar</button>` : ""}
+      </div>
+    </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay publicaciones en el blog.</p>`;
+}
+
+window.editarPostAdmin = (id) => {
+  if (!esAdminOLider()) return;
+  const p = (window.__postsAdminCache || []).find((x) => x.id === id); if (!p) return;
+  document.getElementById("post-id").value = p.id;
+  document.getElementById("post-titulo").value = p.titulo || "";
+  document.getElementById("post-fecha-orden").value = p.fechaOrden || "";
+  document.getElementById("post-fecha").value = p.fecha || "";
+  document.getElementById("post-tags").value = (p.tags || []).join(", ");
+  postImagenesLista = Array.isArray(p.imagenes) ? [...p.imagenes] : (p.imagen ? [p.imagen] : []);
+  renderPostGallery();
+  document.getElementById("post-resumen").value = p.resumen || "";
+  document.getElementById("post-contenido").value = p.contenido || "";
+  document.getElementById("post-form-heading").textContent = "EDITAR PUBLICACIÓN";
+  document.getElementById("post-submit-btn").textContent = "Guardar cambios";
+  abrirModal("post-modal");
+};
+window.eliminarPostAdmin = async (id) => { if (currentUserRole !== "master" || !confirm("¿Borrar PERMANENTEMENTE esta publicación?")) return; await deleteDoc(doc(db, "sitio", id)); cargarPostsAdmin(); };
+window.archivarPostAdmin = async (id) => { if (currentUserRole !== "master" || !confirm("¿Ocultar esta publicación?")) return; await updateDoc(doc(db, "sitio", id), { archivado: true }); cargarPostsAdmin(); };
+window.restaurarPostAdmin = async (id) => { if (currentUserRole !== "master") return; await updateDoc(doc(db, "sitio", id), { archivado: false }); cargarPostsAdmin(); };
+
+// ================= EQUIPO MUSA (CON DETECCIÓN DE DUPLICADOS Y RANGO MAESTRO) =================
+const teamNombreInp = document.getElementById("team-nombre");
+const teamMatInp = document.getElementById("team-matricula");
+const teamCorreoInp = document.getElementById("team-correo");
+const teamDupAlert = document.getElementById("team-dup-alert");
+const teamSubmitBtn = document.getElementById("team-submit-btn");
+
+function verificarDuplicadoEquipoEnVivo() {
+  const nVal = normalizarTexto(teamNombreInp?.value);
+  const mVal = normalizarTexto(teamMatInp?.value);
+  const cVal = normalizarTexto(teamCorreoInp?.value);
+
+  const dupNombre = nVal.length >= 4 && allUsersCache.some((u) => normalizarTexto(u.nombre) === nVal);
+  const dupMat = mVal.length >= 4 && allUsersCache.some((u) => normalizarTexto(u.matricula) === mVal);
+  const dupCorreo = cVal.length >= 5 && allUsersCache.some((u) => normalizarTexto(u.correo) === cVal);
+
+  teamNombreInp?.classList.toggle("is-dup-error", dupNombre);
+  teamMatInp?.classList.toggle("is-dup-error", dupMat);
+  teamCorreoInp?.classList.toggle("is-dup-error", dupCorreo);
+
+  const esDup = dupNombre || dupMat || dupCorreo;
+  teamDupAlert?.classList.toggle("show", esDup);
+  if (teamSubmitBtn) teamSubmitBtn.disabled = esDup;
+  return esDup;
+}
+
+teamNombreInp?.addEventListener("input", verificarDuplicadoEquipoEnVivo);
+teamMatInp?.addEventListener("input", verificarDuplicadoEquipoEnVivo);
+teamCorreoInp?.addEventListener("input", verificarDuplicadoEquipoEnVivo);
+
+document.getElementById("open-team-modal-btn")?.addEventListener("click", () => {
+  document.getElementById("team-form").reset();
+  document.getElementById("team-programa-otro-wrap").style.display = "none";
+  document.getElementById("team-status").textContent = "";
+  teamDupAlert?.classList.remove("show");
+  if (teamSubmitBtn) teamSubmitBtn.disabled = false;
+  abrirModal("team-modal");
+});
+document.getElementById("close-team-modal")?.addEventListener("click", () => cerrarModal("team-modal"));
+document.getElementById("team-modal")?.addEventListener("click", (e) => { if (e.target.id === "team-modal") cerrarModal("team-modal"); });
 
 const teamProgSel = document.getElementById("team-programa");
 teamProgSel?.addEventListener("change", () => { const esOtro = teamProgSel.value === "__OTRA__"; document.getElementById("team-programa-otro-wrap").style.display = esOtro ? "block" : "none"; document.getElementById("team-programa-otro").required = esOtro; });
 
-document.getElementById("close-edit-member-modal").addEventListener("click", () => cerrarModal("edit-member-modal"));
-document.getElementById("cancel-edit-member-btn").addEventListener("click", () => cerrarModal("edit-member-modal"));
-document.getElementById("edit-member-modal").addEventListener("click", (e) => { if (e.target.id === "edit-member-modal") cerrarModal("edit-member-modal"); });
+document.getElementById("close-edit-member-modal")?.addEventListener("click", () => cerrarModal("edit-member-modal"));
+document.getElementById("cancel-edit-member-btn")?.addEventListener("click", () => cerrarModal("edit-member-modal"));
+document.getElementById("edit-member-modal")?.addEventListener("click", (e) => { if (e.target.id === "edit-member-modal") cerrarModal("edit-member-modal"); });
 
 async function cargarEquipoYBajas() {
   const esMaster = currentUserRole === "master";
-  const pwdSnap = await getDocs(collection(db, "solicitudes_password")), pwdList = [];
-  pwdSnap.forEach((d) => { if (d.data().estado !== "resuelta") pwdList.push({ id: d.id, ...d.data() }); });
-  document.getElementById("pwd-requests-card").style.display = pwdList.length ? "block" : "none";
-  document.getElementById("pwd-requests-list").innerHTML = pwdList.map((p) => `<div class="post-item is-alert"><div class="post-item-info"><h3>${escHtml(p.correo)}</h3><p style="font-size:0.86rem;">${escHtml(p.motivo || "Cambio de contraseña")}</p></div><div class="post-item-actions"><button type="button" class="btn small" onclick="resolverPwdReq('${p.id}')">Marcar resuelta</button></div></div>`).join("");
-  window.resolverPwdReq = async (id) => { await updateDoc(doc(db, "solicitudes_password", id), { estado: "resuelta" }); cargarEquipoYBajas(); };
+  const puedeGestionar = esAdminOLider();
+
+  if (puedeGestionar) {
+    const pwdSnap = await getDocs(collection(db, "solicitudes_password")), pwdList = [];
+    pwdSnap.forEach((d) => { if (d.data().estado !== "resuelta") pwdList.push({ id: d.id, ...d.data() }); });
+    document.getElementById("pwd-requests-card").style.display = pwdList.length ? "block" : "none";
+    document.getElementById("pwd-requests-list").innerHTML = pwdList.map((p) => `<div class="post-item is-alert"><div class="post-item-info"><h3>${escHtml(p.correo)}</h3><p style="font-size:0.86rem;">${escHtml(p.motivo || "Cambio de contraseña")}</p></div><div class="post-item-actions"><button type="button" class="btn small" onclick="resolverPwdReq('${p.id}')">Marcar resuelta</button></div></div>`).join("");
+    window.resolverPwdReq = async (id) => { await updateDoc(doc(db, "solicitudes_password", id), { estado: "resuelta" }); cargarEquipoYBajas(); };
+  }
 
   const nuevosSnap = await getDocs(collection(db, "nuevos_miembros")), nuevosList = [];
   nuevosSnap.forEach((d) => nuevosList.push({ id: d.id, ...d.data() }));
@@ -1578,7 +2350,7 @@ async function cargarEquipoYBajas() {
   badge.textContent = nuevosList.length; badge.style.display = nuevosList.length ? "inline-block" : "none";
   document.getElementById("nuevos-miembros-list").innerHTML = nuevosList.length ? nuevosList.map((n) => `
     <div class="post-item"><div class="post-item-info"><h3>${escHtml(n.nombre)} ${n.apodo ? `(${escHtml(n.apodo)})` : ""}</h3><div class="post-meta">${escHtml(n.correo)} · Mat: ${escHtml(n.matricula || "-")} · ${escHtml(n.programa || n.carrera || "")} (${escHtml(n.semestre || "")}° sem) · WA: ${escHtml(n.whatsapp || "-")}</div></div>
-    <div class="post-item-actions"><button type="button" class="btn success small" onclick="aprobarNuevoMiembro('${n.id}')">Enviar Credenciales</button><button type="button" class="btn danger small" onclick="rechazarNuevoMiembro('${n.id}')">Rechazar</button></div></div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay solicitudes nuevas pendientes.</p>`;
+    ${puedeGestionar ? `<div class="post-item-actions"><button type="button" class="btn success small" onclick="aprobarNuevoMiembro('${n.id}')">Enviar Credenciales</button><button type="button" class="btn danger small" onclick="rechazarNuevoMiembro('${n.id}')">Rechazar</button></div>` : ""}</div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay solicitudes nuevas pendientes.</p>`;
 
   const uSnap = await getDocs(collection(db, "usuarios"));
   allUsersCache = []; uSnap.forEach((d) => allUsersCache.push({ id: d.id, ...d.data() }));
@@ -1588,9 +2360,9 @@ async function cargarEquipoYBajas() {
     <div class="table-wrap"><table class="musa-table">
       <thead>
         <tr>
-          <th>Nombre</th><th>Matrícula</th><th>Carrera</th><th>Sem.</th><th>Sem. en MUSA</th><th>Rol</th><th>Correo</th>
+          <th>Nombre</th><th>Matrícula</th><th>Carrera / Área</th><th>Sem.</th><th>Sem. en MUSA</th><th>Rol</th><th>Correo</th>
           ${esMaster ? "<th>Contraseña inicial</th>" : ""}
-          <th>Acción</th>
+          ${puedeGestionar ? "<th>Acción</th>" : ""}
         </tr>
       </thead>
       <tbody>${allUsersCache.map((u) => `<tr>
@@ -1599,18 +2371,18 @@ async function cargarEquipoYBajas() {
         <td>${escHtml(u.programa || u.carrera || "-")}</td>
         <td>${escHtml(u.semestre || "-")}</td>
         <td><strong>${escHtml(u.semestresEnMusa ?? 1)}</strong></td>
-        <td><span class="pill-tag member">${escHtml((u.rol || "miembro").toUpperCase())}</span></td>
+        <td><span class="pill-tag ${obtenerClaseRol(u.rol)}">${escHtml(obtenerEtiquetaRol(u.rol))}</span></td>
         <td>${escHtml(u.correo)}</td>
         ${esMaster ? `<td>${u.passwordTemporal
           ? `<div style="display:flex; align-items:center; gap:0.4rem;">
-               <span id="pwd-blur-${u.id}" style="filter:blur(5px); user-select:none; font-family:monospace; font-weight:700; transition:filter 0.15s;">${escHtml(u.passwordTemporal)}</span>
+               <span id="pwd-blur-${u.id}" style="filter:blur(5px); user-select:none; font-family:monospace; font-weight:700;">${escHtml(u.passwordTemporal)}</span>
                <button type="button" class="btn outline small" style="padding:0.2rem 0.55rem; min-height:28px; font-size:0.72rem;" onclick="toggleVerPassword('${u.id}', this)">Ver</button>
              </div>`
           : `<span style="color:var(--text-muted); font-size:0.78rem;">No disponible</span>`}</td>` : ""}
-        <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+        ${puedeGestionar ? `<td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
           ${esMaster ? `<button type="button" class="btn outline small" onclick="editarMiembroMaster('${u.id}')">Editar</button>` : ""}
           <button type="button" class="btn danger small" onclick="darBajaUsuario('${u.id}')">Baja</button>
-        </td>
+        </td>` : ""}
       </tr>`).join("")}</tbody>
     </table></div>` : `<p style="color:var(--text-muted);">Sin miembros registrados.</p>`;
 
@@ -1619,7 +2391,7 @@ async function cargarEquipoYBajas() {
   document.getElementById("bajas-admin-list").innerHTML = bajas.length ? bajas.map((b) => `
     <div class="post-item">
       <div class="post-item-info"><h3>${escHtml(b.nombre || b.correo)}</h3><div class="post-meta">${escHtml(b.correo)} · ${escHtml(b.motivoBaja || "Baja")}</div></div>
-      <div class="post-item-actions"><button type="button" class="btn danger small" onclick="eliminarBajaHistorial('${b.id}')">Eliminar</button></div>
+      ${puedeGestionar ? `<div class="post-item-actions"><button type="button" class="btn danger small" onclick="eliminarBajaHistorial('${b.id}')">Eliminar</button></div>` : ""}
     </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.88rem;">Sin historial de bajas.</p>`;
 }
 
@@ -1634,9 +2406,9 @@ window.toggleVerPassword = (id, btn) => {
 };
 
 window.eliminarBajaHistorial = async (id) => {
-  if (currentUserRole !== "master" && currentUserRole !== "lider") return;
-  if (!confirm("¿Eliminar este registro del historial de bajas permanentemente?")) return;
-  await ejecutarModeracion("No se pudo eliminar el registro de baja.", async () => { await deleteDoc(doc(db, "bajas_musa", id)); await cargarEquipoYBajas(); });
+  if (!esAdminOLider() || !confirm("¿Eliminar este registro del historial de bajas permanentemente?")) return;
+  await deleteDoc(doc(db, "bajas_musa", id));
+  cargarEquipoYBajas();
 };
 
 window.editarMiembroMaster = (userId) => {
@@ -1650,12 +2422,13 @@ window.editarMiembroMaster = (userId) => {
   document.getElementById("em-semestre").value = u.semestre || "";
   document.getElementById("em-sem-musa").value = u.semestresEnMusa ?? 1;
   document.getElementById("em-carrera").value = u.programa || u.carrera || "";
-  document.getElementById("em-rol").value = (u.rol || "miembro").toLowerCase() === "lider" ? "lider" : "miembro";
+  const rolNorm = (u.rol || "miembro").toLowerCase();
+  document.getElementById("em-rol").value = ["lider", "maestro"].includes(rolNorm) ? rolNorm : "miembro";
   document.getElementById("em-status").textContent = "";
   abrirModal("edit-member-modal");
 };
 
-document.getElementById("edit-member-form").addEventListener("submit", async (e) => {
+document.getElementById("edit-member-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (currentUserRole !== "master") return;
   const id = document.getElementById("em-doc-id").value;
@@ -1666,48 +2439,64 @@ document.getElementById("edit-member-form").addEventListener("submit", async (e)
     programa: document.getElementById("em-carrera").value.trim(), carrera: document.getElementById("em-carrera").value.trim(), rol: document.getElementById("em-rol").value
   };
   await updateDoc(doc(db, "usuarios", id), updates);
+  await sincronizarVerificacionMiembro(id, updates);
   if (id === currentUserDocId) { currentUserData = { ...currentUserData, ...updates }; cargarPerfilTab(); actualizarTopbarUsuario(); }
   cerrarModal("edit-member-modal"); cargarEquipoYBajas();
 });
 
 window.aprobarNuevoMiembro = async (id) => {
+  if (!esAdminOLider()) return;
   const n = (window.__nuevosCache || []).find((x) => x.id === id); if (!n) return;
   const pass = generarPassword(10);
   try { await createUserWithEmailAndPassword(secondaryAuth, n.correo.toLowerCase(), pass); await signOut(secondaryAuth); } catch (e) {}
-  await addDoc(collection(db, "usuarios"), {
+  const newUserData = {
     nombre: n.nombre, apodo: n.apodo || "", correo: n.correo.toLowerCase(), matricula: n.matricula || "",
     programa: n.programa || n.carrera || "", carrera: n.programa || n.carrera || "", semestre: n.semestre || "",
     semestresEnMusa: 1, whatsapp: n.whatsapp || n.telefono || "", rol: "miembro", foto: "",
     passwordTemporal: pass, creadoEn: Date.now()
-  });
+  };
+  const addedRef = await addDoc(collection(db, "usuarios"), newUserData);
+  await sincronizarVerificacionMiembro(addedRef.id, newUserData);
   await fetch(CREDENTIALS_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre: n.nombre, correo: n.correo.toLowerCase(), rol: "miembro", password: pass, whatsappGroupUrl: WA_GROUP_LINK, panelUrl: `${window.location.origin}/admin.html` }) }).catch(() => {});
   await deleteDoc(doc(db, "nuevos_miembros", id)); cargarEquipoYBajas();
 };
-window.rechazarNuevoMiembro = async (id) => { if (confirm("¿Rechazar y eliminar esta solicitud?")) { await deleteDoc(doc(db, "nuevos_miembros", id)); cargarEquipoYBajas(); } };
-window.darBajaUsuario = async (id) => { const u = allUsersCache.find((x) => x.id === id); if (!u || !confirm(`¿Dar de baja a ${u.nombre || u.correo}?`)) return; await addDoc(collection(db, "bajas_musa"), { ...u, motivoBaja: "Baja administrativa", bajaEn: Date.now() }); await deleteDoc(doc(db, "usuarios", id)); cargarEquipoYBajas(); };
+window.rechazarNuevoMiembro = async (id) => { if (esAdminOLider() && confirm("¿Rechazar y eliminar esta solicitud?")) { await deleteDoc(doc(db, "nuevos_miembros", id)); cargarEquipoYBajas(); } };
+window.darBajaUsuario = async (id) => {
+  if (!esAdminOLider()) return;
+  const u = allUsersCache.find((x) => x.id === id);
+  if (!u || !confirm(`¿Dar de baja a ${u.nombre || u.correo}?`)) return;
+  await addDoc(collection(db, "bajas_musa"), { ...u, motivoBaja: "Baja administrativa", bajaEn: Date.now() });
+  await deleteDoc(doc(db, "usuarios", id));
+  await deleteDoc(doc(db, "verificacion_miembros", id)).catch(() => {});
+  cargarEquipoYBajas();
+};
 
-document.getElementById("team-form").addEventListener("submit", async (e) => {
+document.getElementById("team-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const st = document.getElementById("team-status"), btn = document.getElementById("team-submit-btn"); btn.disabled = true;
-  const nombre = document.getElementById("team-nombre").value.trim(), apodo = document.getElementById("team-apodo").value.trim();
-  const matricula = document.getElementById("team-matricula").value.trim(), semestre = document.getElementById("team-semestre").value;
+  if (!esAdminOLider() || verificarDuplicadoEquipoEnVivo()) return;
+  const st = document.getElementById("team-status");
+  teamSubmitBtn.disabled = true;
+  const nombre = teamNombreInp.value.trim(), apodo = document.getElementById("team-apodo").value.trim();
+  const matricula = teamMatInp.value.trim(), semestre = document.getElementById("team-semestre").value;
   const rol = document.getElementById("team-rol").value, programa = teamProgSel.value === "__OTRA__" ? document.getElementById("team-programa-otro").value.trim() : teamProgSel.value;
-  const whatsapp = document.getElementById("team-whatsapp").value.trim(), correo = document.getElementById("team-correo").value.trim().toLowerCase(), pass = generarPassword(10);
+  const whatsapp = document.getElementById("team-whatsapp").value.trim(), correo = teamCorreoInp.value.trim().toLowerCase(), pass = generarPassword(10);
   try {
     try { await createUserWithEmailAndPassword(secondaryAuth, correo, pass); await signOut(secondaryAuth); }
     catch (authErr) { if (authErr.code !== "auth/email-already-in-use") throw authErr; }
-    await addDoc(collection(db, "usuarios"), {
+    const newUserData = {
       nombre, apodo, matricula, semestre, semestresEnMusa: 1, programa, carrera: programa,
       whatsapp, correo, rol, foto: "", passwordTemporal: pass, creadoEn: Date.now()
-    });
+    };
+    const addedRef = await addDoc(collection(db, "usuarios"), newUserData);
+    await sincronizarVerificacionMiembro(addedRef.id, newUserData);
     await fetch(CREDENTIALS_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre, correo, rol, password: pass, whatsappGroupUrl: WA_GROUP_LINK, panelUrl: `${window.location.origin}/admin.html` }) }).catch(() => {});
     cerrarModal("team-modal"); cargarEquipoYBajas();
   } catch (err) { st.textContent = "Error: " + err.message; st.className = "status-msg error"; }
-  finally { btn.disabled = false; }
+  finally { teamSubmitBtn.disabled = false; }
 });
 
-document.getElementById("download-team-csv-btn").addEventListener("click", () => {
-  if (!allUsersCache.length) return;
+document.getElementById("download-team-csv-btn")?.addEventListener("click", () => {
+  if (!esAdminOLider() || !allUsersCache.length) return;
   const rows = [["Nombre", "Apodo", "Matricula", "Carrera", "Semestre", "Semestres en MUSA", "Rol", "WhatsApp", "Correo"],
     ...allUsersCache.map((u) => [u.nombre || "", u.apodo || "", u.matricula || "", u.programa || u.carrera || "", u.semestre || "", u.semestresEnMusa ?? 1, u.rol || "", u.whatsapp || u.telefono || "", u.correo || ""])];
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -1721,9 +2510,9 @@ function renderProfileAvatar() {
   document.getElementById("profile-avatar-preview").innerHTML = imgHtml;
   document.getElementById("sede-cred-foto").innerHTML = imgHtml;
   document.getElementById("sede-cred-nombre").textContent = lbl;
-  document.getElementById("sede-cred-rol").textContent = `${currentUserRole.toUpperCase()} · MUSA LA SALLE BAJÍO`;
+  document.getElementById("sede-cred-rol").textContent = `${obtenerEtiquetaRol(currentUserRole).toUpperCase()} · MUSA LA SALLE BAJÍO`;
   document.getElementById("sede-cred-mat").textContent = `MATRÍCULA UNI: ${currentUserData?.matricula || "-"}`;
-  document.getElementById("sede-cred-carrera").textContent = [currentUserData?.programa || currentUserData?.carrera || "Carrera", currentUserData?.semestre ? `Semestre ${currentUserData.semestre}` : "", `${currentUserData?.semestresEnMusa ?? 1} sem. en MUSA`].filter(Boolean).join(" · ");
+  document.getElementById("sede-cred-carrera").textContent = [currentUserData?.programa || currentUserData?.carrera || "Área / Carrera", currentUserData?.semestre ? `Semestre ${currentUserData.semestre}` : "", `${currentUserData?.semestresEnMusa ?? 1} sem. en MUSA`].filter(Boolean).join(" · ");
   const email = (auth.currentUser?.email || "").toLowerCase(), qrEl = document.getElementById("sede-cred-qr");
   if (email && qrEl) { qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`MUSA_CRED:${email}`)}`; qrEl.style.display = "block"; }
 }
@@ -1731,18 +2520,20 @@ function renderProfileAvatar() {
 function cargarPerfilTab() {
   const email = auth.currentUser?.email || "";
   document.getElementById("profile-nombre-ro").value = currentUserData?.nombre || "";
-  document.getElementById("profile-rol-ro").value = currentUserRole.toUpperCase();
+  document.getElementById("profile-rol-ro").value = obtenerEtiquetaRol(currentUserRole);
   document.getElementById("profile-correo-ro").value = email;
   document.getElementById("profile-matricula-ro").value = currentUserData?.matricula || "-";
   document.getElementById("profile-apodo").value = currentUserData?.apodo || "";
-  document.getElementById("prop-proponente-nombre").value = currentUserData?.nombre || currentUserData?.apodo || "";
-  document.getElementById("prop-proponente-correo").value = email;
+  const propNom = document.getElementById("prop-proponente-nombre");
+  const propCor = document.getElementById("prop-proponente-correo");
+  if (propNom) propNom.value = currentUserData?.nombre || currentUserData?.apodo || "";
+  if (propCor) propCor.value = email;
   renderProfileAvatar();
 }
 
-document.getElementById("profile-photo-file").addEventListener("change", (e) => leerImagenComprimida(e.target.files[0], 320, 0.78, (d) => { perfilFotoBase64 = d; renderProfileAvatar(); }));
-document.getElementById("profile-photo-clear").addEventListener("click", () => { perfilFotoBase64 = ""; renderProfileAvatar(); });
-document.getElementById("profile-form").addEventListener("submit", async (e) => {
+document.getElementById("profile-photo-file")?.addEventListener("change", (e) => leerImagenComprimida(e.target.files[0], 320, 0.78, (d) => { perfilFotoBase64 = d; renderProfileAvatar(); }));
+document.getElementById("profile-photo-clear")?.addEventListener("click", () => { perfilFotoBase64 = ""; renderProfileAvatar(); });
+document.getElementById("profile-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const apodo = document.getElementById("profile-apodo").value.trim();
   if (currentUserDocId) { await updateDoc(doc(db, "usuarios", currentUserDocId), { apodo, foto: perfilFotoBase64 }); if (currentUserData) { currentUserData.apodo = apodo; currentUserData.foto = perfilFotoBase64; } }
@@ -1750,7 +2541,7 @@ document.getElementById("profile-form").addEventListener("submit", async (e) => 
   const st = document.getElementById("profile-status"); st.textContent = "¡Perfil guardado!"; st.className = "status-msg success";
 });
 
-document.getElementById("change-pwd-form").addEventListener("submit", async (e) => {
+document.getElementById("change-pwd-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const st = document.getElementById("change-pwd-status"), p1 = document.getElementById("new-pwd-1").value, p2 = document.getElementById("new-pwd-2").value;
   if (p1 !== p2) { st.textContent = "Las contraseñas no coinciden."; st.className = "status-msg error"; return; }
@@ -1762,7 +2553,6 @@ document.getElementById("change-pwd-form").addEventListener("submit", async (e) 
   catch (err) { st.textContent = err.code === "auth/requires-recent-login" ? "Vuelve a iniciar sesión para cambiar tu contraseña." : "No se pudo actualizar la contraseña."; st.className = "status-msg error"; }
 });
 
-// ================= IMPRIMIR / GUARDAR CREDENCIAL =================
 document.getElementById("print-cred-btn")?.addEventListener("click", () => {
   const nombre = document.getElementById("sede-cred-nombre")?.textContent || "Integrante MUSA";
   const rol = document.getElementById("sede-cred-rol")?.textContent || "";
