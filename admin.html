@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Editorial | MUSA La Salle Bajío</title>
+  <title>Portal MUSA | La Salle Bajío</title>
   <link rel="icon" type="image/png" href="./favicon-musa.png" />
   <link rel="apple-touch-icon" href="./favicon-musa.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --musa-deep-purple: #4a145c;
@@ -26,12 +27,23 @@
       --step-green: #3b6928;
       --step-gray: #cbd4dc;
       --warning: #b54708;
+
+      /* CÓDIGO DE COLORES POR RANGO */
+      --role-miembro-bg: #d1b2e8;
+      --role-miembro-txt: #1f1627;
+      --role-lider-bg: #a8c7ee;
+      --role-lider-txt: #1f1627;
+      --role-master-bg: #4a145c;
+      --role-master-txt: #ffffff;
+      --role-maestro-bg: #b5e3c2;
+      --role-maestro-txt: #163621;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Inter', sans-serif;
       background-color: var(--musa-cream);
+      background-image: linear-gradient(180deg, #f8f2fa 0, var(--musa-cream) 24rem);
       color: var(--text-dark);
       line-height: 1.55;
       min-height: 100vh;
@@ -52,160 +64,187 @@
       color: var(--musa-deep-purple); font-size: 0.85rem; font-weight: 700; text-decoration: underline; cursor: pointer; width: 100%;
     }
 
-    /* TOPBAR (ESTÁTICO, NO FIJO) */
+    /* HEADER ESTÁTICO (NO FIJO) */
     .topbar {
       background: #ffffff;
       border-bottom: 2px solid var(--musa-lilac);
-      padding: 0.85rem 1.25rem;
+      padding: 0.75rem 1.15rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      position: relative !important;
-      top: auto !important;
-      z-index: 90;
+      gap: 0.65rem;
+      position: relative;
+      z-index: 60;
     }
-    .topbar-left { display: flex; align-items: center; gap: 0.6rem; flex: 1 1 0; flex-wrap: wrap; min-width: 0; }
-    .header-logos { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
-    .header-logos img { height: 34px; width: auto; object-fit: contain; display: block; }
-    .topbar-brand { font-family: 'Anton', sans-serif; font-size: 1.35rem; color: var(--musa-deep-purple); }
-    .user-chip {
-      display: inline-flex; align-items: center; gap: 0.5rem; background: var(--musa-lilac-soft);
-      color: var(--musa-deep-purple); font-size: 0.8rem; font-weight: 700;
-      padding: 0.35rem 0.85rem 0.35rem 0.35rem; border-radius: 14px; max-width: min(100%, 34rem);
+    .topbar-left { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+    .hamburger-btn {
+      width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid var(--musa-lilac);
+      background: var(--musa-cream); color: var(--musa-deep-purple);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+      position: relative; transition: background-color 0.15s ease;
     }
-    .user-chip span:last-child { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
-    .user-avatar-sm {
-      width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
-      background: var(--musa-deep-purple); color: #ffffff;
-      display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; overflow: hidden;
+    .hamburger-btn:hover { background: var(--musa-lilac-soft); }
+    .hamburger-dot {
+      position: absolute; top: -4px; right: -4px; background: var(--danger); color: #ffffff;
+      font-size: 0.66rem; font-weight: 900; min-width: 18px; height: 18px; padding: 0 4px;
+      border-radius: 999px; display: none; align-items: center; justify-content: center;
     }
-    .user-avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
-    .role-badge {
-      background: var(--musa-deep-purple); color: #ffffff; font-size: 0.7rem; font-weight: 800;
-      text-transform: uppercase; padding: 0.22rem 0.65rem; border-radius: 999px;
-    }
-    .topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex: 0 0 auto; min-width: 0; flex-wrap: wrap; }
+    .header-logos { display: flex; align-items: center; gap: 0.45rem; text-decoration: none; min-width: 0; }
+    .header-logos img { height: 32px; width: auto; object-fit: contain; display: block; }
+    .topbar-brand { font-family: 'Anton', sans-serif; font-size: 1.28rem; color: var(--musa-deep-purple); white-space: nowrap; }
 
-    /* BOTÓN DE NOTIFICACIONES Y CHAT EXTERNO */
+    .topbar-right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
     .notif-pill-btn {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 0.55rem;
-      background: var(--musa-deep-purple);
-      color: #ffffff;
-      border: 2px solid var(--musa-deep-purple);
-      padding: 0.42rem 0.6rem 0.42rem 1.05rem;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.86rem;
-      cursor: pointer;
-      font-family: inherit;
-      min-height: 44px;
-      box-shadow: 0 5px 14px rgba(74, 20, 92, 0.18);
-      transition: transform 160ms ease, box-shadow 160ms ease;
+      display: none; align-items: center; justify-content: center; gap: 0.4rem;
+      background: var(--musa-deep-purple); color: #ffffff; border: none;
+      padding: 0.4rem 0.6rem 0.4rem 0.85rem; border-radius: 999px;
+      font-weight: 800; font-size: 0.78rem; cursor: pointer; font-family: inherit; min-height: 38px;
+      box-shadow: 0 4px 12px rgba(74, 20, 92, 0.18);
     }
     .notif-pill-btn.has-notifs { display: inline-flex; }
-    .notif-pill-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(74, 20, 92, 0.24); }
     .notif-pill-count {
-      background: #b80f0a;
-      color: #ffffff;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 0.35rem;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.76rem;
-      font-weight: 900;
-      line-height: 1;
+      background: #b80f0a; color: #ffffff; min-width: 22px; height: 22px; padding: 0 5px;
+      border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 900;
     }
-    .topbar-chat-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
 
-    /* TARJETAS DE NOTIFICACIONES */
-    .notif-card {
-      background: #f6eff9;
-      border: 1.5px solid var(--musa-deep-purple);
-      border-left: 11px solid var(--musa-deep-purple);
-      border-radius: 22px;
-      padding: 1rem 1.2rem;
-      margin-bottom: 0.9rem;
-      text-align: center;
-      cursor: pointer;
-      transition: transform 150ms ease, box-shadow 150ms ease;
+    /* INSIGNIA DE RANGO Y AVATAR CLICKEABLES PARA PERFIL */
+    .role-pill-btn {
+      border: none; border-radius: 999px; padding: 0.42rem 0.95rem;
+      font-weight: 800; font-size: 0.78rem; cursor: pointer; font-family: inherit;
+      text-transform: capitalize; transition: transform 0.14s ease, filter 0.14s ease;
     }
-    .notif-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(74, 20, 92, 0.12); }
-    .notif-card-badge {
-      display: inline-block;
-      background: var(--musa-deep-purple);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 0.76rem;
-      padding: 0.28rem 1.25rem;
-      border-radius: 999px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 0.6rem;
-    }
-    .notif-card-title { font-size: 1.02rem; font-weight: 900; color: #121212; margin-bottom: 0.65rem; line-height: 1.3; }
-    .notif-card-cta {
+    .role-pill-btn:hover { transform: translateY(-1px); filter: brightness(0.96); }
+    .role-miembro { background: var(--role-miembro-bg) !important; color: var(--role-miembro-txt) !important; }
+    .role-lider { background: var(--role-lider-bg) !important; color: var(--role-lider-txt) !important; }
+    .role-master { background: var(--role-master-bg) !important; color: var(--role-master-txt) !important; }
+    .role-maestro { background: var(--role-maestro-bg) !important; color: var(--role-maestro-txt) !important; }
+
+    .topbar-avatar-btn {
+      width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--musa-deep-purple);
+      background: var(--musa-lilac-soft); color: var(--musa-deep-purple);
       display: inline-flex; align-items: center; justify-content: center;
-      background: var(--musa-deep-purple); color: #ffffff; font-weight: 700; font-size: 0.85rem;
-      padding: 0.45rem 1.35rem; border-radius: 999px; border: none; cursor: pointer; font-family: inherit;
+      font-weight: 900; font-size: 0.92rem; overflow: hidden; cursor: pointer; padding: 0; flex-shrink: 0;
     }
-    .notif-card-meta { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 700; color: #121212; }
+    .topbar-avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
 
-    /* Navegación por secciones */
-    .admin-menu-dropdown { position: relative; width: auto; }
-    .admin-menu-panel {
-      position: absolute; top: calc(100% + 0.65rem); right: 0;
-      width: min(27rem, calc(100vw - 2rem)); min-width: min(19rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem);
-      max-height: min(72vh, 40rem); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-      background: #ffffff; border: 1px solid var(--musa-lilac); border-radius: 18px; padding: 0.7rem;
-      display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0.25rem;
-      box-shadow: 0 20px 48px rgba(49, 18, 60, 0.2); z-index: 100;
-      opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-0.35rem);
-      transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
+    /* MENÚ LATERAL IZQUIERDO (DRAWER) */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(31, 22, 39, 0.52); backdrop-filter: blur(2px);
+      z-index: 110; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, visibility 0.2s ease;
     }
-    #admin-menu-trigger { display: inline-flex; min-width: 6.2rem; }
-    .admin-menu-dropdown.open .admin-menu-panel { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+    .drawer-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+    .side-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 84vw);
+      background: #ffffff; border-right: 2px solid var(--musa-lilac); z-index: 115;
+      transform: translateX(-105%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; flex-direction: column; padding: 1.1rem 0.9rem; overflow-y: auto;
+      box-shadow: 12px 0 36px rgba(49, 18, 60, 0.18);
+    }
+    .side-drawer.open { transform: translateX(0); }
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 0.85rem; margin-bottom: 0.5rem; border-bottom: 1.5px solid var(--musa-lilac-soft);
+    }
+    .drawer-user-info { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+    .drawer-user-name { font-weight: 800; font-size: 0.95rem; color: var(--musa-deep-purple); overflow-wrap: anywhere; }
     .menu-group-title {
       font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
-      color: var(--text-muted); letter-spacing: 0.08em; padding: 0.65rem 0.75rem 0.2rem;
+      color: var(--text-muted); letter-spacing: 0.08em; padding: 0.7rem 0.7rem 0.25rem;
     }
     .menu-nav-btn {
-      width: 100%; min-width: 0; background: transparent; color: var(--musa-deep-purple); border: none; padding: 0.65rem 0.8rem;
-      border-radius: 12px; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-decoration: none;
-      display: flex; align-items: center; justify-content: space-between; text-align: left; font-family: inherit;
-      min-height: 44px; flex: 0 0 auto; white-space: normal; overflow-wrap: anywhere;
+      width: 100%; background: transparent; color: var(--musa-deep-purple); border: none;
+      padding: 0.65rem 0.8rem; border-radius: 12px; font-weight: 700; font-size: 0.88rem;
+      cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: space-between;
+      text-align: left; font-family: inherit; min-height: 44px;
     }
-    .menu-nav-btn:hover, .menu-nav-btn:focus-visible { background: var(--musa-lilac-soft); }
+    .menu-nav-btn:hover { background: var(--musa-lilac-soft); }
     .menu-nav-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
-    .admin-menu-panel hr { display: block; width: 100%; border: 0; border-top: 1px solid var(--musa-lilac-soft); margin: 0.35rem 0; }
+    .notif-dot { background: var(--danger); color: #ffffff; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.48rem; border-radius: 999px; }
 
-    /* CONTENEDOR PRINCIPAL Y TARJETAS */
-    .admin-main { width: 100%; max-width: 1180px; margin: 1.75rem auto 4rem; padding: 0 1.25rem; }
-    .notif-dot { background: var(--danger); color: #ffffff; font-size: 0.72rem; font-weight: 800; padding: 0.12rem 0.5rem; border-radius: 999px; }
+    /* MENÚ INFERIOR FLOTANTE (DESAPARECE EN SCROLL DOWN, REAPARECE EN SCROLL UP) */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 85;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border-top: 2px solid var(--musa-lilac);
+      padding: 0.48rem 0.75rem calc(0.48rem + env(safe-area-inset-bottom, 0px));
+      display: flex; justify-content: space-around; align-items: center; gap: 0.4rem;
+      box-shadow: 0 -8px 24px rgba(74, 20, 92, 0.08);
+      transform: translateY(0); transition: transform 0.24s ease;
+    }
+    .bottom-nav.is-hidden { transform: translateY(115%); }
+    .bottom-nav-btn {
+      flex: 1; max-width: 110px; background: var(--musa-lilac-soft); color: var(--musa-deep-purple);
+      border: none; border-radius: 999px; padding: 0.5rem 0.6rem;
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      cursor: pointer; font-family: inherit; transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+    }
+    .bottom-nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+    .bottom-nav-btn span { font-size: 0.66rem; font-weight: 800; line-height: 1; }
+    .bottom-nav-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; transform: translateY(-2px); }
+
+    /* CONTENEDOR PRINCIPAL */
+    .admin-main { width: 100%; max-width: 980px; margin: 1.35rem auto 5.8rem; padding: 0 1rem; }
     .panel-section { display: none; }
     .panel-section.is-active { display: block; }
+    .section-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.1rem; }
 
-    .section-toolbar {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.1rem; min-width: 0;
+    /* BARRA "COMPARTE ALGO..." EN INICIO */
+    .composer-card {
+      background: #ffffff; border: 1.8px solid var(--musa-deep-purple); border-radius: 22px;
+      padding: 0.9rem 1rem; margin-bottom: 1.35rem; box-shadow: 0 6px 18px rgba(74, 20, 92, 0.06);
+    }
+    .composer-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .composer-input {
+      flex: 1 1 200px; min-width: 0; padding: 0.62rem 1rem; border: 1.6px solid var(--musa-deep-purple);
+      border-radius: 999px; font-family: inherit; font-size: 15px; background: var(--musa-cream);
+    }
+    .composer-img-preview {
+      display: none; margin-top: 0.7rem; position: relative; max-width: 240px;
+      border-radius: 14px; overflow: hidden; border: 1.5px solid var(--musa-lilac);
+    }
+    .composer-img-preview img { width: 100%; height: auto; display: block; }
+    .composer-img-remove {
+      position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%;
+      border: none; background: rgba(31, 22, 39, 0.85); color: #ffffff; font-weight: 800; cursor: pointer;
+    }
+    .composer-leader-bar {
+      display: none; margin-top: 0.75rem; padding-top: 0.7rem;
+      border-top: 1px dashed var(--musa-lilac); justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap;
     }
 
+    /* POSTS NORMALES DE LA COMUNIDAD */
+    .social-post-card {
+      position: relative; background: #ffffff; border: 1.8px solid var(--musa-deep-purple);
+      border-radius: 22px; padding: 1.05rem 1.15rem 0.95rem; margin-top: 1.25rem; margin-bottom: 1.35rem;
+      box-shadow: 0 6px 18px rgba(74, 20, 92, 0.05);
+    }
+    .social-role-badge {
+      position: absolute; top: -13px; right: 18px; padding: 0.22rem 1.05rem; border-radius: 999px;
+      font-weight: 800; font-size: 0.74rem; text-transform: capitalize;
+      border: 1.4px solid var(--musa-deep-purple); box-shadow: 0 3px 8px rgba(74, 20, 92, 0.12);
+    }
+    .social-post-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+    .social-post-body { font-size: 0.95rem; color: var(--text-dark); white-space: pre-wrap; word-wrap: break-word; margin-bottom: 0.75rem; }
+    .social-post-img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 16px; border: 1px solid var(--musa-lilac-soft); margin-bottom: 0.75rem; display: block; }
+    .social-post-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding-bottom: 0.65rem; border-bottom: 1.5px dotted var(--musa-deep-purple); margin-bottom: 0.65rem;
+    }
+    .star-like-btn {
+      background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem;
+      font-family: inherit; font-weight: 800; font-size: 0.86rem; color: var(--text-muted); padding: 0.2rem 0.45rem;
+    }
+    .star-like-btn .star-ico { font-size: 1.35rem; color: #d1c4dc; transition: transform 0.12s ease, color 0.12s ease; }
+    .star-like-btn.is-liked .star-ico { color: #f5b301; transform: scale(1.1); }
+
+    /* TARJETAS COLAPSABLES */
     .card-collapsible {
       background: #ffffff; border: 1px solid rgba(197, 156, 217, 0.75); border-radius: 22px;
       margin-bottom: 1.25rem; overflow: hidden; box-shadow: 0 10px 28px rgba(74, 20, 92, 0.07);
-      transition: box-shadow 180ms ease, transform 180ms ease;
     }
-    .card-collapsible:hover { box-shadow: 0 14px 34px rgba(74, 20, 92, 0.11); }
     .card-section-heading {
-      padding: 1.2rem 1.4rem; margin: 0;
-      border-bottom: 1px solid var(--musa-lilac-soft);
+      padding: 1.15rem 1.35rem; margin: 0; border-bottom: 1px solid var(--musa-lilac-soft);
       background: linear-gradient(105deg, rgba(239, 229, 245, 0.8), #ffffff 78%);
     }
     details.card-collapsible > summary.card-section-heading {
@@ -218,285 +257,245 @@
       display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 800;
       color: var(--musa-deep-purple); background: var(--musa-lilac-soft); padding: 0.3rem 0.75rem; border-radius: 999px; flex-shrink: 0;
     }
-    .collapse-indicator::after { content: "▾"; display: inline-block; transition: transform 180ms ease; }
-    details.card-collapsible[open] .collapse-indicator::after { transform: rotate(180deg); }
-
     .summary-title {
-      font-family: 'Anton', Impact, sans-serif; font-size: clamp(1.15rem, 3.6vw, 1.38rem); color: var(--musa-deep-purple);
+      font-family: 'Anton', Impact, sans-serif; font-size: clamp(1.15rem, 3.6vw, 1.35rem); color: var(--musa-deep-purple);
       letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 0.5rem;
     }
-    .card-body { padding: 1.15rem 1.35rem 1.35rem; }
-    .card-desc { font-size: 0.89rem; color: var(--text-muted); margin-bottom: 1.15rem; }
+    .card-body { padding: 1.1rem 1.3rem 1.3rem; }
+    .card-desc { font-size: 0.89rem; color: var(--text-muted); margin-bottom: 1.05rem; }
 
-    /* ETIQUETAS DE CUPO */
-    .cupo-tag { display: inline-block; font-size: 0.72rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px; text-transform: uppercase; margin-left: 0.35rem; vertical-align: middle; }
+    /* TARJETAS DE AVISOS / IMPORTANTE / ACTIVIDAD */
+    .aviso-card {
+      position: relative; border: 1.5px solid var(--musa-deep-purple); border-radius: 26px;
+      padding: 1.35rem 1.2rem 1.1rem; background: #a8c7ee; margin-top: 1.45rem; margin-bottom: 1.5rem;
+      box-shadow: 0 6px 18px rgba(74, 20, 92, 0.06);
+    }
+    .aviso-card.is-importante { background: #f8b4be; border-color: var(--musa-deep-purple); }
+    .aviso-card.is-evento-interno { background: #f3e8fa; border-color: var(--musa-deep-purple); }
+    .aviso-floating-badge {
+      position: absolute; top: -15px; right: 20px; padding: 0.28rem 1.35rem; border-radius: 999px;
+      font-weight: 900; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase;
+      border: 1.5px solid var(--musa-deep-purple); box-shadow: 0 4px 10px rgba(74, 20, 92, 0.14);
+      background: #4e91d4; color: #ffffff; z-index: 2;
+    }
+    .aviso-floating-badge.importante { background: #8a1228; color: #ffffff; }
+    .aviso-floating-badge.interno { background: var(--musa-deep-purple); color: #ffffff; }
+    .aviso-floating-badge.nacional { background: var(--musa-blue); color: #ffffff; }
+    .aviso-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.65rem; }
+    .aviso-title { font-size: 1.28rem; color: var(--musa-deep-purple); font-weight: 900; line-height: 1.2; }
+    .aviso-inner-box { background: #ffffff; border: 1.3px solid var(--musa-deep-purple); border-radius: 20px; padding: 1.05rem 1.1rem; margin-bottom: 0.8rem; }
+    .aviso-body { font-size: 0.95rem; color: #1f1627; white-space: pre-wrap; margin-bottom: 0.9rem; word-wrap: break-word; }
+    .aviso-img { width: 100%; max-height: 400px; object-fit: cover; border-radius: 14px; margin-bottom: 0.9rem; display: block; border: 1px solid var(--musa-lilac-soft); }
+    .aviso-inner-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.7rem; }
+    .aviso-author-row { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+    .aviso-avatar {
+      width: 34px; height: 34px; border-radius: 50%; background: var(--musa-lilac); color: #121212;
+      font-weight: 800; font-size: 0.9rem; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;
+    }
+    .aviso-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .aviso-avatar.sm { width: 24px; height: 24px; font-size: 0.7rem; }
+    .aviso-author-meta { font-size: 0.83rem; font-weight: 800; color: #121212; line-height: 1.25; }
+    .aviso-action-pill {
+      background: #a8db9f; color: #121212; border: 1.3px solid var(--musa-deep-purple);
+      padding: 0.42rem 1.25rem; border-radius: 999px; font-weight: 800; font-size: 0.84rem;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 38px; font-family: inherit;
+    }
+    .aviso-action-pill.is-checked { background: var(--step-green); border-color: var(--step-green); color: #ffffff; }
+    .aviso-sub-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem; padding-top: 0.6rem; border-top: 1px dashed rgba(74, 20, 92, 0.22); }
+    .enterados-names { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+
+    /* COMENTARIOS */
+    .aviso-comments { margin-top: 0.35rem; }
+    .aviso-comments-title { font-size: 0.88rem; font-weight: 900; color: #121212; margin-bottom: 0.45rem; }
+    .aviso-comment-item { background: #ffffff; border: 1.2px solid var(--musa-deep-purple); border-radius: 18px; padding: 0.6rem 0.9rem; margin-bottom: 0.5rem; font-size: 0.85rem; }
+    .aviso-comment-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap; }
+    .aviso-comment-head { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.2rem; }
+    .aviso-comment-meta { font-size: 0.76rem; font-weight: 800; color: #121212; }
+    .aviso-comment-text { color: #2b2233; word-wrap: break-word; }
+    .aviso-comment-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .comment-mini-btn { background: none; border: none; font-size: 0.74rem; font-weight: 800; cursor: pointer; text-decoration: underline; font-family: inherit; color: var(--musa-deep-purple); }
+    .comment-mini-btn.edit { color: var(--musa-blue); }
+    .comment-mini-btn.del { color: var(--danger); }
+    .aviso-replies-wrap { margin-top: 0.5rem; margin-left: 0.8rem; padding-left: 0.7rem; border-left: 2.5px solid var(--musa-lilac); display: flex; flex-direction: column; gap: 0.35rem; }
+    .aviso-reply-item { background: #f9f4fc; border: 1px solid rgba(74, 20, 92, 0.25); border-radius: 12px; padding: 0.4rem 0.7rem; font-size: 0.82rem; }
+    .replying-banner { display: none; align-items: center; justify-content: space-between; gap: 0.5rem; background: #ffffff; border: 1px dashed var(--musa-deep-purple); border-radius: 12px; padding: 0.35rem 0.7rem; font-size: 0.78rem; font-weight: 700; color: var(--musa-deep-purple); margin-top: 0.45rem; }
+    .replying-banner.is-visible { display: flex; }
+    .aviso-comment-form { display: flex; gap: 0.45rem; margin-top: 0.5rem; width: 100%; }
+    .aviso-comment-form input { flex: 1; min-width: 0; padding: 0.52rem 0.9rem; border: 1.3px solid var(--musa-deep-purple); border-radius: 999px; font-size: 15px; background: #ffffff; font-family: inherit; }
+
+    /* MÉTRICAS Y GRÁFICAS */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.9rem; margin-bottom: 1.35rem; }
+    .kpi-card { background: var(--musa-cream); border: 1.5px solid var(--musa-lilac); border-radius: 18px; padding: 1rem; text-align: center; }
+    .kpi-val { font-family: 'Anton', sans-serif; font-size: 2rem; color: var(--musa-deep-purple); line-height: 1.1; }
+    .kpi-lbl { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-top: 0.25rem; }
+    .chart-box { background: #ffffff; border: 1.5px solid var(--musa-lilac-soft); border-radius: 18px; padding: 1rem; margin-bottom: 1.25rem; min-height: 280px; }
+
+    /* CHAT INTERNO */
+    .chat-layout { display: grid; grid-template-columns: 270px 1fr; gap: 1.1rem; min-height: 460px; }
+    @media (max-width: 780px) { .chat-layout { grid-template-columns: 1fr; } }
+    .chat-sidebar-wrap { border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream); padding: 0.7rem; display: flex; flex-direction: column; gap: 0.5rem; max-height: 360px; }
+    @media (min-width: 781px) { .chat-sidebar-wrap { max-height: 460px; } }
+    .chat-search-input { width: 100%; padding: 0.5rem 0.85rem; border: 1.5px solid var(--musa-lilac); border-radius: 999px; font-size: 15px; background: #ffffff; font-family: inherit; }
+    .chat-sidebar { display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; flex: 1; }
+    .chat-contact-btn { width: 100%; text-align: left; background: #ffffff; border: 1.5px solid transparent; border-radius: 12px; padding: 0.55rem 0.7rem; display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-family: inherit; min-height: 48px; }
+    .chat-contact-btn:hover { border-color: var(--musa-lilac); }
+    .chat-contact-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
+    .user-avatar-sm { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; background: var(--musa-deep-purple); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 800; overflow: hidden; }
+    .user-avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
+    .chat-contact-name { font-size: 0.86rem; font-weight: 700; line-height: 1.2; }
+    .chat-contact-role { font-size: 0.72rem; opacity: 0.8; }
+    .chat-window { border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream); display: flex; flex-direction: column; height: 450px; overflow: hidden; }
+    .chat-header { background: #ffffff; border-bottom: 1.5px solid var(--musa-lilac-soft); padding: 0.8rem 1rem; font-weight: 800; color: var(--musa-deep-purple); font-size: 0.92rem; }
+    .chat-messages { flex: 1; padding: 0.9rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.55rem; }
+    .chat-bubble { max-width: 84%; padding: 0.6rem 0.9rem; border-radius: 14px; font-size: 0.88rem; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; align-self: flex-start; background: #ffffff; border: 1px solid var(--musa-lilac); }
+    .chat-bubble.mine { align-self: flex-end; background: var(--musa-deep-purple); color: #ffffff; border-color: var(--musa-deep-purple); }
+    .chat-bubble-meta { font-size: 0.7rem; opacity: 0.75; margin-bottom: 0.15rem; font-weight: 700; }
+    .chat-input-bar { display: flex; gap: 0.5rem; padding: 0.65rem; background: #ffffff; border-top: 1.5px solid var(--musa-lilac-soft); }
+    .chat-input-bar input { flex: 1; min-width: 0; padding: 0.58rem 0.9rem; border: 1.5px solid var(--musa-lilac); border-radius: 999px; font-family: inherit; font-size: 15px; }
+
+    /* FORMULARIOS, BOTONES Y UTILIDADES */
+    .form-section-title { font-size: 0.9rem; font-weight: 800; color: var(--musa-deep-purple); text-transform: uppercase; border-bottom: 2px solid var(--musa-lilac-soft); padding-bottom: 0.35rem; margin: 1.25rem 0 0.8rem; }
+    .form-group { margin-bottom: 0.9rem; }
+    .form-group label { display: block; font-size: 0.83rem; font-weight: 700; color: var(--musa-deep-purple); margin-bottom: 0.3rem; }
+    .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="password"],
+    .form-group input[type="url"], .form-group input[type="date"], .form-group input[type="tel"],
+    .form-group input[type="number"], .form-group select, .form-group textarea {
+      width: 100%; padding: 0.68rem 0.88rem; border: 1.5px solid var(--musa-lilac); border-radius: 12px;
+      font-family: 'Inter', sans-serif; font-size: 15px; background: var(--musa-cream);
+    }
+    .form-group input.is-dup-error { border-color: var(--danger); background: #fef3f2; }
+    .dup-alert-box { display: none; background: #fef3f2; border: 1.8px solid var(--danger); color: var(--danger); border-radius: 12px; padding: 0.7rem 0.9rem; font-size: 0.86rem; font-weight: 800; text-align: center; margin-bottom: 0.95rem; }
+    .dup-alert-box.show { display: block; }
+    .form-group input:disabled, .form-group textarea:disabled { background: #ece9f0; color: #382d3e; cursor: not-allowed; opacity: 1; }
+    .form-group input[type="color"] { width: 100%; height: 42px; padding: 4px; border: 1.5px solid var(--musa-lilac); border-radius: 12px; background: var(--musa-cream); cursor: pointer; }
+    .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+    .form-row-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 0.9rem; }
+    @media (max-width: 680px) { .form-row, .form-row-3 { grid-template-columns: 1fr; gap: 0; } }
+
+    .check-row { display: flex; flex-wrap: wrap; gap: 1rem; background: var(--musa-lilac-soft); padding: 0.8rem 0.95rem; border-radius: 14px; margin-bottom: 0.95rem; }
+    .check-label { display: inline-flex !important; align-items: center; gap: 0.5rem; margin-bottom: 0 !important; cursor: pointer; font-size: 0.86rem !important; font-weight: 700; color: var(--musa-deep-purple); }
+    .check-label input[type="checkbox"], .check-label input[type="radio"] { width: 18px; height: 18px; accent-color: var(--musa-deep-purple); cursor: pointer; }
+
+    .sub-builder { border: 1.5px dashed var(--musa-lilac); border-radius: 14px; padding: 0.95rem; background: var(--musa-cream); margin-bottom: 1.05rem; }
+    .sub-builder-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .sub-builder-title { font-weight: 800; font-size: 0.9rem; color: var(--musa-deep-purple); }
+    .builder-item { background: #ffffff; border: 1.5px solid var(--musa-lilac); border-radius: 12px; padding: 0.85rem; margin-bottom: 0.7rem; }
+    .builder-item-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; font-size: 0.8rem; font-weight: 800; color: var(--musa-blue); }
+
+    .btn {
+      background: var(--musa-deep-purple); color: #ffffff; border: 2px solid var(--musa-deep-purple);
+      padding: 0.6rem 1.2rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; font-family: inherit; min-height: 42px;
+    }
+    .btn.outline { background: transparent; color: var(--musa-deep-purple); }
+    .btn.outline:hover { background: var(--musa-lilac-soft); }
+    .btn.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+    .btn.danger-solid { background: var(--rejected-red); border-color: var(--rejected-red); color: #ffffff; }
+    .btn.success { background: var(--success); border-color: var(--success); color: #ffffff; }
+    .btn.small { padding: 0.4rem 0.9rem; font-size: 0.79rem; min-height: 36px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-msg { margin-top: 0.75rem; font-size: 0.86rem; font-weight: 700; }
+    .status-msg.error { color: var(--danger); }
+    .status-msg.success { color: var(--success); }
+
+    .cupo-tag { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 0.18rem 0.6rem; border-radius: 999px; text-transform: uppercase; margin-left: 0.3rem; vertical-align: middle; }
     .cupo-tag.ok { background: #ecfdf3; color: var(--success); border: 1px solid var(--success); }
     .cupo-tag.low { background: #fffaeb; color: var(--warning); border: 1px solid var(--warning); }
     .cupo-tag.full { background: #fef3f2; color: var(--danger); border: 1px solid var(--danger); }
 
-    /* INICIO: TARJETAS DE AVISOS / IMPORTANTE / ACTIVIDAD */
-    .aviso-card {
-      position: relative;
-      border: 1.5px solid var(--musa-deep-purple);
-      border-radius: 26px;
-      padding: 1.35rem 1.25rem 1.15rem;
-      background: #f6eff9;
-      margin-top: 1.5rem;
-      margin-bottom: 1.6rem;
-      box-shadow: 0 6px 18px rgba(74, 20, 92, 0.06);
-    }
-    .aviso-card.is-importante { background: #f8a7a2; border-color: var(--musa-deep-purple); }
-    .aviso-card.is-evento-interno { background: #f6eff9; border-color: var(--musa-deep-purple); }
-    .aviso-floating-badge {
-      position: absolute; top: -15px; right: 22px; padding: 0.3rem 1.45rem; border-radius: 999px;
-      font-weight: 900; font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase;
-      border: 1.5px solid var(--musa-deep-purple); box-shadow: 0 4px 10px rgba(74, 20, 92, 0.14);
-      background: #5395d8; color: #121212; z-index: 2;
-    }
-    .aviso-floating-badge.importante { background: #dd5d5d; color: #121212; }
-    .aviso-floating-badge.interno { background: var(--musa-deep-purple); color: #ffffff; }
-    .aviso-floating-badge.nacional { background: var(--musa-blue); color: #ffffff; }
-    .aviso-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.7rem; padding-right: 0.25rem; }
-    .aviso-title { font-size: 1.32rem; color: #121212; font-weight: 900; line-height: 1.2; margin-top: 0.1rem; }
-    .aviso-inner-box { background: #ffffff; border: 1.3px solid var(--musa-deep-purple); border-radius: 22px; padding: 1.1rem 1.15rem; margin-bottom: 0.85rem; }
-    .aviso-body { font-size: 0.96rem; color: #1f1627; white-space: pre-wrap; margin-bottom: 1rem; word-wrap: break-word; }
-    .aviso-inner-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
-    .aviso-author-row { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
-    .aviso-avatar {
-      width: 36px; height: 36px; border-radius: 50%; background: var(--musa-lilac); color: #121212;
-      font-weight: 800; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;
-    }
-    .aviso-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .aviso-avatar.sm { width: 24px; height: 24px; font-size: 0.7rem; }
-    .aviso-author-meta { font-size: 0.84rem; font-weight: 800; color: #121212; line-height: 1.25; }
-    .aviso-action-pill {
-      background: #a8db9f; color: #121212; border: 1.3px solid var(--musa-deep-purple);
-      padding: 0.45rem 1.35rem; border-radius: 999px; font-weight: 800; font-size: 0.86rem;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
-      min-height: 40px; font-family: inherit; transition: transform 140ms ease, filter 140ms ease;
-    }
-    .aviso-action-pill:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(0.97); }
-    .aviso-action-pill:disabled { opacity: 0.6; cursor: not-allowed; }
-    .aviso-action-pill.is-checked { background: var(--step-green); border-color: var(--step-green); color: #ffffff; }
-    .aviso-sub-bar {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;
-      margin-top: 0.7rem; padding-top: 0.65rem; border-top: 1px dashed rgba(74, 20, 92, 0.22);
-    }
-    .enterados-names { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
-
-    /* COMENTARIOS Y RESPUESTAS */
-    .aviso-comments { margin-top: 0.35rem; }
-    .aviso-comments-title { font-size: 0.92rem; font-weight: 900; color: #121212; margin-bottom: 0.5rem; }
-    .aviso-comment-item { background: #ffffff; border: 1.2px solid var(--musa-deep-purple); border-radius: 20px; padding: 0.65rem 0.95rem; margin-bottom: 0.55rem; font-size: 0.86rem; }
-    .aviso-comment-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap; }
-    .aviso-comment-head { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.25rem; }
-    .aviso-comment-meta { font-size: 0.76rem; font-weight: 800; color: #121212; }
-    .aviso-comment-text { color: #2b2233; word-wrap: break-word; padding-left: 0.15rem; }
-    .aviso-comment-actions { display: flex; gap: 0.5rem; flex-shrink: 0; align-items: center; flex-wrap: wrap; }
-    .comment-mini-btn { background: none; border: none; font-size: 0.76rem; font-weight: 800; cursor: pointer; text-decoration: underline; font-family: inherit; padding: 0.15rem 0.25rem; color: var(--musa-deep-purple); }
-    .comment-mini-btn.edit { color: var(--musa-blue); }
-    .comment-mini-btn.del { color: var(--danger); }
-    .aviso-replies-wrap { margin-top: 0.55rem; margin-left: 0.85rem; padding-left: 0.75rem; border-left: 2.5px solid var(--musa-lilac); display: flex; flex-direction: column; gap: 0.4rem; }
-    .aviso-reply-item { background: #f9f4fc; border: 1px solid rgba(74, 20, 92, 0.25); border-radius: 14px; padding: 0.45rem 0.75rem; font-size: 0.82rem; }
-    .replying-banner { display: none; align-items: center; justify-content: space-between; gap: 0.5rem; background: #ffffff; border: 1px dashed var(--musa-deep-purple); border-radius: 12px; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; color: var(--musa-deep-purple); margin-top: 0.5rem; }
-    .replying-banner.is-visible { display: flex; }
-    .aviso-comment-form { display: flex; gap: 0.5rem; margin-top: 0.55rem; flex-wrap: wrap; width: 100%; }
-    .aviso-comment-form input { flex: 1 1 180px; min-width: 0; padding: 0.58rem 0.95rem; border: 1.3px solid var(--musa-deep-purple); border-radius: 999px; font-size: 16px; background: #ffffff; font-family: inherit; }
-    .aviso-comment-form button { flex-shrink: 0; }
-    .moderation-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
-    @media (max-width: 480px) {
-      .aviso-comment-form { flex-direction: column; }
-      .aviso-comment-form input, .aviso-comment-form button { width: 100%; justify-content: center; }
-    }
-
-    /* CHAT INTERNO CON BUSCADOR */
-    .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.15rem; min-height: 480px; }
-    @media (max-width: 780px) { .chat-layout { grid-template-columns: 1fr; } }
-    .chat-sidebar-wrap { border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream); padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; max-height: 360px; }
-    @media (min-width: 781px) { .chat-sidebar-wrap { max-height: 480px; } }
-    .chat-search-input { width: 100%; padding: 0.52rem 0.85rem; border: 1.5px solid var(--musa-lilac); border-radius: 999px; font-size: 16px; background: #ffffff; font-family: inherit; }
-    .chat-sidebar { display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; flex: 1; }
-    .chat-contact-btn { width: 100%; text-align: left; background: #ffffff; border: 1.5px solid transparent; border-radius: 12px; padding: 0.58rem 0.72rem; display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-family: inherit; min-height: 48px; }
-    .chat-contact-btn:hover { border-color: var(--musa-lilac); }
-    .chat-contact-btn.is-active { background: var(--musa-deep-purple); color: #ffffff; }
-    .chat-contact-name { font-size: 0.88rem; font-weight: 700; line-height: 1.2; }
-    .chat-contact-role { font-size: 0.72rem; opacity: 0.8; }
-    .chat-window { border: 1.5px solid var(--musa-lilac); border-radius: 16px; background: var(--musa-cream); display: flex; flex-direction: column; height: 460px; overflow: hidden; }
-    .chat-header { background: #ffffff; border-bottom: 1.5px solid var(--musa-lilac-soft); padding: 0.85rem 1.1rem; font-weight: 800; color: var(--musa-deep-purple); font-size: 0.94rem; }
-    .chat-messages { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
-    .chat-bubble { max-width: 84%; padding: 0.65rem 0.95rem; border-radius: 14px; font-size: 0.88rem; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; align-self: flex-start; background: #ffffff; border: 1px solid var(--musa-lilac); }
-    .chat-bubble.mine { align-self: flex-end; background: var(--musa-deep-purple); color: #ffffff; border-color: var(--musa-deep-purple); }
-    .chat-bubble.system { align-self: center; max-width: 94%; background: #f4ecfa; border: 1.5px dashed var(--musa-deep-purple); color: var(--text-dark); font-size: 0.84rem; }
-    .chat-bubble-meta { font-size: 0.7rem; opacity: 0.75; margin-bottom: 0.2rem; font-weight: 700; }
-    .chat-input-bar { display: flex; gap: 0.5rem; padding: 0.7rem; background: #ffffff; border-top: 1.5px solid var(--musa-lilac-soft); }
-    .chat-input-bar input { flex: 1; min-width: 0; padding: 0.6rem 0.9rem; border: 1.5px solid var(--musa-lilac); border-radius: 999px; font-family: inherit; font-size: 16px; }
-
-    /* FORMULARIOS Y BOTONES */
-    .form-section-title { font-size: 0.92rem; font-weight: 800; color: var(--musa-deep-purple); text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 2px solid var(--musa-lilac-soft); padding-bottom: 0.35rem; margin: 1.3rem 0 0.85rem; }
-    .form-group { margin-bottom: 0.95rem; }
-    .form-group label { display: block; font-size: 0.84rem; font-weight: 700; color: var(--musa-deep-purple); margin-bottom: 0.32rem; }
-    .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="password"],
-    .form-group input[type="url"], .form-group input[type="date"], .form-group input[type="tel"],
-    .form-group input[type="number"], .form-group select, .form-group textarea {
-      width: 100%; padding: 0.7rem 0.9rem; border: 1.5px solid var(--musa-lilac); border-radius: 12px;
-      font-family: 'Inter', sans-serif; font-size: 16px; background: var(--musa-cream);
-    }
-    .form-group input:disabled, .form-group textarea:disabled { background: #ece9f0; color: var(--text-muted); cursor: not-allowed; }
-    .form-group input[type="color"] { width: 100%; height: 44px; padding: 4px; border: 1.5px solid var(--musa-lilac); border-radius: 12px; background: var(--musa-cream); cursor: pointer; }
-    .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .form-row-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; }
-    #prop-form .form-row-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #prop-form .form-row-3 .form-group:first-child { grid-column: 1 / -1; }
-    @media (max-width: 680px) { .form-row, .form-row-3 { grid-template-columns: 1fr; gap: 0; } }
-
-    .check-row { display: flex; flex-wrap: wrap; gap: 1rem; background: var(--musa-lilac-soft); padding: 0.85rem 1rem; border-radius: 14px; margin-bottom: 1rem; }
-    .check-label { display: inline-flex !important; align-items: center; gap: 0.5rem; margin-bottom: 0 !important; cursor: pointer; font-size: 0.88rem !important; font-weight: 700; color: var(--musa-deep-purple); }
-    .check-label input[type="checkbox"], .check-label input[type="radio"] { width: 18px; height: 18px; accent-color: var(--musa-deep-purple); cursor: pointer; }
-
-    .sub-builder { border: 1.5px dashed var(--musa-lilac); border-radius: 14px; padding: 1rem; background: var(--musa-cream); margin-bottom: 1.15rem; }
-    .sub-builder-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
-    .sub-builder-title { font-weight: 800; font-size: 0.92rem; color: var(--musa-deep-purple); }
-    .builder-item { background: #ffffff; border: 1.5px solid var(--musa-lilac); border-radius: 12px; padding: 0.9rem; margin-bottom: 0.75rem; }
-    .builder-item-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.55rem; font-size: 0.8rem; font-weight: 800; color: var(--musa-blue); }
-
-    .btn {
-      background: var(--musa-deep-purple); color: #ffffff; border: 2px solid var(--musa-deep-purple);
-      padding: 0.65rem 1.3rem; border-radius: 999px; font-weight: 700; font-size: 0.86rem;
-      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; font-family: inherit; min-height: 44px;
-    }
-    .btn.outline { background: transparent; color: var(--musa-deep-purple); }
-    .btn.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
-    .btn.danger-solid { background: var(--rejected-red); border-color: var(--rejected-red); color: #ffffff; }
-    .btn.success { background: var(--success); border-color: var(--success); color: #ffffff; }
-    .btn.warning { background: #fffaeb; border-color: var(--warning); color: var(--warning); }
-    .btn.small { padding: 0.45rem 0.95rem; font-size: 0.8rem; min-height: 40px; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .status-msg { margin-top: 0.85rem; font-size: 0.88rem; font-weight: 700; }
-    .status-msg.error { color: var(--danger); }
-    .status-msg.success { color: var(--success); }
-
-    /* PROPUESTAS */
-    .prop-card { border: 1.8px solid var(--musa-lilac); border-radius: 18px; padding: 1.2rem; background: var(--musa-cream); margin-bottom: 1.1rem; }
-    .prop-card-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
-    .prop-stepper { display: flex; justify-content: space-between; align-items: flex-start; position: relative; margin: 1rem 0 0.5rem; gap: 0.35rem; }
-    .prop-stepper::before { content: ""; position: absolute; top: 22px; left: 8%; right: 8%; border-top: 3px dotted var(--step-gray); z-index: 0; }
+    /* PROPUESTAS, IMÁGENES, LISTAS Y TABLAS */
+    .prop-card { border: 1.8px solid var(--musa-lilac); border-radius: 18px; padding: 1.1rem; background: var(--musa-cream); margin-bottom: 1rem; }
+    .prop-card-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.7rem; margin-bottom: 0.9rem; }
+    .prop-stepper { display: flex; justify-content: space-between; align-items: flex-start; position: relative; margin: 0.9rem 0 0.5rem; gap: 0.35rem; }
+    .prop-stepper::before { content: ""; position: absolute; top: 20px; left: 8%; right: 8%; border-top: 3px dotted var(--step-gray); z-index: 0; }
     .prop-step { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; z-index: 1; }
-    .prop-circle { width: 44px; height: 44px; border-radius: 50%; background: var(--step-gray); margin-bottom: 0.45rem; display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-size: 1.05rem; }
+    .prop-circle { width: 40px; height: 40px; border-radius: 50%; background: var(--step-gray); margin-bottom: 0.4rem; display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; }
     .prop-step.is-done .prop-circle { background: var(--step-green); }
-    .prop-step-label { font-size: 0.75rem; font-weight: 700; color: #8794a2; line-height: 1.25; max-width: 115px; }
+    .prop-step-label { font-size: 0.72rem; font-weight: 700; color: #8794a2; line-height: 1.25; }
     .prop-step.is-done .prop-step-label { color: var(--step-green); }
-    @media (max-width: 640px) { .prop-circle { width: 32px; height: 32px; font-size: 0.85rem; } .prop-stepper::before { top: 16px; } .prop-step-label { font-size: 0.65rem; } }
-    .prop-rejected-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0.5rem 0 0.25rem; }
-    .prop-rejected-circle { width: 54px; height: 54px; border-radius: 50%; background: var(--rejected-red); color: #ffffff; font-size: 1.4rem; font-weight: 900; display: flex; align-items: center; justify-content: center; margin-bottom: 0.4rem; }
-    .prop-rejected-title { color: var(--rejected-red); font-weight: 800; font-size: 0.92rem; margin-bottom: 0.75rem; }
-    .prop-rejected-box { background: var(--step-gray); border-radius: 18px; padding: 1.1rem 1.35rem; width: 100%; max-width: 480px; text-align: center; }
-    .prop-rejected-motivo { font-size: 0.92rem; color: var(--text-dark); font-weight: 600; white-space: pre-wrap; }
-    .prop-detail-block { background: var(--musa-cream); border: 1px solid var(--musa-lilac); border-radius: 12px; padding: 0.8rem 1rem; margin-bottom: 0.75rem; font-size: 0.88rem; word-wrap: break-word; }
-    .prop-detail-block strong { display: block; color: var(--musa-deep-purple); font-size: 0.78rem; text-transform: uppercase; margin-bottom: 0.2rem; }
+    .prop-rejected-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0.4rem 0; }
+    .prop-rejected-circle { width: 48px; height: 48px; border-radius: 50%; background: var(--rejected-red); color: #ffffff; font-size: 1.3rem; font-weight: 900; display: flex; align-items: center; justify-content: center; margin-bottom: 0.35rem; }
+    .prop-rejected-title { color: var(--rejected-red); font-weight: 800; font-size: 0.9rem; margin-bottom: 0.65rem; }
+    .prop-rejected-box { background: var(--step-gray); border-radius: 16px; padding: 0.95rem 1.2rem; width: 100%; max-width: 460px; }
+    .prop-detail-block { background: var(--musa-cream); border: 1px solid var(--musa-lilac); border-radius: 12px; padding: 0.75rem 0.95rem; margin-bottom: 0.7rem; font-size: 0.86rem; }
+    .prop-detail-block strong { display: block; color: var(--musa-deep-purple); font-size: 0.76rem; text-transform: uppercase; margin-bottom: 0.2rem; }
 
-    /* IMÁGENES Y LISTADOS */
-    .images-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 1.05rem; margin-bottom: 1.4rem; }
-    .img-slot { border: 1.5px solid var(--musa-lilac); border-radius: 16px; padding: 1rem; background: var(--musa-cream); display: flex; flex-direction: column; gap: 0.65rem; }
-    .img-slot-title { font-weight: 800; font-size: 0.9rem; color: var(--musa-deep-purple); }
-    .img-preview-box { width: 100%; height: 150px; border-radius: 12px; background: #ffffff; border: 1px dashed var(--musa-lilac); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 0.5rem; }
+    .images-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 1rem; margin-bottom: 1.3rem; }
+    .img-slot { border: 1.5px solid var(--musa-lilac); border-radius: 16px; padding: 0.95rem; background: var(--musa-cream); display: flex; flex-direction: column; gap: 0.6rem; }
+    .img-slot-title { font-weight: 800; font-size: 0.88rem; color: var(--musa-deep-purple); }
+    .img-preview-box { width: 100%; height: 145px; border-radius: 12px; background: #ffffff; border: 1px dashed var(--musa-lilac); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--text-muted); font-size: 0.8rem; text-align: center; padding: 0.5rem; }
     .img-preview-box img { width: 100%; height: 100%; object-fit: cover; }
-    .img-preview-box.is-logo img { object-fit: contain; padding: 0.5rem; }
-    .img-slot-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-    .post-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.65rem; margin-bottom: 0.75rem; }
-    .post-thumb { position: relative; height: 92px; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--musa-lilac); background: #ffffff; }
+    .img-preview-box.is-logo img { object-fit: contain; padding: 0.4rem; }
+    .img-slot-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .post-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.6rem; margin-bottom: 0.7rem; }
+    .post-thumb { position: relative; height: 88px; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--musa-lilac); background: #ffffff; }
     .post-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .post-thumb-remove { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border-radius: 50%; border: none; background: rgba(31, 22, 39, 0.82); color: #ffffff; font-weight: 800; cursor: pointer; line-height: 1; }
+    .post-thumb-remove { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(31, 22, 39, 0.82); color: #ffffff; font-weight: 800; cursor: pointer; }
 
-    .post-item { border: 1.5px solid var(--musa-lilac); border-radius: 16px; padding: 1.1rem; background: var(--musa-cream); margin-bottom: 0.9rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.85rem; flex-wrap: wrap; }
+    .post-item { border: 1.5px solid var(--musa-lilac); border-radius: 16px; padding: 1rem; background: var(--musa-cream); margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; flex-wrap: wrap; }
     .post-item.is-alert { border-color: var(--warning); background: #fffaeb; }
-    .post-item-info { flex: 1; min-width: 200px; }
-    .post-item h3 { font-size: 1.02rem; color: var(--musa-deep-purple); margin-bottom: 0.25rem; }
-    .post-meta { font-size: 0.8rem; color: var(--musa-blue); font-weight: 700; margin-bottom: 0.35rem; word-break: break-word; }
-    .pill-tag { display: inline-block; background: var(--musa-deep-purple); color: #ffffff; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px; margin-left: 0.35rem; vertical-align: middle; }
+    .post-item-info { flex: 1; min-width: 190px; }
+    .post-item h3 { font-size: 1rem; color: var(--musa-deep-purple); margin-bottom: 0.2rem; }
+    .post-meta { font-size: 0.78rem; color: var(--musa-blue); font-weight: 700; margin-bottom: 0.3rem; word-break: break-word; }
+    .pill-tag { display: inline-block; background: var(--musa-deep-purple); color: #ffffff; font-size: 0.68rem; font-weight: 700; padding: 0.14rem 0.52rem; border-radius: 999px; margin-left: 0.3rem; vertical-align: middle; }
     .pill-tag.qr { background: var(--success); }
-    .pill-tag.member { background: var(--musa-blue); }
     .pill-tag.warn { background: var(--warning); }
     .post-item-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
 
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
-    table.musa-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 560px; }
-    table.musa-table th, table.musa-table td { padding: 0.7rem 0.6rem; border-bottom: 1px solid var(--musa-lilac-soft); text-align: left; vertical-align: middle; }
-    table.musa-table th { font-size: 0.74rem; text-transform: uppercase; color: var(--musa-deep-purple); background: var(--musa-lilac-soft); }
+    table.musa-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 540px; }
+    table.musa-table th, table.musa-table td { padding: 0.65rem 0.55rem; border-bottom: 1px solid var(--musa-lilac-soft); text-align: left; vertical-align: middle; }
+    table.musa-table th { font-size: 0.72rem; text-transform: uppercase; color: var(--musa-deep-purple); background: var(--musa-lilac-soft); }
     .att-checkbox { width: 22px; height: 22px; accent-color: var(--success); cursor: pointer; }
 
-    /* PERFIL + CREDENCIAL LOCAL */
-    .perfil-grid-layout { display: grid; grid-template-columns: 1.2fr 0.9fr; gap: 1.5rem; align-items: start; }
+    /* NOTIFICACIONES */
+    .notif-card { background: #f6eff9; border: 1.5px solid var(--musa-deep-purple); border-left: 10px solid var(--musa-deep-purple); border-radius: 20px; padding: 0.95rem 1.1rem; margin-bottom: 0.85rem; text-align: center; cursor: pointer; }
+    .notif-card-badge { display: inline-block; background: var(--musa-deep-purple); color: #ffffff; font-weight: 800; font-size: 0.74rem; padding: 0.25rem 1.1rem; border-radius: 999px; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .notif-card-title { font-size: 0.98rem; font-weight: 900; color: #121212; margin-bottom: 0.55rem; }
+    .notif-card-cta { display: inline-flex; background: var(--musa-deep-purple); color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 0.4rem 1.2rem; border-radius: 999px; border: none; cursor: pointer; font-family: inherit; }
+    .notif-card-meta { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; font-weight: 700; color: #121212; }
+
+    /* PERFIL + CREDENCIAL */
+    .perfil-grid-layout { display: grid; grid-template-columns: 1.2fr 0.9fr; gap: 1.4rem; align-items: start; }
     @media (max-width: 780px) { .perfil-grid-layout { grid-template-columns: 1fr; } }
-    .profile-avatar-lg { width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--musa-deep-purple); overflow: hidden; background: var(--musa-lilac-soft); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; color: var(--musa-deep-purple); margin-bottom: 0.5rem; }
+    .profile-avatar-lg { width: 92px; height: 92px; border-radius: 50%; border: 3px solid var(--musa-deep-purple); overflow: hidden; background: var(--musa-lilac-soft); display: flex; align-items: center; justify-content: center; font-size: 1.9rem; font-weight: 800; color: var(--musa-deep-purple); }
     .profile-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
-
     .sede-cred-card { background: #ffffff; border: 2px solid var(--musa-deep-purple); border-radius: 20px; overflow: hidden; text-align: center; box-shadow: 0 10px 24px rgba(74, 20, 92, 0.12); }
-    .sede-cred-top { background: linear-gradient(135deg, var(--musa-deep-purple), var(--musa-purple-mid)); color: #ffffff; padding: 1.15rem 1rem 3.1rem; }
-    .sede-cred-top h3 { font-family: 'Anton', sans-serif; font-size: 1.28rem; letter-spacing: 0.03em; }
-    .sede-cred-foto { width: 92px; height: 92px; border-radius: 50%; border: 4px solid #ffffff; margin: -46px auto 0.6rem; background: var(--musa-lilac-soft); color: var(--musa-deep-purple); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800; overflow: hidden; }
+    .sede-cred-top { background: linear-gradient(135deg, var(--musa-deep-purple), var(--musa-purple-mid)); color: #ffffff; padding: 1.1rem 1rem 3rem; }
+    .sede-cred-top h3 { font-family: 'Anton', sans-serif; font-size: 1.25rem; letter-spacing: 0.03em; }
+    .sede-cred-foto { width: 88px; height: 88px; border-radius: 50%; border: 4px solid #ffffff; margin: -44px auto 0.55rem; background: var(--musa-lilac-soft); color: var(--musa-deep-purple); display: flex; align-items: center; justify-content: center; font-size: 1.7rem; font-weight: 800; overflow: hidden; }
     .sede-cred-foto img { width: 100%; height: 100%; object-fit: cover; }
-    .sede-cred-body { padding: 0 1.2rem 1.2rem; }
-    .sede-cred-name { font-size: 1.08rem; font-weight: 800; color: var(--musa-deep-purple); }
-    .sede-cred-role { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; margin: 0.25rem 0 0.7rem; text-transform: uppercase; }
-    .sede-cred-mat { background: var(--musa-lilac-soft); border: 1.5px dashed var(--musa-lilac); border-radius: 10px; padding: 0.42rem; font-family: monospace; font-size: 0.92rem; font-weight: 800; color: var(--musa-deep-purple); margin-bottom: 0.65rem; }
-    .sede-cred-qr { width: 120px; height: 120px; margin: 0.65rem auto 0.25rem; display: block; border-radius: 10px; border: 1px solid var(--musa-lilac-soft); padding: 4px; background: #ffffff; }
-    .sede-cred-foot { background: var(--musa-deep-purple); color: var(--musa-lilac-soft); font-size: 0.68rem; font-weight: 700; padding: 0.5rem; text-transform: uppercase; }
+    .sede-cred-body { padding: 0 1.15rem 1.15rem; }
+    .sede-cred-name { font-size: 1.05rem; font-weight: 800; color: var(--musa-deep-purple); }
+    .sede-cred-role { font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin: 0.2rem 0 0.65rem; text-transform: uppercase; }
+    .sede-cred-mat { background: var(--musa-lilac-soft); border: 1.5px dashed var(--musa-lilac); border-radius: 10px; padding: 0.4rem; font-family: monospace; font-size: 0.9rem; font-weight: 800; color: var(--musa-deep-purple); margin-bottom: 0.6rem; }
+    .sede-cred-qr { width: 118px; height: 118px; margin: 0.6rem auto 0.25rem; display: block; border-radius: 10px; border: 1px solid var(--musa-lilac-soft); padding: 4px; background: #ffffff; }
+    .sede-cred-foot { background: var(--musa-deep-purple); color: var(--musa-lilac-soft); font-size: 0.66rem; font-weight: 700; padding: 0.48rem; text-transform: uppercase; }
 
+    /* MODALES */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(31, 22, 39, 0.72); z-index: 120; display: none; align-items: center; justify-content: center; padding: 0.75rem; }
     .modal-backdrop.open { display: flex; }
-    .modal-box { background: #ffffff; border: 2px solid var(--musa-lilac); border-radius: 22px; max-width: 820px; width: 100%; padding: 1.5rem; max-height: 90vh; overflow-y: auto; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 0.75rem; }
-    .modal-close { background: var(--musa-lilac-soft); color: var(--musa-deep-purple); border: none; width: 42px; height: 42px; border-radius: 50%; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+    .modal-box { background: #ffffff; border: 2px solid var(--musa-lilac); border-radius: 22px; max-width: 800px; width: 100%; padding: 1.4rem; max-height: 90vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 0.7rem; }
+    .modal-close { background: var(--musa-lilac-soft); color: var(--musa-deep-purple); border: none; width: 38px; height: 38px; border-radius: 50%; font-weight: 800; cursor: pointer; flex-shrink: 0; }
 
     #qr-reader { width: 100%; max-width: 420px; margin: 0 auto 1rem; border-radius: 14px; overflow: hidden; border: 2px solid var(--musa-lilac); }
-    .scan-result-card { display: none; border: 2px solid var(--success); background: #ecfdf3; border-radius: 16px; padding: 1.2rem; margin-top: 1rem; }
+    .scan-result-card { display: none; border: 2px solid var(--success); background: #ecfdf3; border-radius: 16px; padding: 1.1rem; margin-top: 1rem; }
     .scan-result-card.is-error { border-color: var(--danger); background: #fef3f2; }
-    .scan-result-card h3 { color: var(--success); font-size: 1.12rem; margin-bottom: 0.55rem; }
+    .scan-result-card h3 { color: var(--success); font-size: 1.08rem; margin-bottom: 0.5rem; }
     .scan-result-card.is-error h3 { color: var(--danger); }
-    .scan-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; font-size: 0.9rem; margin-bottom: 1rem; }
+    .scan-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem 0.9rem; font-size: 0.88rem; margin-bottom: 0.9rem; }
     @media (max-width: 560px) { .scan-info-grid { grid-template-columns: 1fr; } }
 
-    body { background-image: linear-gradient(180deg, #f8f2fa 0, var(--musa-cream) 24rem); }
-    :where(.admin-main, .modal-box, .card-body, .card-collapsible, .prop-card, .post-item) { min-width: 0; max-width: 100%; }
-    :where(.summary-title, .topbar-brand, .aviso-title, .aviso-body, .post-item h3, .prop-detail-block, .card-desc, .chat-bubble, .chat-header) { overflow-wrap: anywhere; }
-    .btn { max-width: 100%; min-width: 0; white-space: normal; line-height: 1.35; box-shadow: 0 5px 14px rgba(74, 20, 92, 0.12); transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
-    .btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(74, 20, 92, 0.18); }
-    .btn.outline:hover { background: var(--musa-lilac-soft); }
-    .btn:active { transform: translateY(0); }
-    button, a.btn, label.btn { touch-action: manipulation; }
-    .form-group input:disabled, .form-group textarea:disabled { color: #382d3e; opacity: 1; }
-    .form-row > *, .form-row-3 > *, .section-toolbar > *, .post-item-actions > * { min-width: 0; }
-    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--musa-blue); outline-offset: 2px; }
-
-    @media (max-width: 680px) {
-      .topbar { padding: 0.75rem 1rem; }
-      .header-logos img { height: 28px; }
-      .topbar-left { width: 100%; }
-      .topbar-actions { width: 100%; flex: 0 0 100%; justify-content: space-between; }
-      .topbar-actions > .btn, .topbar-actions > .notif-pill-btn { flex: 1 1 auto; }
-      .admin-menu-dropdown { flex: 1 1 auto; }
-      #admin-menu-trigger { width: 100%; justify-content: center; }
-      .admin-menu-panel { left: auto; right: 0; width: min(20rem, calc(100vw - 1.5rem)); min-width: 0; }
-      .admin-main { padding: 0 0.75rem; margin-top: 1.1rem; }
-      .card-section-heading { padding: 1rem 1.1rem; }
-      .card-body { padding: 1rem 1rem 1.15rem; }
-      .modal-backdrop { padding: 0.5rem; }
-      .modal-box { max-height: 92vh; padding: 1rem; }
-      .aviso-card { padding: 1.35rem 0.95rem 1rem; }
-      .aviso-floating-badge { right: 14px; font-size: 0.75rem; padding: 0.25rem 1.1rem; }
-      .section-toolbar > .btn, .post-item-actions > .btn, .img-slot-actions > .btn, .img-slot-actions > label.btn { flex: 1 1 100%; }
-    }
-    @media (max-width: 900px) {
-      #prop-form .form-row-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      #prop-form .form-row-3 .form-group:last-child { grid-column: 1 / -1; }
-    }
-    @media (max-width: 680px) {
-      #prop-form .form-row-3 { grid-template-columns: minmax(0, 1fr); }
-      #prop-form .form-row-3 .form-group:first-child, #prop-form .form-row-3 .form-group:last-child { grid-column: auto; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    .moderation-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+    @media (max-width: 600px) {
+      .topbar { padding: 0.65rem 0.8rem; }
+      .header-logos img { height: 26px; }
+      .topbar-brand { font-size: 1.08rem; }
+      .role-pill-btn { padding: 0.36rem 0.72rem; font-size: 0.72rem; }
+      .topbar-avatar-btn { width: 36px; height: 36px; font-size: 0.82rem; }
+      .admin-main { padding: 0 0.7rem; }
+      .card-body { padding: 0.95rem; }
     }
   </style>
   <link rel="stylesheet" href="preview-mobile.css">
@@ -508,7 +507,7 @@
   <div id="login-view" class="login-wrap">
     <div class="login-card">
       <h1 class="display-title">MUSA LA SALLE BAJÍO</h1>
-      <p class="login-sub">Acceso exclusivo para líderes, miembros y administración de MUSA La Salle Bajío.</p>
+      <p class="login-sub">Acceso exclusivo para líderes, miembros, maestros y administración de MUSA La Salle Bajío.</p>
       <form id="login-form">
         <div class="form-group">
           <label for="login-email">Correo registrado</label>
@@ -570,7 +569,7 @@
     </div>
   </div>
 
-  <!-- POP-UP PUBLICAR AVISO / ACTIVIDAD INTERNA (CON CONSTRUCTOR ESTILO FORMS) -->
+  <!-- POP-UP PUBLICAR AVISO / ACTIVIDAD INTERNA (CON IMAGEN Y CONSTRUCTOR FORMS) -->
   <div id="aviso-modal" class="modal-backdrop">
     <div class="modal-box" style="max-width:680px;">
       <div class="modal-header">
@@ -585,7 +584,7 @@
           <select id="aviso-prioridad" required>
             <option value="normal">Aviso normal</option>
             <option value="importante">Aviso importante (resaltado)</option>
-            <option value="evento_interno">Actividad (con registro y asistencia QR por credencial)</option>
+            <option value="evento_interno">Actividad interna (con registro y asistencia QR por credencial)</option>
           </select>
         </div>
         <div id="aviso-evento-fields" style="display:none;">
@@ -599,6 +598,17 @@
           </div>
         </div>
         <div class="form-group"><label for="aviso-contenido">Mensaje / Detalles</label><textarea id="aviso-contenido" rows="3" required placeholder="Escribe aquí el comunicado o detalles de la actividad..."></textarea></div>
+
+        <!-- IMAGEN OPCIONAL PARA AVISOS Y ACTIVIDADES -->
+        <div class="form-group">
+          <label>Imagen del aviso o actividad (opcional)</label>
+          <div class="img-preview-box" id="aviso-img-preview" style="max-width:240px; height:160px; margin-bottom:0.55rem;">Sin imagen</div>
+          <div class="img-slot-actions" style="margin-bottom:0.45rem;">
+            <label class="btn outline small" style="cursor:pointer;">Subir imagen<input type="file" id="aviso-img-file" accept="image/*" style="display:none;" /></label>
+            <button type="button" class="btn danger small" id="aviso-img-clear">Quitar imagen</button>
+          </div>
+          <input type="url" id="aviso-img-url" placeholder="O pega un enlace directo (https://...)" />
+        </div>
 
         <!-- CONSTRUCTOR DE FORMULARIO ESTILO GOOGLE FORMS -->
         <div id="aviso-form-builder" class="sub-builder"></div>
@@ -739,6 +749,31 @@
     </div>
   </div>
 
+  <!-- POP-UP REGISTRO MANUAL DE PARTICIPANTE A UNA ACTIVIDAD -->
+  <div id="manual-reg-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 class="display-title" id="manual-reg-title" style="font-size:1.22rem; color:var(--musa-deep-purple);">REGISTRAR PARTICIPANTE MANUALMENTE</h2>
+        <button type="button" class="modal-close" id="close-manual-reg-modal">✕</button>
+      </div>
+      <div id="manual-reg-dup-alert" class="dup-alert-box">ESTE USUARIO YA ESTÁ REGISTRADO</div>
+      <form id="manual-reg-form">
+        <input type="hidden" id="manual-reg-event-id" />
+        <div class="form-row">
+          <div class="form-group"><label for="manual-reg-nombre">Nombre completo</label><input type="text" id="manual-reg-nombre" required autocomplete="off" /></div>
+          <div class="form-group"><label for="manual-reg-correo">Correo electrónico</label><input type="email" id="manual-reg-correo" required autocomplete="off" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="manual-reg-matricula">Matrícula</label><input type="text" id="manual-reg-matricula" required inputmode="numeric" autocomplete="off" /></div>
+          <div class="form-group"><label for="manual-reg-semestre">Semestre</label><input type="text" id="manual-reg-semestre" required placeholder="Ej. 5" /></div>
+        </div>
+        <div class="form-group"><label for="manual-reg-programa">Programa académico / Carrera</label><input type="text" id="manual-reg-programa" required placeholder="Ej. Enfermería" /></div>
+        <button type="submit" class="btn" id="manual-reg-submit-btn" style="width:100%; justify-content:center;">Guardar registro</button>
+        <p id="manual-reg-status" class="status-msg"></p>
+      </form>
+    </div>
+  </div>
+
   <!-- POP-UP ANUNCIO DEL CARRUSEL -->
   <div id="anuncio-modal" class="modal-backdrop">
     <div class="modal-box" style="max-width:560px;">
@@ -773,21 +808,51 @@
     </div>
   </div>
 
-  <!-- POP-UP REGISTRAR LÍDER O MIEMBRO MANUALMENTE -->
+  <!-- POP-UP HABILITAR ENCUESTA DE SATISFACCIÓN -->
+  <div id="enable-survey-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="modal-header">
+        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">HABILITAR ENCUESTA DE SATISFACCIÓN</h2>
+        <button type="button" class="modal-close" id="close-enable-survey-modal">✕</button>
+      </div>
+      <p class="card-desc">
+        Si eliges una <strong>actividad abierta</strong>, su página en <code>evento.html</code> mostrará solo el flyer y el botón <em>INICIAR ENCUESTA</em>. Si eliges una <strong>actividad interna</strong>, se publicará automáticamente un aviso importante en el Inicio.
+      </p>
+      <form id="enable-survey-form">
+        <div class="form-group">
+          <label for="survey-activity-select">Selecciona la actividad</label>
+          <select id="survey-activity-select" required></select>
+        </div>
+        <div class="form-group">
+          <label for="survey-eje-select">Tipo / Eje de la actividad (define las 5 preguntas)</label>
+          <select id="survey-eje-select" required>
+            <option value="Intervención creativa">Intervención creativa</option>
+            <option value="Brigada de arteterapia">Brigada de arteterapia</option>
+            <option value="Promoción a la salud">Promoción a la salud</option>
+          </select>
+        </div>
+        <button type="submit" class="btn" id="enable-survey-submit-btn" style="width:100%; justify-content:center;">Habilitar encuesta ahora</button>
+        <p id="enable-survey-status" class="status-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- POP-UP REGISTRAR LÍDER, MIEMBRO O MAESTRO MANUALMENTE -->
   <div id="team-modal" class="modal-backdrop">
     <div class="modal-box" style="max-width:620px;">
       <div class="modal-header">
-        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">REGISTRAR LÍDER O MIEMBRO MANUALMENTE</h2>
+        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">REGISTRAR INTEGRANTE MANUALMENTE</h2>
         <button type="button" class="modal-close" id="close-team-modal">✕</button>
       </div>
-      <p class="card-desc">Crea la cuenta con los mismos datos de <strong>Quiero Unirme</strong> y envía sus credenciales junto con el enlace del grupo de WhatsApp por correo.</p>
+      <p class="card-desc">Crea la cuenta y envía sus credenciales junto con el enlace del grupo de WhatsApp por correo.</p>
+      <div id="team-dup-alert" class="dup-alert-box">ESTE USUARIO YA ESTÁ REGISTRADO</div>
       <form id="team-form">
         <div class="form-row">
-          <div class="form-group"><label for="team-nombre">Nombre completo</label><input type="text" id="team-nombre" required placeholder="Ej. Sofía Martínez López" /></div>
+          <div class="form-group"><label for="team-nombre">Nombre completo</label><input type="text" id="team-nombre" required placeholder="Ej. Sofía Martínez López" autocomplete="off" /></div>
           <div class="form-group"><label for="team-apodo">¿Cómo te gusta que te digan?</label><input type="text" id="team-apodo" required placeholder="Ej. Sofi" /></div>
         </div>
         <div class="form-row-3">
-          <div class="form-group"><label for="team-matricula">Matrícula (uni)</label><input type="text" id="team-matricula" required placeholder="Ej. 123456" inputmode="numeric" /></div>
+          <div class="form-group"><label for="team-matricula">Matrícula (uni)</label><input type="text" id="team-matricula" required placeholder="Ej. 123456" inputmode="numeric" autocomplete="off" /></div>
           <div class="form-group">
             <label for="team-semestre">Semestre actual</label>
             <select id="team-semestre" required>
@@ -795,7 +860,7 @@
               <option value="1">1</option><option value="2">2</option><option value="3">3</option>
               <option value="4">4</option><option value="5">5</option><option value="6">6</option>
               <option value="7">7</option><option value="8">8</option><option value="9">9</option>
-              <option value="10">10</option>
+              <option value="10">10</option><option value="N/A">N/A (Docente / Administrativo)</option>
             </select>
           </div>
           <div class="form-group">
@@ -803,13 +868,15 @@
             <select id="team-rol" required>
               <option value="miembro">Miembro</option>
               <option value="lider">Líder</option>
+              <option value="maestro">Maestro (Solo lectura + Posts)</option>
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label for="team-programa">Programa académico</label>
+          <label for="team-programa">Programa académico / Área</label>
           <select id="team-programa" required>
-            <option value="" disabled selected>Selecciona carrera...</option>
+            <option value="" disabled selected>Selecciona carrera o área...</option>
+            <option value="Coordinación / Jefatura">Coordinación / Jefatura (Maestro)</option>
             <option value="Actuaría">Actuaría</option>
             <option value="Administración de Negocios">Administración de Negocios</option>
             <option value="Arquitectura">Arquitectura</option>
@@ -854,7 +921,7 @@
         </div>
         <div class="form-row">
           <div class="form-group"><label for="team-whatsapp">Contacto (WhatsApp)</label><input type="tel" id="team-whatsapp" required placeholder="Ej. 477 123 4567" /></div>
-          <div class="form-group"><label for="team-correo">Correo electrónico</label><input type="email" id="team-correo" required placeholder="tu.correo@ejemplo.com" /></div>
+          <div class="form-group"><label for="team-correo">Correo electrónico</label><input type="email" id="team-correo" required placeholder="tu.correo@ejemplo.com" autocomplete="off" /></div>
         </div>
         <button type="submit" class="btn" id="team-submit-btn" style="width:100%; justify-content:center;">Crear cuenta y enviar por correo</button>
         <p id="team-status" class="status-msg"></p>
@@ -887,6 +954,7 @@
             <select id="em-rol">
               <option value="miembro">Miembro</option>
               <option value="lider">Líder</option>
+              <option value="maestro">Maestro</option>
             </select>
           </div>
         </div>
@@ -900,145 +968,164 @@
     </div>
   </div>
 
-  <!-- PANEL ADMIN -->
+  <!-- MODALES DE DETALLE, INSCRITOS Y ESCÁNER -->
+  <div id="prop-detail-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header"><h2 class="display-title" style="font-size:1.35rem; color:var(--musa-deep-purple);" id="prop-modal-title">DETALLE DE PROPUESTA</h2><button type="button" class="modal-close" id="close-prop-modal">✕</button></div>
+      <div id="prop-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="registrations-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header"><h2 class="display-title" style="font-size:1.35rem; color:var(--musa-deep-purple);" id="reg-modal-title">INSCRITOS AL EVENTO</h2><button type="button" class="modal-close" id="close-reg-modal">✕</button></div>
+      <div id="reg-modal-body">Cargando inscritos...</div>
+    </div>
+  </div>
+
+  <div id="scanner-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="modal-header"><h2 class="display-title" style="font-size:1.3rem; color:var(--musa-deep-purple);" id="scanner-modal-title">ESCANEAR QR DE ASISTENCIA</h2><button type="button" class="modal-close" id="close-scanner-modal">✕</button></div>
+      <div id="qr-reader"></div>
+      <div id="scan-result-card" class="scan-result-card">
+        <h3 id="scan-result-title"></h3>
+        <div id="scan-result-info" class="scan-info-grid"></div>
+        <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+          <button type="button" class="btn success small" id="scan-next-btn">Siguiente</button>
+          <button type="button" class="btn danger small" id="scan-undo-btn" style="display:none;">Desmarcar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- PANEL PRINCIPAL DEL PORTAL MUSA -->
   <div id="admin-view" style="display:none;">
+
+    <!-- HEADER ESTÁTICO -->
     <header class="topbar">
       <div class="topbar-left">
+        <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Abrir menú">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span class="hamburger-dot" id="hamburger-dot">0</span>
+        </button>
+
         <a href="index.html" class="header-logos">
           <img id="admin-header-logo-musa" alt="MUSA" style="display:none;" />
           <img id="admin-header-logo-grupos" alt="Grupos Estudiantiles" style="display:none;" />
-          <span class="topbar-brand" id="admin-brand-fallback">PANEL MUSA</span>
+          <span class="topbar-brand" id="admin-brand-fallback">Portal MUSA</span>
         </a>
-        <span class="user-chip">
-          <span class="user-avatar-sm" id="topbar-avatar">M</span>
-          <span id="topbar-user-name"></span>
-        </span>
-        <span class="role-badge" id="topbar-role-badge"></span>
       </div>
 
-      <div class="topbar-actions">
+      <div class="topbar-right">
         <button type="button" class="notif-pill-btn" id="notif-trigger-btn">
           <span>Notificaciones</span>
           <span class="notif-pill-count" id="notif-badge-count">0</span>
         </button>
 
-        <button type="button" class="btn outline small topbar-chat-btn" id="topbar-chat-btn">Chat</button>
+        <button type="button" class="role-pill-btn role-miembro" id="topbar-role-btn" title="Ir a Mi Perfil">
+          Miembro
+        </button>
 
-        <div class="admin-menu-dropdown" id="admin-menu-dropdown">
-          <button type="button" class="btn small" id="admin-menu-trigger">
-            Menú <span id="menu-total-notif" class="notif-dot" style="display:none;">0</span> ▾
-          </button>
-          <div class="admin-menu-panel" id="main-tabs">
-            <div class="menu-group-title">Principal</div>
-            <button type="button" class="menu-nav-btn" data-tab="avisos" id="tab-btn-avisos">Inicio</button>
-
-            <div class="menu-group-title">Actividades y Propuestas</div>
-            <button type="button" class="menu-nav-btn" data-tab="actividades" id="tab-btn-actividades">Próximas Actividades</button>
-            <button type="button" class="menu-nav-btn" data-tab="propuestas" id="tab-btn-propuestas">
-              <span id="tab-propuestas-label">Propuestas</span>
-              <span id="prop-notif-dot" class="notif-dot" style="display:none;">0</span>
-            </button>
-
-            <div class="menu-group-title" id="menu-grp-sitio">Sitio y Contenido</div>
-            <button type="button" class="menu-nav-btn" data-tab="imagenes" id="tab-btn-imagenes">Imágenes del sitio</button>
-            <button type="button" class="menu-nav-btn" data-tab="blog" id="tab-btn-blog">Publicaciones del Blog</button>
-
-            <div class="menu-group-title">Equipo y Cuenta</div>
-            <button type="button" class="menu-nav-btn" data-tab="equipo" id="tab-btn-equipo">
-              <span>Equipo MUSA</span>
-              <span id="equipo-notif-dot" class="notif-dot" style="display:none;">0</span>
-            </button>
-            <button type="button" class="menu-nav-btn" data-tab="perfil" id="tab-btn-perfil">Mi Perfil y Credencial</button>
-            <a href="https://correo.somosmusa.com.mx" target="_blank" rel="noopener" class="menu-nav-btn" id="tab-btn-correo">CORREO MUSA ↗</a>
-
-            <hr style="border:none; border-top:1px solid var(--musa-lilac-soft); margin:0.25rem 0;">
-            <a href="index.html" target="_blank" rel="noopener" class="menu-nav-btn">Ver sitio ↗</a>
-            <button type="button" class="menu-nav-btn" id="logout-btn" style="color:var(--danger);">Cerrar sesión</button>
-          </div>
-        </div>
+        <button type="button" class="topbar-avatar-btn" id="topbar-avatar-btn" title="Ir a Mi Perfil" aria-label="Mi Perfil">
+          M
+        </button>
       </div>
     </header>
 
+    <!-- MENÚ LATERAL IZQUIERDO (DESPLEGABLE) -->
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside class="side-drawer" id="side-drawer" aria-label="Menú lateral">
+      <div class="drawer-header">
+        <div class="drawer-user-info">
+          <span class="drawer-user-name" id="drawer-user-name">Integrante MUSA</span>
+          <span class="role-pill-btn role-miembro" id="drawer-role-badge" style="width:fit-content; padding:0.2rem 0.65rem; font-size:0.7rem; cursor:default;">Miembro</span>
+        </div>
+        <button type="button" class="modal-close" id="close-drawer-btn" aria-label="Cerrar menú">✕</button>
+      </div>
+
+      <div class="menu-group-title">Gestión y Evaluación</div>
+      <button type="button" class="menu-nav-btn" data-tab="propuestas" id="tab-btn-propuestas">
+        <span id="tab-propuestas-label">Propuestas</span>
+        <span id="prop-notif-dot" class="notif-dot" style="display:none;">0</span>
+      </button>
+      <button type="button" class="menu-nav-btn" data-tab="metricas" id="tab-btn-metricas" style="display:none;">
+        <span>Métricas y Encuestas</span>
+      </button>
+
+      <div class="menu-group-title" id="menu-grp-sitio">Sitio y Contenido</div>
+      <button type="button" class="menu-nav-btn" data-tab="imagenes" id="tab-btn-imagenes" style="display:none;">
+        <span>Imágenes del sitio</span>
+      </button>
+      <button type="button" class="menu-nav-btn" data-tab="blog" id="tab-btn-blog">
+        <span>Publicaciones del Blog</span>
+      </button>
+
+      <div class="menu-group-title">Equipo y Cuenta</div>
+      <button type="button" class="menu-nav-btn" data-tab="equipo" id="tab-btn-equipo" style="display:none;">
+        <span>Equipo MUSA</span>
+        <span id="equipo-notif-dot" class="notif-dot" style="display:none;">0</span>
+      </button>
+      <button type="button" class="menu-nav-btn" data-tab="perfil" id="tab-btn-perfil">
+        <span>Mi Perfil y Credencial</span>
+      </button>
+      <a href="https://correo.somosmusa.com.mx" target="_blank" rel="noopener" class="menu-nav-btn" id="tab-btn-correo">
+        <span>CORREO MUSA ↗</span>
+      </a>
+
+      <hr style="border:none; border-top:1px solid var(--musa-lilac-soft); margin:0.5rem 0;">
+      <a href="index.html" target="_blank" rel="noopener" class="menu-nav-btn">
+        <span>Ver sitio público ↗</span>
+      </a>
+      <button type="button" class="menu-nav-btn" id="logout-btn" style="color:var(--danger);">
+        <span>Cerrar sesión</span>
+      </button>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
     <main class="admin-main">
-      <!-- PESTAÑA 0: INICIO -->
+
+      <!-- PESTAÑA 1: INICIO (POSTS + AVISOS + ACTIVIDADES INTERNAS) -->
       <section id="tab-avisos" class="panel-section">
-        <section class="card-collapsible">
-          <h2 class="card-section-heading"><span class="summary-title">INICIO</span></h2>
-          <div class="card-body">
-            <div class="section-toolbar">
-              <p class="card-desc" style="margin-bottom:0;">Comunicados de MUSA La Salle Bajío, actividades internas y avisos nacionales vigentes.</p>
-              <button type="button" class="btn small" id="open-aviso-modal-btn" style="display:none;">+ Publicar aviso / actividad</button>
+        <!-- BARRA "COMPARTE ALGO..." -->
+        <div class="composer-card">
+          <form id="composer-form">
+            <div class="composer-row">
+              <span class="aviso-avatar" id="composer-avatar">M</span>
+              <input type="text" id="composer-text" class="composer-input" placeholder="Comparte algo con la comunidad MUSA..." maxlength="1000" />
+              <label class="btn outline small" style="cursor:pointer; margin:0;">
+                Imagen
+                <input type="file" id="composer-img-file" accept="image/*" style="display:none;" />
+              </label>
+              <button type="submit" class="btn small" id="composer-submit-btn">Publicar</button>
             </div>
-            <div id="avisos-list">Cargando avisos...</div>
-          </div>
-        </section>
-      </section>
-
-      <!-- PESTAÑA CHAT INTERNO -->
-      <section id="tab-chat" class="panel-section">
-        <section class="card-collapsible">
-          <h2 class="card-section-heading"><span class="summary-title">CHAT INTERNO MUSA</span></h2>
-          <div class="card-body">
-            <p class="card-desc">Espacio de comunicación oficial para coordinación de actividades, propuestas y asuntos internos de MUSA.</p>
-            <div class="chat-layout">
-              <div class="chat-sidebar-wrap">
-                <input type="search" id="chat-search-input" class="chat-search-input" placeholder="Buscar integrante..." autocomplete="off" />
-                <div class="chat-sidebar" id="chat-contacts-list">
-                  <p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Cargando integrantes...</p>
-                </div>
-              </div>
-              <div class="chat-window">
-                <div class="chat-header" id="chat-active-header">Selecciona una conversación</div>
-                <div class="chat-messages" id="chat-messages-box">
-                  <p style="color:var(--text-muted); font-size:0.88rem; margin:auto; text-align:center;">
-                    Elige a cualquier integrante de MUSA en la lista para conversar o revisar notificaciones automáticas de propuestas.
-                  </p>
-                </div>
-                <form class="chat-input-bar" id="chat-send-form" style="display:none;">
-                  <input type="text" id="chat-message-input" required maxlength="600" placeholder="Escribe un mensaje sobre asuntos de MUSA..." />
-                  <button type="submit" class="btn small">Enviar</button>
-                </form>
-              </div>
+            <div class="composer-img-preview" id="composer-img-preview">
+              <img id="composer-img-preview-src" alt="Vista previa" />
+              <button type="button" class="composer-img-remove" id="composer-img-remove" aria-label="Quitar imagen">✕</button>
             </div>
+            <p id="composer-status" class="status-msg" style="margin-top:0.45rem;"></p>
+          </form>
+
+          <!-- ACCIONES EXCLUSIVAS MÁSTER / LÍDER -->
+          <div class="composer-leader-bar" id="composer-leader-bar">
+            <button type="button" class="btn small" id="open-aviso-modal-btn">+ Publicar aviso / actividad</button>
           </div>
-        </section>
+        </div>
+
+        <!-- FEED COMBINADO -->
+        <div id="avisos-list">Cargando publicaciones y avisos...</div>
       </section>
 
-      <!-- PESTAÑA 1: IMÁGENES -->
-      <section id="tab-imagenes" class="panel-section">
-        <section class="card-collapsible">
-          <h2 class="card-section-heading"><span class="summary-title">IMÁGENES Y LOGOS DEL MICROSITIO</span></h2>
-          <div class="card-body">
-            <p class="card-desc">Sube los logos de los headers y las fotografías del sitio. Al finalizar, presiona <strong>Guardar imágenes</strong>.</p>
-            <div class="images-grid" id="images-grid"></div>
-            <button type="button" class="btn" id="save-images-btn">Guardar imágenes</button>
-            <p id="images-status" class="status-msg"></p>
-          </div>
-        </section>
-      </section>
-
-      <!-- PESTAÑA 2: BLOG -->
-      <section id="tab-blog" class="panel-section">
-        <section class="card-collapsible">
-          <h2 class="card-section-heading"><span class="summary-title">PUBLICACIONES DEL BLOG</span></h2>
-          <div class="card-body">
-            <div class="section-toolbar">
-              <p class="card-desc" style="margin-bottom:0;">Crónicas y publicaciones de MUSA La Salle Bajío.</p>
-              <button type="button" class="btn small" id="open-post-modal-btn" style="display:none;">+ Nueva publicación</button>
-            </div>
-            <div id="posts-admin-list">Cargando publicaciones...</div>
-          </div>
-        </section>
-      </section>
-
-      <!-- PESTAÑA 3: PRÓXIMAS ACTIVIDADES -->
+      <!-- PESTAÑA 2: PRÓXIMAS ACTIVIDADES -->
       <section id="tab-actividades" class="panel-section">
         <section class="card-collapsible">
-          <h2 class="card-section-heading"><span class="summary-title">ACTIVIDADES PUBLICADAS Y ANUNCIOS</span></h2>
+          <h2 class="card-section-heading"><span class="summary-title">PRÓXIMAS ACTIVIDADES Y ANUNCIOS</span></h2>
           <div class="card-body">
-            <div class="section-toolbar" id="actividades-leader-actions" style="display:none;">
-              <p class="card-desc" style="margin-bottom:0;">Gestiona eventos, cupos, formularios de registro, pases de asistencia y anuncios del carrusel.</p>
-              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <div class="section-toolbar">
+              <p class="card-desc" style="margin-bottom:0;">Consulta espacios disponibles y registra participantes manualmente. El pase de lista se gestiona desde su sección dedicada.</p>
+              <div id="actividades-leader-actions" style="display:none; gap:0.5rem; flex-wrap:wrap;">
                 <button type="button" class="btn small" id="open-ev-modal-btn">+ Nueva actividad</button>
                 <button type="button" class="btn outline small" id="open-anuncio-modal-btn">+ Anuncio carrusel</button>
               </div>
@@ -1049,13 +1136,111 @@
         </section>
       </section>
 
-      <!-- PESTAÑA 4: PROPUESTAS -->
+      <!-- PESTAÑA 3: CHAT INTERNO -->
+      <section id="tab-chat" class="panel-section">
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">CHAT INTERNO MUSA</span></h2>
+          <div class="card-body">
+            <p class="card-desc">Aquí aparecen únicamente tus conversaciones iniciadas. Usa el buscador para encontrar a cualquier integrante y comenzar un nuevo chat.</p>
+            <div class="chat-layout">
+              <div class="chat-sidebar-wrap">
+                <input type="search" id="chat-search-input" class="chat-search-input" placeholder="Buscar integrante para chatear..." autocomplete="off" />
+                <div class="chat-sidebar" id="chat-contacts-list">
+                  <p style="font-size:0.84rem; color:var(--text-muted); padding:0.5rem;">Cargando conversaciones...</p>
+                </div>
+              </div>
+              <div class="chat-window">
+                <div class="chat-header" id="chat-active-header">Selecciona una conversación</div>
+                <div class="chat-messages" id="chat-messages-box">
+                  <p style="color:var(--text-muted); font-size:0.88rem; margin:auto; text-align:center;">
+                    Elige una conversación activa o busca a un integrante en la barra lateral para iniciar un mensaje.
+                  </p>
+                </div>
+                <form class="chat-input-bar" id="chat-send-form" style="display:none;">
+                  <input type="text" id="chat-message-input" required maxlength="600" placeholder="Escribe un mensaje..." />
+                  <button type="submit" class="btn small">Enviar</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- PESTAÑA 4: PASE DE LISTA (SEPARADA) -->
+      <section id="tab-pase-lista" class="panel-section">
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">PASE DE LISTA · ACTIVIDADES ABIERTAS</span></h2>
+          <div class="card-body">
+            <p class="card-desc">Accede al pase de asistencia (QR o manual) de las actividades registradas. Solo Máster y Líderes pueden consultar la lista completa de asistentes y descargar Excel (.csv).</p>
+            <div id="pase-lista-abiertas-list">Cargando actividades...</div>
+          </div>
+        </section>
+
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">PASE DE LISTA · ACTIVIDADES INTERNAS</span></h2>
+          <div class="card-body">
+            <p class="card-desc">Control de asistencia mediante credencial MUSA para actividades internas publicadas en el Inicio.</p>
+            <div id="pase-lista-internas-list">Cargando actividades internas...</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- PESTAÑA 5: MÉTRICAS Y ENCUESTAS DE SATISFACCIÓN -->
+      <section id="tab-metricas" class="panel-section">
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">MÉTRICAS Y ENCUESTAS DE SATISFACCIÓN</span></h2>
+          <div class="card-body">
+            <div class="section-toolbar">
+              <div style="flex:1; min-width:220px;">
+                <label for="metrics-filter-select" style="display:block; font-size:0.78rem; font-weight:800; color:var(--musa-deep-purple); margin-bottom:0.3rem;">Filtrar resultados por actividad</label>
+                <select id="metrics-filter-select" style="width:100%; max-width:380px; padding:0.58rem 0.85rem; border:1.5px solid var(--musa-lilac); border-radius:12px; background:var(--musa-cream); font-family:inherit; font-size:0.88rem;">
+                  <option value="ALL">Todas las actividades (Global)</option>
+                </select>
+              </div>
+              <div id="metricas-leader-actions" style="display:none; gap:0.5rem; flex-wrap:wrap;">
+                <button type="button" class="btn small" id="open-enable-survey-btn">+ Habilitar encuesta</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-val" id="kpi-total-resp">0</div>
+                <div class="kpi-lbl">Encuestas respondidas</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-val" id="kpi-prom-global">0.0</div>
+                <div class="kpi-lbl">Promedio general (de 5)</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-val" id="kpi-recom">0%</div>
+                <div class="kpi-lbl">Satisfacción alta (4–5 ★)</div>
+              </div>
+            </div>
+
+            <div class="chart-box">
+              <canvas id="metrics-chart"></canvas>
+            </div>
+
+            <div id="metrics-active-surveys-wrap" style="margin-bottom:1.25rem;">
+              <h3 style="font-size:0.95rem; color:var(--musa-deep-purple); margin-bottom:0.6rem;">Encuestas habilitadas actualmente</h3>
+              <div id="metrics-active-surveys-list"></div>
+            </div>
+
+            <div>
+              <h3 style="font-size:0.95rem; color:var(--musa-deep-purple); margin-bottom:0.6rem;">Registros de encuestas (anónimos)</h3>
+              <div id="metrics-responses-list">Cargando métricas...</div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- PESTAÑA 6: PROPUESTAS -->
       <section id="tab-propuestas" class="panel-section">
         <div id="propuestas-master-view" style="display:none;">
           <section class="card-collapsible">
             <h2 class="card-section-heading"><span class="summary-title">SEGUIMIENTO DE PROPUESTAS DEL EQUIPO</span></h2>
             <div class="card-body">
-              <p class="card-desc">Líderes y Administración pueden actualizar el estatus (incluyendo Jefatura de Grupos Estudiantiles) y registrar observaciones.</p>
+              <p class="card-desc">Seguimiento de propuestas enviadas por integrantes de MUSA.</p>
               <div id="master-propuestas-list">Cargando...</div>
             </div>
           </section>
@@ -1103,7 +1288,7 @@
                 </div>
                 <div class="form-row">
                   <div class="form-group"><label for="prop-fechas">Fechas propuestas (tentativas)</label><input type="text" id="prop-fechas" required placeholder="Sujeto a disponibilidad del espacio" /></div>
-                  <div class="form-group"><label for="prop-lugar">Lugar requerido (tentativo)</label><input type="text" id="prop-lugar" required placeholder="Ej. Aula Magna, Salón de los Cristales, Universum..." /></div>
+                  <div class="form-group"><label for="prop-lugar">Lugar requerido (tentativo)</label><input type="text" id="prop-lugar" required placeholder="Ej. Aula Magna, Salón de los Cristales..." /></div>
                 </div>
 
                 <div class="form-section-title">3. Justificación y objetivos</div>
@@ -1116,26 +1301,26 @@
                     <option value="Brigada de arteterapia">Brigada de arteterapia</option>
                   </select>
                 </div>
-                <div class="form-group"><label for="prop-objetivo">Objetivo general de la propuesta (claro, medible y conciso)</label><textarea id="prop-objetivo" rows="2" required></textarea></div>
-                <div class="form-group"><label for="prop-justificacion">Justificación (relevancia y alineación con Salud, Arte y Promoción de la Salud)</label><textarea id="prop-justificacion" rows="3" required></textarea></div>
+                <div class="form-group"><label for="prop-objetivo">Objetivo general de la propuesta</label><textarea id="prop-objetivo" rows="2" required></textarea></div>
+                <div class="form-group"><label for="prop-justificacion">Justificación</label><textarea id="prop-justificacion" rows="3" required></textarea></div>
                 <div class="form-row">
                   <div class="form-group"><label for="prop-poblacion">Población objetivo</label><input type="text" id="prop-poblacion" required placeholder="Miembros de MUSA, estudiantes, asilos, hospitales..." /></div>
-                  <div class="form-group"><label for="prop-asistentes">Número de asistentes esperados (estimación)</label><input type="text" id="prop-asistentes" required placeholder="Ej. 30 - 45 personas" /></div>
+                  <div class="form-group"><label for="prop-asistentes">Número de asistentes esperados</label><input type="text" id="prop-asistentes" required placeholder="Ej. 30 - 45 personas" /></div>
                 </div>
 
                 <div class="form-section-title">4. Metodología y recursos</div>
-                <div class="form-group"><label for="prop-descripcion">Descripción detallada de la actividad (estructura, fases, temas y metodología)</label><textarea id="prop-descripcion" rows="4" required></textarea></div>
-                <div class="form-group"><label for="prop-cronograma">Cronograma de organización (fechas clave)</label><textarea id="prop-cronograma" rows="3" required></textarea></div>
+                <div class="form-group"><label for="prop-descripcion">Descripción detallada de la actividad</label><textarea id="prop-descripcion" rows="4" required></textarea></div>
+                <div class="form-group"><label for="prop-cronograma">Cronograma de organización</label><textarea id="prop-cronograma" rows="3" required></textarea></div>
                 <div class="form-row">
-                  <div class="form-group"><label for="prop-rec-humanos">Recursos humanos</label><textarea id="prop-rec-humanos" rows="2" required placeholder="Ej. 1 ponente, 2 voluntarios de staff, 1 moderador"></textarea></div>
-                  <div class="form-group"><label for="prop-rec-materiales">Recursos materiales / técnicos</label><textarea id="prop-rec-materiales" rows="2" required placeholder="Ej. Proyector, audio, sillas, rotafolios, material de arte"></textarea></div>
+                  <div class="form-group"><label for="prop-rec-humanos">Recursos humanos</label><textarea id="prop-rec-humanos" rows="2" required></textarea></div>
+                  <div class="form-group"><label for="prop-rec-materiales">Recursos materiales / técnicos</label><textarea id="prop-rec-materiales" rows="2" required></textarea></div>
                 </div>
                 <div class="form-group"><label for="prop-presupuesto">Presupuesto (si aplica)</label><input type="text" id="prop-presupuesto" placeholder="Ej. $0 o desglose estimado $" /></div>
 
                 <div class="form-section-title">5. Indicadores, anexos y observaciones</div>
-                <div class="form-group"><label for="prop-indicadores">Indicadores de evaluación</label><textarea id="prop-indicadores" rows="2" required placeholder="Ej. Encuesta de satisfacción, lista de asistencia, evaluación pre/post"></textarea></div>
-                <div class="form-group"><label for="prop-anexos">Anexos (documentos, imágenes, enlaces, firmas — opcional)</label><textarea id="prop-anexos" rows="2"></textarea></div>
-                <div class="form-group"><label for="prop-observaciones-ro">Observaciones (no editable — comentarios de responsables / Jefatura)</label><textarea id="prop-observaciones-ro" rows="2" disabled placeholder="Sin observaciones registradas aún."></textarea></div>
+                <div class="form-group"><label for="prop-indicadores">Indicadores de evaluación</label><textarea id="prop-indicadores" rows="2" required></textarea></div>
+                <div class="form-group"><label for="prop-anexos">Anexos (opcional)</label><textarea id="prop-anexos" rows="2"></textarea></div>
+                <div class="form-group"><label for="prop-observaciones-ro">Observaciones (no editable)</label><textarea id="prop-observaciones-ro" rows="2" disabled placeholder="Sin observaciones registradas aún."></textarea></div>
 
                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
                   <button type="submit" class="btn" id="prop-submit-btn">Enviar propuesta</button>
@@ -1153,7 +1338,34 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 5: EQUIPO MUSA -->
+      <!-- PESTAÑA 7: IMÁGENES -->
+      <section id="tab-imagenes" class="panel-section">
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">IMÁGENES Y LOGOS DEL MICROSITIO</span></h2>
+          <div class="card-body">
+            <p class="card-desc">Sube los logos de los headers y las fotografías del sitio. Al finalizar, presiona <strong>Guardar imágenes</strong>.</p>
+            <div class="images-grid" id="images-grid"></div>
+            <button type="button" class="btn" id="save-images-btn">Guardar imágenes</button>
+            <p id="images-status" class="status-msg"></p>
+          </div>
+        </section>
+      </section>
+
+      <!-- PESTAÑA 8: BLOG -->
+      <section id="tab-blog" class="panel-section">
+        <section class="card-collapsible">
+          <h2 class="card-section-heading"><span class="summary-title">PUBLICACIONES DEL BLOG</span></h2>
+          <div class="card-body">
+            <div class="section-toolbar">
+              <p class="card-desc" style="margin-bottom:0;">Crónicas y publicaciones de MUSA La Salle Bajío.</p>
+              <button type="button" class="btn small" id="open-post-modal-btn" style="display:none;">+ Nueva publicación</button>
+            </div>
+            <div id="posts-admin-list">Cargando publicaciones...</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- PESTAÑA 9: EQUIPO MUSA -->
       <section id="tab-equipo" class="panel-section">
         <section class="card-collapsible" id="pwd-requests-card" style="display:none; border-color:var(--warning);">
           <h2 class="card-section-heading"><span class="summary-title" style="color:var(--warning);">SOLICITUDES DE CAMBIO DE CONTRASEÑA</span></h2>
@@ -1163,19 +1375,19 @@
         <section class="card-collapsible" id="nuevos-miembros-card">
           <h2 class="card-section-heading"><span class="summary-title">NUEVOS MIEMBROS <span id="nuevos-badge-count" class="notif-dot" style="display:none;">0</span></span></h2>
           <div class="card-body">
-            <p class="card-desc">Estudiantes registrados desde <strong>Quiero Unirme</strong>. Permanecerán aquí hasta que presiones <strong>Enviar Credenciales</strong>.</p>
+            <p class="card-desc">Estudiantes registrados desde <strong>Quiero Unirme</strong>.</p>
             <div id="nuevos-miembros-list">Cargando...</div>
           </div>
         </section>
 
-        <details class="card-collapsible" id="team-registered-details">
+        <details class="card-collapsible" id="team-registered-details" open>
           <summary class="card-section-heading">
-            <span class="summary-title">LÍDERES Y MIEMBROS REGISTRADOS</span>
+            <span class="summary-title">INTEGRANTE, LÍDERES Y MAESTROS REGISTRADOS</span>
             <span class="collapse-indicator">Abrir / Cerrar</span>
           </summary>
           <div class="card-body">
-            <div class="section-toolbar">
-              <button type="button" class="btn small" id="open-team-modal-btn">+ Registrar líder o miembro</button>
+            <div class="section-toolbar" id="team-leader-actions">
+              <button type="button" class="btn small" id="open-team-modal-btn">+ Registrar integrante</button>
               <button type="button" class="btn success small" id="download-team-csv-btn">Descargar padrón Excel (.csv)</button>
             </div>
             <div id="team-admin-list">Cargando...</div>
@@ -1188,7 +1400,7 @@
         </section>
       </section>
 
-      <!-- PESTAÑA 6: MI PERFIL + CREDENCIAL LOCAL -->
+      <!-- PESTAÑA 10: MI PERFIL + CREDENCIAL LOCAL -->
       <section id="tab-perfil" class="panel-section">
         <section class="card-collapsible">
           <h2 class="card-section-heading"><span class="summary-title">MI PERFIL Y CREDENCIAL LOCAL</span></h2>
@@ -1219,9 +1431,7 @@
 
               <div>
                 <div class="sede-cred-card" id="sede-cred-card">
-                  <div class="sede-cred-top">
-                    <h3>MUSA LA SALLE BAJÍO</h3>
-                  </div>
+                  <div class="sede-cred-top"><h3>MUSA LA SALLE BAJÍO</h3></div>
                   <div class="sede-cred-foto" id="sede-cred-foto">M</div>
                   <div class="sede-cred-body">
                     <div class="sede-cred-name" id="sede-cred-nombre">Integrante MUSA</div>
@@ -1254,36 +1464,26 @@
         </section>
       </section>
     </main>
-  </div>
 
-  <!-- MODALES -->
-  <div id="prop-detail-modal" class="modal-backdrop">
-    <div class="modal-box">
-      <div class="modal-header"><h2 class="display-title" style="font-size:1.35rem; color:var(--musa-deep-purple);" id="prop-modal-title">DETALLE DE PROPUESTA</h2><button type="button" class="modal-close" id="close-prop-modal">✕</button></div>
-      <div id="prop-modal-body"></div>
-    </div>
-  </div>
-
-  <div id="registrations-modal" class="modal-backdrop">
-    <div class="modal-box">
-      <div class="modal-header"><h2 class="display-title" style="font-size:1.35rem; color:var(--musa-deep-purple);" id="reg-modal-title">INSCRITOS AL EVENTO</h2><button type="button" class="modal-close" id="close-reg-modal">✕</button></div>
-      <div id="reg-modal-body">Cargando inscritos...</div>
-    </div>
-  </div>
-
-  <div id="scanner-modal" class="modal-backdrop">
-    <div class="modal-box" style="max-width:540px;">
-      <div class="modal-header"><h2 class="display-title" style="font-size:1.3rem; color:var(--musa-deep-purple);" id="scanner-modal-title">ESCANEAR QR DE ASISTENCIA</h2><button type="button" class="modal-close" id="close-scanner-modal">✕</button></div>
-      <div id="qr-reader"></div>
-      <div id="scan-result-card" class="scan-result-card">
-        <h3 id="scan-result-title"></h3>
-        <div id="scan-result-info" class="scan-info-grid"></div>
-        <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
-          <button type="button" class="btn success small" id="scan-next-btn">Siguiente</button>
-          <button type="button" class="btn danger small" id="scan-undo-btn" style="display:none;">Desmarcar</button>
-        </div>
-      </div>
-    </div>
+    <!-- MENÚ INFERIOR CON ÍCONOS (ATAJOS RÁPIDOS) -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Accesos rápidos">
+      <button type="button" class="bottom-nav-btn is-active" data-tab="avisos" aria-label="Inicio" title="Inicio">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"></path></svg>
+        <span>Inicio</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="actividades" aria-label="Actividades" title="Actividades">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <span>Actividades</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="chat" aria-label="Chat" title="Chat">
+        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+        <span>Chat</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="pase-lista" aria-label="Pase de Lista" title="Pase de Lista">
+        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+        <span>Asistencia</span>
+      </button>
+    </nav>
   </div>
 
   <script type="module" src="./admin.js"></script>
