@@ -15,6 +15,14 @@ const escHtml = (s) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+const normalizarTexto = (txt) =>
+  String(txt || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+
 const comunidadDropdown = document.getElementById("comunidad-dropdown");
 document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
   e.stopPropagation();
@@ -48,12 +56,42 @@ getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
 let currentEvent = null;
 let currentEventId = "";
 let currentOcupadosReal = 0;
+let registradosCache = [];
 let activeDynamicQuestions = [];
 
 const regModal = document.getElementById("reg-modal");
 const progSelect = document.getElementById("reg-programa");
 const progOtroWrap = document.getElementById("reg-programa-otro-wrap");
 const progOtroInput = document.getElementById("reg-programa-otro");
+
+const inpNombre = document.getElementById("reg-nombre");
+const inpCorreo = document.getElementById("reg-correo");
+const inpMatricula = document.getElementById("reg-matricula");
+const dupAlert = document.getElementById("ev-dup-alert");
+const regSubmitBtn = document.getElementById("reg-submit-btn");
+
+function verificarDuplicadoEventoEnVivo() {
+  const nVal = normalizarTexto(inpNombre.value);
+  const cVal = normalizarTexto(inpCorreo.value);
+  const mVal = normalizarTexto(inpMatricula.value);
+
+  const dupNombre = nVal.length >= 4 && registradosCache.some((r) => r.nombreNorm && r.nombreNorm === nVal);
+  const dupCorreo = cVal.length >= 5 && registradosCache.some((r) => r.correo && r.correo === cVal);
+  const dupMat = mVal.length >= 4 && registradosCache.some((r) => r.matricula && r.matricula === mVal);
+
+  inpNombre.classList.toggle("is-dup-error", dupNombre);
+  inpCorreo.classList.toggle("is-dup-error", dupCorreo);
+  inpMatricula.classList.toggle("is-dup-error", dupMat);
+
+  const esDup = dupNombre || dupCorreo || dupMat;
+  dupAlert.classList.toggle("show", esDup);
+  regSubmitBtn.disabled = esDup;
+  return esDup;
+}
+
+inpNombre.addEventListener("input", verificarDuplicadoEventoEnVivo);
+inpCorreo.addEventListener("input", verificarDuplicadoEventoEnVivo);
+inpMatricula.addEventListener("input", verificarDuplicadoEventoEnVivo);
 
 function renderDynamicForm(containerEl, questions = []) {
   if (!containerEl) return;
@@ -129,10 +167,20 @@ function collectDynamicFormAnswers(containerEl, questions = []) {
   return result;
 }
 
-async function obtenerConteoRealInscritos(eventoId) {
+async function cargarRegistrosEvento(eventoId) {
   try {
     const q = query(collection(db, "registros_eventos"), where("eventoId", "==", eventoId));
     const snap = await getDocs(q);
+    const lista = [];
+    snap.forEach((d) => {
+      const data = d.data() || {};
+      lista.push({
+        nombreNorm: normalizarTexto(data.nombre),
+        correo: normalizarTexto(data.correo),
+        matricula: normalizarTexto(data.matricula)
+      });
+    });
+    registradosCache = lista;
     return snap.size;
   } catch (err) {
     console.warn("Error leyendo registros del evento:", err);
@@ -191,6 +239,7 @@ function abrirModalRegistro() {
   document.getElementById("ev-form-header").style.display = "block";
   document.getElementById("ev-reg-form").style.display = "block";
   document.getElementById("reg-status").textContent = "";
+  dupAlert.classList.remove("show");
   regModal.classList.add("open");
 }
 
@@ -269,7 +318,7 @@ async function cargarEvento() {
   try {
     const [snap, ocupados] = await Promise.all([
       getDoc(doc(db, "eventos", currentEventId)),
-      obtenerConteoRealInscritos(currentEventId)
+      cargarRegistrosEvento(currentEventId)
     ]);
 
     if (!snap.exists()) {
@@ -286,6 +335,20 @@ async function cargarEvento() {
     document.documentElement.style.setProperty("--ev-bg", currentEvent.colorFondo || "#fcfbf5");
     document.documentElement.style.setProperty("--ev-accent", currentEvent.colorAcento || "#4a145c");
     document.title = `${currentEvent.titulo || "Evento"} | MUSA La Salle Bajío`;
+
+    // MODO ENCUESTA HABILITADA: SOLO IMAGEN + BOTÓN INICIAR ENCUESTA
+    if (currentEvent.encuestaActiva) {
+      if (currentEvent.flyer) {
+        document.getElementById("survey-flyer-img").src = currentEvent.flyer;
+        document.getElementById("survey-flyer-wrap").style.display = "block";
+      }
+      document.getElementById("survey-start-btn").href = `encuesta.html?tipo=abierta&id=${encodeURIComponent(currentEventId)}`;
+      loading.style.display = "none";
+      document.getElementById("ev-survey-mode").style.display = "flex";
+      return;
+    }
+
+    // MODO NORMAL
     document.getElementById("ev-title").textContent = currentEvent.titulo || "Evento MUSA";
 
     if (currentEvent.flyer) {
@@ -325,16 +388,15 @@ async function cargarEvento() {
 
 document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const btn = document.getElementById("reg-submit-btn");
   const status = document.getElementById("reg-status");
-  btn.disabled = true;
+  regSubmitBtn.disabled = true;
   status.textContent = "Verificando disponibilidad y enviando registro...";
   status.className = "status-msg";
 
   try {
     const [freshSnap, ocupadosActuales] = await Promise.all([
       getDoc(doc(db, "eventos", currentEventId)),
-      obtenerConteoRealInscritos(currentEventId)
+      cargarRegistrosEvento(currentEventId)
     ]);
 
     if (!freshSnap.exists() || freshSnap.data().archivado) {
@@ -343,6 +405,13 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
       document.getElementById("ev-reg-form").style.display = "none";
       return;
     }
+
+    if (verificarDuplicadoEventoEnVivo()) {
+      status.textContent = "ESTE USUARIO YA ESTÁ REGISTRADO.";
+      status.className = "status-msg err";
+      return;
+    }
+
     currentEvent = { ...currentEvent, ...freshSnap.data() };
     currentOcupadosReal = ocupadosActuales;
 
@@ -353,9 +422,9 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
       return;
     }
 
-    const nombre = document.getElementById("reg-nombre").value.trim();
-    const correo = document.getElementById("reg-correo").value.trim();
-    const matricula = document.getElementById("reg-matricula").value.trim();
+    const nombre = inpNombre.value.trim();
+    const correo = inpCorreo.value.trim();
+    const matricula = inpMatricula.value.trim();
     const semestre = document.getElementById("reg-semestre").value;
     const programaFinal = progSelect.value === "__OTRO__" ? progOtroInput.value.trim() : progSelect.value;
 
@@ -374,6 +443,11 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
       registradoEn: Date.now()
     });
 
+    registradosCache.push({
+      nombreNorm: normalizarTexto(nombre),
+      correo: normalizarTexto(correo),
+      matricula: normalizarTexto(matricula)
+    });
     currentOcupadosReal += 1;
     actualizarEstadoCupoUI();
 
@@ -401,6 +475,7 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
     document.getElementById("ev-reg-form").reset();
     progOtroWrap.style.display = "none";
     progOtroInput.required = false;
+    dupAlert.classList.remove("show");
     renderDynamicForm(document.getElementById("ev-extra-questions"), activeDynamicQuestions);
     status.textContent = "";
 
@@ -417,7 +492,7 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
     status.textContent = "No se pudo guardar tu registro. Intenta de nuevo.";
     status.className = "status-msg err";
   } finally {
-    btn.disabled = false;
+    regSubmitBtn.disabled = false;
   }
 });
 
