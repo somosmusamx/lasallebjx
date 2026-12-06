@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nosotros | MUSA La Salle Bajío</title>
+  <link rel="icon" type="image/png" href="./favicon-musa.png" />
+  <link rel="apple-touch-icon" href="./favicon-musa.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="musa-visual.css">
+  <style>
+    :root {
+      --musa-deep-purple: #4a145c;
+      --musa-purple-mid: #732d88;
+      --musa-lilac: #c59cd9;
+      --musa-lilac-soft: #efe5f5;
+      --musa-blue: #7d93c8;
+      --musa-blue-light: #a8c7ee;
+      --musa-cream: #fcfbf5;
+      --text-dark: #1f1627;
+      --text-muted: #4b3f54;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--musa-cream);
+      color: var(--text-dark);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .nosotros-strip {
+      background-color: var(--musa-purple-mid);
+      border-bottom: 3px solid var(--musa-deep-purple);
+      text-align: center;
+      padding: 1.35rem 1.25rem;
+    }
+    .nosotros-strip h1 {
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: clamp(1.85rem, 4.5vw, 2.6rem);
+      color: #ffffff;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.85rem;
+    }
+    .nosotros-strip h1 span {
+      color: var(--musa-blue-light);
+    }
+
+    .nosotros-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .nosotros-tab-btn {
+      background: #ffffff;
+      color: var(--musa-deep-purple);
+      border: 2px solid var(--musa-deep-purple);
+      padding: 0.5rem 1.2rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .nosotros-tab-btn:hover {
+      transform: translateY(-1px);
+      background: var(--musa-lilac-soft);
+    }
+    .nosotros-tab-btn.is-active {
+      background: var(--musa-deep-purple);
+      color: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .nosotros-main {
+      max-width: 960px;
+      width: 100%;
+      margin: 2.25rem auto 3rem;
+      padding: 0 1.25rem;
+      flex: 1;
+    }
+
+    .nosotros-view {
+      display: none;
+      flex-direction: column;
+      gap: 1.65rem;
+    }
+    .nosotros-view.is-active {
+      display: flex;
+    }
+
+    .info-card {
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 2rem;
+      border: 3px solid var(--musa-purple-mid);
+      box-shadow: 0 6px 0 var(--musa-purple-mid);
+    }
+    .info-card.is-blue {
+      border-color: var(--musa-blue);
+      box-shadow: 0 6px 0 var(--musa-blue);
+    }
+    .info-card.is-lilac {
+      border-color: var(--musa-lilac);
+      box-shadow: 0 6px 0 var(--musa-lilac);
+    }
+
+    .info-card h2 {
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: clamp(1.55rem, 3.4vw, 2.05rem);
+      color: var(--musa-purple-mid);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 0.75rem;
+    }
+    .info-card.is-blue h2 { color: var(--musa-blue); }
+    .info-card.is-lilac h2 { color: #9c6ade; }
+
+    .info-card p + p {
+      margin-top: 0.85rem;
+    }
+
+    .valores-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .valor-pill {
+      background: var(--musa-lilac-soft);
+      border: 2px solid var(--musa-lilac);
+      border-radius: 16px;
+      padding: 1rem 1.15rem;
+    }
+    .valor-pill strong {
+      display: block;
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: 1.1rem;
+      color: var(--musa-deep-purple);
+      letter-spacing: 0.03em;
+      margin-bottom: 0.25rem;
+    }
+    .valor-pill span {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 680px) {
+      .info-card {
+        padding: 1.4rem;
+      }
+      .nosotros-tab-btn {
+        font-size: 0.8rem;
+        padding: 0.45rem 0.95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="musa-header-slot"></div>
+
+  <section class="nosotros-strip">
+    <h1 id="nosotros-page-heading">SOBRE <span>NOSOTROS</span></h1>
+    <div class="nosotros-tabs" role="tablist">
+      <button type="button" class="nosotros-tab-btn is-active" data-view="historia">Sobre Nosotros</button>
+      <button type="button" class="nosotros-tab-btn" data-view="mision">Misión y Visión</button>
+      <button type="button" class="nosotros-tab-btn" data-view="responsabilidad">Responsabilidad Social</button>
+    </div>
+  </section>
+
+  <main class="nosotros-main">
+    <!-- VISTA 1: SOBRE NOSOTROS / HISTORIA -->
+    <div class="nosotros-view is-active" id="view-historia">
+      <article class="info-card">
+        <h2 id="nos-hist-titulo">NUESTRA HISTORIA</h2>
+        <div id="nos-hist-texto">
+          <p><strong>MUSA</strong> nace en la Universidad La Salle Bajío (Campus Campestre) como una iniciativa estudiantil impulsada desde la Licenciatura en Enfermería, con la convicción de integrar el arte y la ciencia del cuidado para promover la salud integral.</p>
+          <p>A lo largo de nuestro crecimiento nos consolidamos como un <strong>Grupo Estudiantil de Promoción y Educación en Salud a través de la Arteterapia como Intervención de Enfermería</strong>, abierto a estudiantes de todas las licenciaturas que comparten el compromiso de servir y transformar entornos mediante la creatividad.</p>
+        </div>
+      </article>
+
+      <article class="info-card is-blue">
+        <h2 id="nos-enf-titulo">LIDERAZGO DESDE EL CUIDADO</h2>
+        <div id="nos-enf-texto">
+          <p>Aunque MUSA es un espacio multidisciplinario donde participan integrantes de diversas áreas académicas, su dirección y liderazgo están a cargo de estudiantes de Enfermería.</p>
+          <p>Esto garantiza que cada taller, intervención creativa o brigada comunitaria cuente con sustento teórico, ética del cuidado y un enfoque basado en el Proceso de Atención Enfermero (PAE).</p>
+        </div>
+      </article>
+    </div>
+
+    <!-- VISTA 2: MISIÓN Y VISIÓN -->
+    <div class="nosotros-view" id="view-mision">
+      <article class="info-card">
+        <h2>MISIÓN</h2>
+        <div id="nos-mision-texto">
+          <p>Promover y educar en salud física, mental y emocional mediante la arteterapia como intervención de enfermería, generando espacios seguros, creativos y formativos que fortalezcan el bienestar de la comunidad universitaria y de la sociedad.</p>
+        </div>
+      </article>
+
+      <article class="info-card is-blue">
+        <h2>VISIÓN</h2>
+        <div id="nos-vision-texto">
+          <p>Consolidarnos como un referente universitario y nacional en la integración del arte y la enfermería, honrando nuestras raíces como un <em>Movimiento Universitario de Salud y Artes</em> que inspira la fraternidad, el rigor académico y el cuidado humanizado.</p>
+        </div>
+      </article>
+
+      <article class="info-card is-lilac">
+        <h2>NUESTROS VALORES</h2>
+        <div class="valores-grid" id="nos-valores-grid">
+          <div class="valor-pill"><strong>FRATERNIDAD</strong><span>Construimos comunidad desde la empatía y el acompañamiento cercano.</span></div>
+          <div class="valor-pill"><strong>RIGOR</strong><span>Sustentamos cada intervención en la evidencia y el criterio clínico de enfermería.</span></div>
+          <div class="valor-pill"><strong>RESPONSABILIDAD</strong><span>Actuamos con ética, respeto y compromiso hacia cada participante.</span></div>
+          <div class="valor-pill"><strong>SERVICIO</strong><span>Ponemos nuestros talentos y formación al alcance de quienes más lo necesitan.</span></div>
+        </div>
+      </article>
+    </div>
+
+    <!-- VISTA 3: RESPONSABILIDAD SOCIAL -->
+    <div class="nosotros-view" id="view-responsabilidad">
+      <article class="info-card">
+        <h2 id="nos-resp-titulo">COMPROMISO CON LA COMUNIDAD</h2>
+        <div id="nos-resp-texto">
+          <p>En MUSA entendemos la responsabilidad social como una extensión natural del cuidado. A través de nuestras <strong>Brigadas de Arteterapia</strong> llevamos actividades de expresión artística, música, ludoterapia y risoterapia a casas hogar, asilos, hospitales y espacios comunitarios.</p>
+          <p>Cada brigada se diseña considerando las necesidades específicas de la población atendida, buscando aliviar el estrés, fomentar la interacción positiva y fortalecer el vínculo humano.</p>
+        </div>
+      </article>
+
+      <article class="info-card is-blue">
+        <h2>IMPACTO Y ALIANZAS</h2>
+        <div id="nos-alianzas-texto">
+          <p>Colaboramos con instituciones locales, grupos estudiantiles y profesionales de la salud para multiplicar el alcance de nuestras jornadas de promoción y educación para la salud.</p>
+          <p>Si deseas colaborar con MUSA o proponer una brigada comunitaria, puedes contactarnos desde la sección <strong>¡Colaboremos!</strong> en nuestra página de inicio o escribirnos a <strong>lasallebjx@somosmusa.com.mx</strong>.</p>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <div id="musa-footer-slot"></div>
+
+  <script type="module" src="./musa-layout.js"></script>
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig } from "./config.js";
+
+    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    const VIEW_META = {
+      historia: { heading: 'SOBRE <span>NOSOTROS</span>', title: "Nosotros | MUSA La Salle Bajío", query: "" },
+      mision: { heading: 'MISIÓN Y <span>VISIÓN</span>', title: "Misión y Visión | MUSA La Salle Bajío", query: "?Mision-Vision" },
+      responsabilidad: { heading: 'RESPONSABILIDAD <span>SOCIAL</span>', title: "Responsabilidad Social | MUSA La Salle Bajío", query: "?responsabilidad" }
+    };
+
+    function activarVista(viewKey, updateUrl = false) {
+      const key = VIEW_META[viewKey] ? viewKey : "historia";
+      document.querySelectorAll(".nosotros-view").forEach((v) => v.classList.remove("is-active"));
+      document.getElementById(`view-${key}`)?.classList.add("is-active");
+      document.querySelectorAll(".nosotros-tab-btn").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.view === key);
+      });
+      document.getElementById("nosotros-page-heading").innerHTML = VIEW_META[key].heading;
+      document.title = VIEW_META[key].title;
+      if (updateUrl) {
+        window.history.replaceState({}, "", `nosotros.html${VIEW_META[key].query}`);
+      }
+    }
+
+    document.querySelectorAll(".nosotros-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => activarVista(btn.dataset.view, true));
+    });
+
+    // Detectar parámetro en la URL (?Mision-Vision o ?responsabilidad)
+    const searchLower = window.location.search.toLowerCase();
+    if (searchLower.includes("mision")) activarVista("mision", false);
+    else if (searchLower.includes("responsabilidad")) activarVista("responsabilidad", false);
+    else activarVista("historia", false);
+
+    // Cargar textos editables desde Firestore (sitio/nosotros)
+    function setParrafos(id, texto) {
+      if (!texto) return;
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = `<p>${escHtml(texto).replace(/\n/g, "</p><p>")}</p>`;
+    }
+
+    getDoc(doc(db, "sitio", "nosotros")).then((snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() || {};
+      setParrafos("nos-hist-texto", d.historiaTexto);
+      setParrafos("nos-enf-texto", d.enfermeriaTexto);
+      setParrafos("nos-mision-texto", d.misionTexto);
+      setParrafos("nos-vision-texto", d.visionTexto);
+      setParrafos("nos-resp-texto", d.responsabilidadTexto);
+      setParrafos("nos-alianzas-texto", d.alianzasTexto);
+    }).catch(() => {});
+  </script>
+</body>
+</html>
