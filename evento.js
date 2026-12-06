@@ -205,7 +205,11 @@ function actualizarEstadoCupoUI() {
     if (currentEvent.fecha) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.fecha)}</span>`);
     if (currentEvent.hora) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.hora)}</span>`);
     if (currentEvent.lugar) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.lugar)}</span>`);
-
+    if (currentEvent.otorgaCreditos) {
+      const textoCred = currentEvent.tipoCreditos ? `⭐ ${escHtml(currentEvent.tipoCreditos)}` : "⭐ Otorga créditos";
+      basePills.push(`<span class="ev-pill" style="background:#fef9c3; color:#854d0e; border:1.5px solid #ca8a04;">${textoCred}</span>`);
+    }
+    
     if (tieneCupo) {
       if (lleno) basePills.push(`<span class="ev-pill cupo-full">CUPO LLENO</span>`);
       else if (pocos) basePills.push(`<span class="ev-pill" style="background:#fffaeb; color:#b54708; border:1.5px solid #b54708;">POCOS LUGARES (${disponibles})</span>`);
@@ -236,6 +240,8 @@ function abrirModalRegistro() {
   }
   document.getElementById("ev-success-box").style.display = "none";
   document.getElementById("success-qr-wrap").style.display = "none";
+  const credWarn = document.getElementById("success-creditos-warning");
+  if (credWarn) credWarn.style.display = "none";
   document.getElementById("ev-form-header").style.display = "block";
   document.getElementById("ev-reg-form").style.display = "block";
   document.getElementById("reg-status").textContent = "";
@@ -485,6 +491,10 @@ document.getElementById("ev-reg-form").addEventListener("submit", async (e) => {
     if (requiereQR) {
       document.getElementById("success-qr-img").src = qrUrl;
       document.getElementById("success-qr-wrap").style.display = "block";
+    }
+    const credWarn = document.getElementById("success-creditos-warning");
+    if (credWarn) {
+      credWarn.style.display = currentEvent?.otorgaCreditos ? "block" : "none";
     }
     document.getElementById("ev-success-box").style.display = "block";
   } catch (err) {
