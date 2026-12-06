@@ -325,7 +325,6 @@ async function cargarEvento() {
     document.documentElement.style.setProperty("--ev-accent", currentEvent.colorAcento || "#4a145c");
     document.title = `${currentEvent.titulo || "Evento"} | MUSA La Salle Bajío`;
 
-    // MODO ENCUESTA HABILITADA: SOLO IMAGEN + BOTÓN INICIAR ENCUESTA
     if (currentEvent.encuestaActiva) {
       if (currentEvent.flyer) {
         document.getElementById("survey-flyer-img").src = currentEvent.flyer;
@@ -337,7 +336,6 @@ async function cargarEvento() {
       return;
     }
 
-    // MODO NORMAL
     document.getElementById("ev-title").textContent = currentEvent.titulo || "Evento MUSA";
 
     if (currentEvent.flyer) {
