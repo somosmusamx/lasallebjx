@@ -246,16 +246,42 @@ const renderTarjetaEvento = (ev, esPasada = false) => `
       html += `<div class="empty-card" style="margin-bottom:2rem;">Por el momento no hay próximas actividades programadas. Visita <strong>@musa.lasallebjx</strong> en Instagram para mantenerte actualizado.</div>`;
     }
 
-    // 2. Actividades pasadas (sin encabezados de mes)
+    // 2. Actividades pasadas (carrusel solo de flyers 4:5)
     if (pasadas.length) {
+      const ocultarFlechas = pasadas.length <= 1 ? "is-hidden" : "";
       html += `
         <section class="month-group" style="margin-top:2.5rem; padding-top:1.75rem; border-top:2px dotted #8a7b94;">
-          <h2 class="month-heading" style="color:var(--text-muted);">ACTIVIDADES PASADAS</h2>
-          ${pasadas.map((ev) => renderTarjetaEvento(ev, true)).join("")}
+          <h2 class="month-heading" style="color:var(--musa-deep-purple);">ACTIVIDADES PASADAS</h2>
+          <div class="past-carousel-shell">
+            <button type="button" class="past-carousel-btn ${ocultarFlechas}" id="past-prev-btn" aria-label="Actividad pasada anterior">‹</button>
+            <div class="past-carousel-track" id="past-carousel-track">
+              ${pasadas.map((ev) => `
+                <a href="evento.html?id=${encodeURIComponent(ev.id)}" class="past-flyer-card" title="${(ev.titulo || "Ver actividad").replace(/"/g, "&quot;")}">
+                  ${ev.flyer
+                    ? `<img src="${ev.flyer}" alt="${(ev.titulo || "Flyer de actividad pasada").replace(/"/g, "&quot;")}" loading="lazy" />`
+                    : `<span class="past-flyer-fallback">${ev.titulo || "Actividad MUSA"}</span>`}
+                </a>
+              `).join("")}
+            </div>
+            <button type="button" class="past-carousel-btn ${ocultarFlechas}" id="past-next-btn" aria-label="Siguiente actividad pasada">›</button>
+          </div>
         </section>`;
     }
 
     container.innerHTML = html;
+
+    const pastTrack = document.getElementById("past-carousel-track");
+    const pastPrev = document.getElementById("past-prev-btn");
+    const pastNext = document.getElementById("past-next-btn");
+    if (pastTrack && pastPrev && pastNext) {
+      const desplazarPasadas = (dir) => {
+        const card = pastTrack.querySelector(".past-flyer-card");
+        const paso = card ? card.getBoundingClientRect().width + 18 : 240;
+        pastTrack.scrollBy({ left: dir * paso, behavior: "smooth" });
+      };
+      pastPrev.addEventListener("click", () => desplazarPasadas(-1));
+      pastNext.addEventListener("click", () => desplazarPasadas(1));
+    }
   } catch (err) {
     console.error(err);
     container.innerHTML = `<div class="empty-card">No se pudieron cargar las actividades.</div>`;
