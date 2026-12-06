@@ -202,3 +202,269 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     max-width: calc(100vw - 2rem) !important;
   }
 }
+/* ================= HEADER Y FOOTER UNIFICADOS MUSA ================= */
+.musa-uni-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  background-color: #fcfbf5;
+  border-bottom: 2px solid #4a145c;
+  padding: 0.65rem 1.25rem;
+  box-shadow: 0 6px 20px rgba(74, 20, 92, 0.08);
+  transition: transform 0.25s ease;
+}
+.musa-uni-header.is-hidden {
+  transform: translateY(-110%);
+}
+.musa-uni-header-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+}
+.musa-uni-logos {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  min-width: 0;
+}
+.musa-uni-logos img {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+.musa-uni-brand-fallback {
+  font-family: 'Anton', Impact, sans-serif;
+  font-size: 1.25rem;
+  color: #4a145c;
+  letter-spacing: 0.03em;
+}
+.musa-uni-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.musa-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.48rem 1.15rem;
+  border-radius: 999px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 0.84rem;
+  text-decoration: none;
+  border: 2px solid transparent;
+  cursor: pointer;
+  min-height: 40px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.musa-nav-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(74, 20, 92, 0.16);
+}
+.musa-nav-pill.pill-lilac {
+  background-color: #d8b4e8;
+  color: #2b0b38;
+}
+.musa-nav-pill.pill-blue {
+  background-color: #a8c7ee;
+  color: #162235;
+}
+.musa-nav-pill.pill-purple {
+  background-color: #4a145c;
+  color: #ffffff;
+}
+.musa-menu-dropdown {
+  position: relative;
+}
+.musa-menu-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  min-width: 185px;
+  background: #ffffff;
+  border: 2px solid #c59cd9;
+  border-radius: 16px;
+  padding: 0.5rem;
+  display: none;
+  flex-direction: column;
+  gap: 0.35rem;
+  box-shadow: 0 14px 30px rgba(74, 20, 92, 0.16);
+  z-index: 100;
+}
+.musa-menu-dropdown.open .musa-menu-panel {
+  display: flex;
+}
+.musa-menu-link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  color: #4a145c;
+  background: #fcfbf5;
+  border: 1.5px solid #efe5f5;
+  transition: background-color 0.15s ease;
+}
+.musa-menu-link:hover {
+  background: #efe5f5;
+}
+.musa-menu-link.is-highlight {
+  background: #4a145c;
+  color: #ffffff;
+  border-color: #4a145c;
+}
+.musa-menu-link.is-highlight:hover {
+  opacity: 0.92;
+}
+
+/* FOOTER UNIFICADO */
+.musa-uni-footer {
+  margin-top: auto;
+  background-color: #fcfbf5;
+  color: #1f1627;
+  border-top: 2.5px solid #4a145c;
+  text-align: left;
+  padding: 0;
+}
+.musa-uni-footer-main {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.musa-footer-col {
+  padding: 1.75rem 1.5rem;
+}
+.musa-footer-info {
+  border-right: 2px solid #c59cd9;
+}
+.musa-footer-links {
+  text-align: right;
+}
+.musa-footer-title {
+  font-family: 'Anton', Impact, sans-serif;
+  font-size: 1.35rem;
+  color: #4a145c;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.45rem;
+  text-transform: uppercase;
+}
+.musa-footer-desc {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #4b3f54;
+  margin-bottom: 1rem;
+  max-width: 420px;
+}
+.musa-footer-contact-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.musa-footer-contact-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1f1627;
+}
+.musa-footer-contact-list a {
+  color: #1f1627;
+  text-decoration: none;
+}
+.musa-footer-contact-list a:hover {
+  color: #4a145c;
+  text-decoration: underline;
+}
+.musa-footer-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #efe5f5;
+  color: #4a145c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.musa-footer-links ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.musa-footer-links a {
+  color: #5b74b0;
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+.musa-footer-links a:hover {
+  color: #4a145c;
+  text-decoration: underline;
+}
+.musa-uni-footer-bottom {
+  background-color: #732d88;
+  color: #ffffff;
+  text-align: center;
+  padding: 0.85rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.musa-picneas-link {
+  color: #efe5f5;
+  font-weight: 800;
+  text-decoration: underline;
+}
+.musa-picneas-link:hover {
+  color: #ffffff;
+}
+
+@media (max-width: 720px) {
+  .musa-uni-header {
+    padding: 0.6rem 0.85rem;
+  }
+  .musa-uni-header-inner {
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .musa-uni-logos img {
+    height: 32px;
+  }
+  .musa-uni-nav {
+    width: 100%;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .musa-nav-pill {
+    padding: 0.42rem 0.9rem;
+    font-size: 0.8rem;
+    min-height: 38px;
+  }
+  .musa-uni-footer-main {
+    grid-template-columns: 1fr;
+  }
+  .musa-footer-info {
+    border-right: none;
+    border-bottom: 2px solid #c59cd9;
+  }
+  .musa-footer-links {
+    text-align: left;
+  }
+}
