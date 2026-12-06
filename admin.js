@@ -2146,6 +2146,7 @@ function cargarPropuestas() {
               <button type="button" class="btn success small" onclick="cambiarEstadoPropuesta('${p.id}', 'aprobada')">Aprobar</button>
               <button type="button" class="btn danger small" onclick="rechazarPropuesta('${p.id}')">No aprobar</button>
               <button type="button" class="btn outline small" onclick="abrirBotCreditos('${p.id}')">✨ Formato Créditos (IA)</button>
+              <button type="button" class="btn danger small" onclick="eliminarPropuesta('${p.id}')">Eliminar</button>
             </div>` : ""}
             ${puedeGestionar && p.estado === "aprobada" ? `
             <div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0; background:#ffffff;">
@@ -2264,6 +2265,15 @@ document.getElementById("bot-creditos-copiar-btn")?.addEventListener("click", as
   st.className = "status-msg success";
 });
 window.cambiarEstadoPropuesta = async (id, estado) => { if (!esAdminOLider()) return; await updateDoc(doc(db, "propuestas", id), { estado, observacionesResponsables: document.getElementById(`obs-${id}`)?.value.trim() || "", actualizadoEn: Date.now() }); };
+window.eliminarPropuesta = async (id) => {
+  if (!esAdminOLider() || !confirm("¿Eliminar esta propuesta permanentemente?")) return;
+  try {
+    await deleteDoc(doc(db, "propuestas", id));
+  } catch (err) {
+    console.error("Error al eliminar propuesta:", err);
+    alert("No se pudo eliminar la propuesta. Verifica los permisos de 'propuestas' en Firestore.");
+  }
+};
 window.rechazarPropuesta = async (id) => {
   if (!esAdminOLider()) return;
   const motivo = prompt("Motivo por el que no se aprueba:"); if (motivo === null) return;
