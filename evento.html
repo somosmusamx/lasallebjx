@@ -197,25 +197,7 @@
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a href="index.html" class="header-logos">
-        <img id="header-logo-musa" alt="MUSA" style="display:none;" />
-        <img id="header-logo-grupos" alt="Grupos Estudiantiles La Salle Bajío" style="display:none;" />
-        <span id="header-brand-fallback" class="brand">MUSA – La Salle Bajío</span>
-      </a>
-      <div class="topbar-right">
-        <a href="actividades.html" class="ev-btn">Actividades</a>
-        <div class="comunidad-dropdown" id="comunidad-dropdown">
-          <button type="button" class="comunidad-trigger" id="comunidad-trigger">Comunidad</button>
-          <div class="comunidad-menu">
-            <a href="admin.html" class="comunidad-item outline">Soy Miembro</a>
-            <a href="registro.html" class="comunidad-item solid">Quiero Unirme</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
+ <div id="musa-header-slot"></div>
 
   <main class="ev-main">
     <div id="ev-loading" class="ev-card" style="text-align:center;">Cargando información del evento...</div>
@@ -350,11 +332,8 @@
     </div>
   </div>
 
-  <footer>
-    <div>Más información:</div>
-    <div><a href="https://instagram.com/musa.lasallebjx" target="_blank" rel="noopener">@musa.lasallebjx</a></div>
-    <div><a href="mailto:lasallebjx@somosmusa.com.mx">lasallebjx@somosmusa.com.mx</a></div>
-  </footer>
+ <div id="musa-footer-slot"></div>
+  <script type="module" src="./musa-layout.js"></script>
 
   <script type="module" src="./evento.js"></script>
 </body>
