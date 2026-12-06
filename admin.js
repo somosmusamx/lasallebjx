@@ -394,7 +394,6 @@ document.getElementById("hamburger-btn")?.addEventListener("click", abrirDrawer)
 document.getElementById("close-drawer-btn")?.addEventListener("click", cerrarDrawer);
 drawerBackdrop?.addEventListener("click", cerrarDrawer);
 
-// Ocultar menú inferior en scroll down, mostrar en scroll up
 let lastScrollY = window.scrollY;
 window.addEventListener("scroll", () => {
   if (!bottomNav) return;
@@ -668,7 +667,6 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById("propuestas-member-view").style.display = currentUserRole === "maestro" ? "none" : "block";
   document.getElementById("tab-propuestas-label").textContent = puedeVerMetricas ? "Propuestas" : "Proponer Actividad";
 
-  // Sincronización silenciosa de índice de duplicados (solo master/lider)
   if (puedeEditar) {
     allUsersCache.forEach((u) => sincronizarVerificacionMiembro(u.id, u));
   }
@@ -684,7 +682,8 @@ onAuthStateChanged(auth, async (user) => {
 
   if (puedeVerMetricas) iniciarListenerMetricas();
   if (puedeVerEquipo) cargarEquipoYBajas();
-  if (puedeEditar) { renderImagesGrid(); await cargarImagenesSitio(); cargarAnunciosAdmin(); }
+  if (puedeEditar) { renderImagesGrid(); await cargarImagenesSitio(); cargarAnunciosAdmin(); cargarColaboracionesAdmin(); }
+  if (currentUserRole === "master") { const wrap = document.getElementById("master-site-editor-wrap"); if (wrap) wrap.style.display = "block"; await cargarContenidoSitioMaster(); }
 
   activarPestana("avisos");
 });
@@ -1540,7 +1539,8 @@ document.getElementById("ev-form")?.addEventListener("submit", async (e) => {
       await updateDoc(doc(db, "eventos", editId), payload);
     } else {
       const evRef = await addDoc(collection(db, "eventos"), { ...payload, creadoEn: Date.now() });
-      await addDoc(collection(db, "avisos"), {
+      const hoyStr = new Date().toISOString().slice(0, 10);
+      if (!payload.fechaOrden || payload.fechaOrden >= hoyStr) await addDoc(collection(db, "avisos"), {
         titulo: payload.titulo,
         tipo: "evento_abierto",
         eventoId: evRef.id,
@@ -1600,6 +1600,7 @@ async function cargarEventosAdmin() {
             ${cupoInfo.limitado ? `<span class="cupo-tag ${cupoInfo.clase}">${cupoInfo.etiqueta}</span>` : ""}
             ${ev.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}
             ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""}
+            ${ev.fechaOrden && ev.fechaOrden < new Date().toISOString().slice(0, 10) ? `<span class="pill-tag warn">CONCLUIDA</span>` : ""}
             ${ev.encuestaActiva ? `<span class="pill-tag qr">ENCUESTA ACTIVA</span>` : ""}
           </h3>
           <p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(ev.descripcionRapida || "")}</p>
@@ -2595,6 +2596,7 @@ document.getElementById("post-img-clear")?.addEventListener("click", () => { pos
 
 function limpiarFormPost() {
   document.getElementById("post-form").reset(); document.getElementById("post-id").value = "";
+  if (document.getElementById("post-destacado")) document.getElementById("post-destacado").checked = false;
   postImagenesLista = []; renderPostGallery();
   document.getElementById("post-form-heading").textContent = "NUEVA PUBLICACIÓN";
   document.getElementById("post-submit-btn").textContent = "Publicar entrada";
@@ -2611,7 +2613,8 @@ document.getElementById("post-form")?.addEventListener("submit", async (e) => {
   const st = document.getElementById("post-status"), btn = document.getElementById("post-submit-btn");
   btn.disabled = true; st.textContent = "Guardando publicación..."; st.className = "status-msg";
   const payload = {
-    tipo: "post", titulo: document.getElementById("post-titulo").value.trim(),
+    tipo: "post", destacado: Boolean(document.getElementById("post-destacado")?.checked),
+    titulo: document.getElementById("post-titulo").value.trim(),
     fechaOrden: document.getElementById("post-fecha-orden").value, fecha: document.getElementById("post-fecha").value.trim(),
     tags: document.getElementById("post-tags").value.split(",").map((t) => t.trim()).filter(Boolean),
     imagenes: [...postImagenesLista], imagen: postImagenesLista[0] || "",
@@ -2654,6 +2657,7 @@ window.editarPostAdmin = (id) => {
   if (!esAdminOLider()) return;
   const p = (window.__postsAdminCache || []).find((x) => x.id === id); if (!p) return;
   document.getElementById("post-id").value = p.id;
+  if (document.getElementById("post-destacado")) document.getElementById("post-destacado").checked = Boolean(p.destacado);
   document.getElementById("post-titulo").value = p.titulo || "";
   document.getElementById("post-fecha-orden").value = p.fechaOrden || "";
   document.getElementById("post-fecha").value = p.fecha || "";
@@ -2774,7 +2778,7 @@ async function cargarEquipoYBajas() {
     </table></div>` : `<p style="color:var(--text-muted);">Sin miembros registrados.</p>`;
 
   const bSnap = await getDocs(collection(db, "bajas_musa")), bajas = [];
-  bSnap.forEach((d) => bajas.push({ id: d.id, ...d.data() }));
+  bSnap.forEach((d) => bajas.push({ ...d.data(), id: d.id }));
   document.getElementById("bajas-admin-list").innerHTML = bajas.length ? bajas.map((b) => `
     <div class="post-item">
       <div class="post-item-info"><h3>${escHtml(b.nombre || b.correo)}</h3><div class="post-meta">${escHtml(b.correo)} · ${escHtml(b.motivoBaja || "Baja")}</div></div>
@@ -2996,3 +3000,169 @@ document.getElementById("print-cred-btn")?.addEventListener("click", () => {
     </body></html>`);
   win.document.close();
 });
+
+// ================= FASE 6: EDITOR TOTAL DEL SITIO (MASTER) Y BUZÓN ¡COLABOREMOS! =================
+let heroSlidesState = [];
+
+function renderHeroSlidesBuilder() {
+  const listEl = document.getElementById("hero-slides-list");
+  if (!listEl) return;
+  if (!heroSlidesState.length) {
+    listEl.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0;">Sin diapositivas personalizadas (se usarán los posts destacados del blog o la foto de portada).</p>`;
+    return;
+  }
+  listEl.innerHTML = heroSlidesState.map((s, idx) => `
+    <div class="builder-item">
+      <div class="builder-item-top">
+        <span>Diapositiva #${idx + 1}</span>
+        <button type="button" class="btn danger small" onclick="quitarHeroSlide(${idx})">Quitar</button>
+      </div>
+      ${s.imagen ? `<div style="margin-bottom:0.5rem;"><img src="${escHtml(s.imagen)}" alt="" style="max-height:110px; border-radius:10px; border:1px solid var(--musa-lilac);" /></div>` : ""}
+      <div class="img-slot-actions" style="margin-bottom:0.5rem;">
+        <label class="btn outline small" style="cursor:pointer;">Subir imagen<input type="file" accept="image/*" style="display:none;" onchange="subirImgHeroSlide(event, ${idx})" /></label>
+        <input type="url" value="${(s.imagen || "").startsWith("data:") ? "" : escHtml(s.imagen || "")}" placeholder="O URL de imagen (https://...)" oninput="actualizarHeroSlide(${idx}, 'imagen', this.value)" style="flex:1; min-width:160px;" />
+      </div>
+      <div class="form-row" style="margin-bottom:0;">
+        <div class="form-group" style="margin-bottom:0;"><label>Título opcional</label><input type="text" value="${escHtml(s.titulo || "")}" oninput="actualizarHeroSlide(${idx}, 'titulo', this.value)" placeholder="Ej. Gran Jornada MUSA" /></div>
+        <div class="form-group" style="margin-bottom:0;"><label>Enlace opcional</label><input type="url" value="${escHtml(s.link || "")}" oninput="actualizarHeroSlide(${idx}, 'link', this.value)" placeholder="https://..." /></div>
+      </div>
+    </div>`).join("");
+}
+
+document.getElementById("add-hero-slide-btn")?.addEventListener("click", () => {
+  heroSlidesState.push({ imagen: "", titulo: "", link: "" });
+  renderHeroSlidesBuilder();
+});
+window.quitarHeroSlide = (idx) => { heroSlidesState.splice(idx, 1); renderHeroSlidesBuilder(); };
+window.actualizarHeroSlide = (idx, field, val) => { if (heroSlidesState[idx]) heroSlidesState[idx][field] = val.trim(); };
+window.subirImgHeroSlide = (e, idx) => {
+  leerImagenComprimida(e.target.files?.[0], 1100, 0.82, (d) => {
+    if (heroSlidesState[idx]) { heroSlidesState[idx].imagen = d; renderHeroSlidesBuilder(); }
+  });
+  e.target.value = "";
+};
+
+async function cargarContenidoSitioMaster() {
+  if (currentUserRole !== "master") return;
+  try {
+    const [contSnap, nosSnap] = await Promise.all([
+      getDoc(doc(db, "sitio", "contenido")),
+      getDoc(doc(db, "sitio", "nosotros"))
+    ]);
+    if (contSnap.exists()) {
+      const c = contSnap.data() || {};
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+      setVal("sc-hero-sub", c.heroSubtitulo);
+      setVal("sc-hero-campus", c.heroCampus);
+      setVal("sc-lema", c.lemaFranja);
+      setVal("sc-quienes-tit", c.quienesTitulo);
+      setVal("sc-quienes-txt", c.quienesTexto);
+      setVal("sc-lider-tit", c.liderazgoTitulo);
+      setVal("sc-lider-txt", c.liderazgoTexto);
+      setVal("sc-ejes-intro", c.ejesIntro);
+      setVal("sc-privacidad", c.avisoPrivacidad);
+      if (c.footer) {
+        setVal("sc-ft-titulo", c.footer.titulo);
+        setVal("sc-ft-desc", c.footer.descripcion);
+        setVal("sc-ft-dir", c.footer.direccion);
+        setVal("sc-ft-ig-txt", c.footer.instagramTexto);
+        setVal("sc-ft-ig-url", c.footer.instagramUrl);
+        setVal("sc-ft-mail", c.footer.correo);
+      }
+      heroSlidesState = Array.isArray(c.heroSlides) ? c.heroSlides.map((x) => ({ ...x })) : [];
+    }
+    renderHeroSlidesBuilder();
+
+    if (nosSnap.exists()) {
+      const n = nosSnap.data() || {};
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+      setVal("sn-historia", n.historiaTexto);
+      setVal("sn-enfermeria", n.enfermeriaTexto);
+      setVal("sn-mision", n.misionTexto);
+      setVal("sn-vision", n.visionTexto);
+      setVal("sn-responsabilidad", n.responsabilidadTexto);
+      setVal("sn-alianzas", n.alianzasTexto);
+    }
+  } catch (err) { console.warn("Error cargando contenido editable:", err); }
+}
+
+document.getElementById("site-content-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (currentUserRole !== "master") return;
+  const st = document.getElementById("site-content-status");
+  st.textContent = "Guardando cambios..."; st.className = "status-msg";
+  const getVal = (id) => document.getElementById(id)?.value.trim() || "";
+  const footer = {};
+  if (getVal("sc-ft-titulo")) footer.titulo = getVal("sc-ft-titulo");
+  if (getVal("sc-ft-desc")) footer.descripcion = getVal("sc-ft-desc");
+  if (getVal("sc-ft-dir")) footer.direccion = getVal("sc-ft-dir");
+  if (getVal("sc-ft-ig-txt")) footer.instagramTexto = getVal("sc-ft-ig-txt");
+  if (getVal("sc-ft-ig-url")) footer.instagramUrl = getVal("sc-ft-ig-url");
+  if (getVal("sc-ft-mail")) footer.correo = getVal("sc-ft-mail");
+
+  try {
+    await setDoc(doc(db, "sitio", "contenido"), {
+      heroSubtitulo: getVal("sc-hero-sub"),
+      heroCampus: getVal("sc-hero-campus"),
+      lemaFranja: getVal("sc-lema"),
+      quienesTitulo: getVal("sc-quienes-tit"),
+      quienesTexto: getVal("sc-quienes-txt"),
+      liderazgoTitulo: getVal("sc-lider-tit"),
+      liderazgoTexto: getVal("sc-lider-txt"),
+      ejesIntro: getVal("sc-ejes-intro"),
+      avisoPrivacidad: getVal("sc-privacidad"),
+      heroSlides: heroSlidesState.filter((s) => s.imagen),
+      ...(Object.keys(footer).length ? { footer } : {})
+    }, { merge: true });
+    st.textContent = "¡Cambios guardados y publicados en el sitio!"; st.className = "status-msg success";
+  } catch (err) { st.textContent = "Error al guardar los textos."; st.className = "status-msg error"; }
+});
+
+document.getElementById("site-nosotros-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (currentUserRole !== "master") return;
+  const st = document.getElementById("site-nosotros-status");
+  st.textContent = "Guardando sección Nosotros..."; st.className = "status-msg";
+  const getVal = (id) => document.getElementById(id)?.value.trim() || "";
+  try {
+    await setDoc(doc(db, "sitio", "nosotros"), {
+      historiaTexto: getVal("sn-historia"),
+      enfermeriaTexto: getVal("sn-enfermeria"),
+      misionTexto: getVal("sn-mision"),
+      visionTexto: getVal("sn-vision"),
+      responsabilidadTexto: getVal("sn-responsabilidad"),
+      alianzasTexto: getVal("sn-alianzas")
+    }, { merge: true });
+    st.textContent = "¡Sección Nosotros actualizada!"; st.className = "status-msg success";
+  } catch (err) { st.textContent = "Error al guardar Nosotros."; st.className = "status-msg error"; }
+});
+
+async function cargarColaboracionesAdmin() {
+  const cont = document.getElementById("colab-admin-list");
+  const badge = document.getElementById("colab-badge-count");
+  if (!cont || !esAdminOLider()) return;
+  try {
+    const snap = await getDocs(collection(db, "colaboraciones"));
+    const lista = [];
+    snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
+    lista.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+    if (badge) { badge.textContent = lista.length; badge.style.display = lista.length ? "inline-block" : "none"; }
+    cont.innerHTML = lista.length ? lista.map((c) => `
+      <div class="post-item">
+        <div class="post-item-info">
+          <h3>${escHtml(c.nombre)} · <span style="color:var(--musa-blue);">${escHtml(c.institucion)}</span></h3>
+          <div class="post-meta">${escHtml(c.correo)} · Tel: ${escHtml(c.telefono || "-")} · ${escHtml(formatearHoraFecha(c.creadoEn))}</div>
+          <p style="font-size:0.88rem; color:var(--text-dark); white-space:pre-wrap;">${escHtml(c.mensaje || "")}</p>
+        </div>
+        <div class="post-item-actions">
+          <button type="button" class="btn danger small" onclick="eliminarColaboracion('${c.id}')">Eliminar</button>
+        </div>
+      </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.88rem;">Aún no hay solicitudes de colaboración.</p>`;
+  } catch (err) { cont.innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem;">No se pudieron cargar las colaboraciones.</p>`; }
+}
+
+window.eliminarColaboracion = async (id) => {
+  if (!esAdminOLider() || !confirm("¿Eliminar esta solicitud de colaboración?")) return;
+  await deleteDoc(doc(db, "colaboraciones", id));
+  cargarColaboracionesAdmin();
+};
