@@ -275,27 +275,10 @@
 </head>
 <body>
 
-  <header class="post-topbar">
-    <div class="post-topbar-inner">
-      <a href="index.html" class="header-logos">
-        <img id="header-logo-musa" alt="MUSA" style="display:none;" />
-        <img id="header-logo-grupos" alt="Grupos Estudiantiles La Salle Bajío" style="display:none;" />
-        <span id="header-brand-fallback" class="post-brand">MUSA · LA SALLE BAJÍO</span>
-      </a>
-      <div class="topbar-right">
-        <a href="index.html#blog" class="musa-btn">← Volver al blog</a>
-        <div class="comunidad-dropdown" id="comunidad-dropdown">
-          <button type="button" class="comunidad-trigger" id="comunidad-trigger">Comunidad</button>
-          <div class="comunidad-menu">
-            <a href="admin.html" class="comunidad-item outline">Soy Miembro</a>
-            <a href="registro.html" class="comunidad-item solid">Quiero Unirme</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
+<div id="musa-header-slot"></div>
 
   <main class="post-main">
+    <div style="margin-bottom:1rem;"><a href="blog.html" class="musa-btn">← Volver al blog</a></div>
     <div id="post-loading" class="post-status-card">Cargando publicación...</div>
 
     <article id="post-article" class="post-article" style="display:none;">
@@ -315,9 +298,8 @@
     </article>
   </main>
 
-  <footer>
-    <p>MUSA · Capítulo Estudiantil Universidad La Salle Bajío · <a href="index.html">Ir al inicio</a></p>
-  </footer>
+ <div id="musa-footer-slot"></div>
+  <script type="module" src="./musa-layout.js"></script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -385,7 +367,7 @@
 
     function mostrarError(mensaje) {
       const box = document.getElementById("post-loading");
-      box.innerHTML = `<p style="margin-bottom:1rem;">${mensaje}</p><a href="index.html#blog" class="musa-btn">Volver al blog</a>`;
+      box.innerHTML = `<p style="margin-bottom:1rem;">${mensaje}</p><a href="blog.html" class="musa-btn">Volver al blog</a>`;
     }
 
     async function cargarPublicacion() {
