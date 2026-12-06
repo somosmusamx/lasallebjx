@@ -1,15 +1,15 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-const comunidadDropdown = document.getElementById("comunidad-dropdown");
-document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
-  e.stopPropagation();
-  comunidadDropdown.classList.toggle("open");
-});
+function esFechaPasada(fechaOrden) {
+  if (!fechaOrden) return false;
+  const hoyStr = new Date().toISOString().slice(0, 10);
+  return String(fechaOrden) < hoyStr;
+}
 document.addEventListener("click", (e) => {
   if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
 });
@@ -168,22 +168,10 @@ async function cargarDatos() {
     });
     anuncios.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
 
-    const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
-    const logoGrupos = fsImages.logoGrupos || "";
-    let hasAnyLogo = false;
-    if (logoMusa) {
-      const imgM = document.getElementById("header-logo-musa");
-      imgM.src = logoMusa;
-      imgM.style.display = "block";
-      hasAnyLogo = true;
-    }
-    if (logoGrupos) {
-      const imgG = document.getElementById("header-logo-grupos");
-      imgG.src = logoGrupos;
-      imgG.style.display = "block";
-      hasAnyLogo = true;
-    }
-    if (hasAnyLogo) document.getElementById("header-brand-fallback").style.display = "none";
+    const proximas = eventos.filter((ev) => !esFechaPasada(ev.fechaOrden));
+    const pasadas = eventos
+      .filter((ev) => esFechaPasada(ev.fechaOrden))
+      .sort((a, b) => (b.fechaOrden || "").localeCompare(a.fechaOrden || ""));
 
     carouselItems = [
       ...anuncios.map((a) => ({
@@ -195,7 +183,7 @@ async function cargarDatos() {
         botonTexto: a.botonTexto || "Conoce Más",
         botonLink: a.botonLink || ""
       })),
-      ...eventos.filter((ev) => ev.destacar === true).map((ev) => ({
+      ...proximas.filter((ev) => ev.destacar === true).map((ev) => ({
         etiqueta: "Actividad Destacada",
         titulo: ev.titulo,
         descripcion: ev.descripcionRapida,
@@ -215,40 +203,58 @@ async function cargarDatos() {
       return;
     }
 
-    const grupos = new Map();
-    eventos.forEach((ev) => {
-      const mes = obtenerMesTexto(ev);
-      if (!grupos.has(mes)) grupos.set(mes, []);
-      grupos.get(mes).push(ev);
-    });
+const renderTarjetaEvento = (ev, esPasada = false) => `
+      <article class="event-card">
+        <div class="event-flyer">${ev.flyer ? `<img src="${ev.flyer}" alt="${ev.titulo || "Flyer"}">` : "Imagen / Flyer"}</div>
+        <div class="event-info">
+          <div>
+            <h3 class="event-title">${ev.titulo || "Evento MUSA"}</h3>
+            <div class="event-meta">
+              ${ev.fecha ? `<div><strong>Fecha:</strong> ${ev.fecha}</div>` : ""}
+              ${ev.hora ? `<div><strong>Hora:</strong> ${ev.hora}</div>` : ""}
+              ${ev.lugar ? `<div><strong>Lugar:</strong> ${ev.lugar}</div>` : ""}
+              ${esPasada
+                ? `<div class="cupo-badge" style="background:#fde68a; color:#78350f; border:1px solid #ca8a04; margin-top:0.35rem;">Actividad concluida</div>`
+                : renderCupoBadge(ev, conteoRealMap)}
+              ${ev.otorgaCreditos ? `<div class="cupo-badge" style="background:#fef9c3; color:#854d0e; border:1px solid #ca8a04; margin-top:0.35rem;">⭐ Otorga créditos</div>` : ""}
+            </div>
+            <p class="event-desc">${ev.descripcionRapida || ""}</p>
+          </div>
+          <div class="event-actions"><a href="evento.html?id=${encodeURIComponent(ev.id)}" class="musa-btn">Conoce Más</a></div>
+        </div>
+      </article>
+    `;
 
     let html = "";
-    grupos.forEach((lista, mes) => {
+
+    // 1. Próximas actividades agrupadas por mes (orden cronológico)
+    if (proximas.length) {
+      const grupos = new Map();
+      proximas.forEach((ev) => {
+        const mes = obtenerMesTexto(ev);
+        if (!grupos.has(mes)) grupos.set(mes, []);
+        grupos.get(mes).push(ev);
+      });
+      grupos.forEach((lista, mes) => {
+        html += `
+          <section class="month-group">
+            <h2 class="month-heading">${mes}</h2>
+            ${lista.map((ev) => renderTarjetaEvento(ev, false)).join("")}
+          </section>`;
+      });
+    } else {
+      html += `<div class="empty-card" style="margin-bottom:2rem;">Por el momento no hay próximas actividades programadas. Visita <strong>@musa.lasallebjx</strong> en Instagram para mantenerte actualizado.</div>`;
+    }
+
+    // 2. Actividades pasadas (sin encabezados de mes)
+    if (pasadas.length) {
       html += `
-        <section class="month-group">
-          <h2 class="month-heading">${mes}</h2>
-          ${lista.map((ev) => `
-            <article class="event-card">
-              <div class="event-flyer">${ev.flyer ? `<img src="${ev.flyer}" alt="${ev.titulo || "Flyer"}">` : "Imagen / Flyer"}</div>
-              <div class="event-info">
-                <div>
-                  <h3 class="event-title">${ev.titulo || "Evento MUSA"}</h3>
-                  <div class="event-meta">
-                    ${ev.fecha ? `<div><strong>Fecha:</strong> ${ev.fecha}</div>` : ""}
-                    ${ev.hora ? `<div><strong>Hora:</strong> ${ev.hora}</div>` : ""}
-                    ${ev.lugar ? `<div><strong>Lugar:</strong> ${ev.lugar}</div>` : ""}
-                    ${renderCupoBadge(ev, conteoRealMap)}
-                    ${ev.otorgaCreditos ? `<div class="cupo-badge" style="background:#fef9c3; color:#854d0e; border:1px solid #ca8a04; margin-top:0.35rem;">⭐ Otorga créditos</div>` : ""}
-                  </div>
-                  <p class="event-desc">${ev.descripcionRapida || ""}</p>
-                </div>
-                <div class="event-actions"><a href="evento.html?id=${encodeURIComponent(ev.id)}" class="musa-btn">Conoce Más</a></div>
-              </div>
-            </article>
-          `).join("")}
-        </section>
-      `;
-    });
+        <section class="month-group" style="margin-top:2.5rem; padding-top:1.75rem; border-top:2px dotted #8a7b94;">
+          <h2 class="month-heading" style="color:var(--text-muted);">ACTIVIDADES PASADAS</h2>
+          ${pasadas.map((ev) => renderTarjetaEvento(ev, true)).join("")}
+        </section>`;
+    }
+
     container.innerHTML = html;
   } catch (err) {
     console.error(err);
