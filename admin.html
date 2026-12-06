@@ -732,6 +732,13 @@
           <label class="check-label"><input type="checkbox" id="ev-destacar" /> DESTACAR en el carrusel</label>
           <label class="check-label"><input type="checkbox" id="ev-requiere-qr" /> Requiere código QR de asistencia</label>
         </div>
+        <div class="check-row" style="flex-direction:column; align-items:flex-start; gap:0.6rem;">
+          <label class="check-label"><input type="checkbox" id="ev-otorga-creditos" /> ⭐ Esta actividad otorga créditos complementarios</label>
+          <div id="ev-creditos-wrap" style="display:none; width:100%;">
+            <label for="ev-tipo-creditos" style="display:block; font-size:0.8rem; font-weight:700; color:var(--musa-deep-purple); margin-bottom:0.25rem;">¿Qué créditos otorga? (Ej. 2 Créditos Culturales)</label>
+            <input type="text" id="ev-tipo-creditos" placeholder="Ej. 2 Créditos Culturales / 1 Crédito Solidario" />
+          </div>
+        </div>
         <div class="form-row">
           <div class="form-group"><label for="ev-titulo">Nombre del evento</label><input type="text" id="ev-titulo" required /></div>
           <div class="form-group"><label for="ev-fecha-orden">Fecha del evento</label><input type="date" id="ev-fecha-orden" required /></div>
@@ -1019,7 +1026,37 @@
       <div id="prop-modal-body"></div>
     </div>
   </div>
-
+  <div id="bot-creditos-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:720px;">
+      <div class="modal-header">
+        <h2 class="display-title" style="font-size:1.25rem; color:var(--musa-deep-purple);">ASISTENTE IA · FORMATO DE CRÉDITOS</h2>
+        <button type="button" class="modal-close" id="close-bot-creditos-modal">✕</button>
+      </div>
+      <p id="bot-creditos-prop-name" style="font-size:0.88rem; font-weight:700; color:var(--musa-deep-purple); margin-bottom:0.85rem;"></p>
+      <div class="form-row" style="align-items:end; margin-bottom:0.9rem;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="bot-creditos-tipo">Tipo de créditos a solicitar</label>
+          <select id="bot-creditos-tipo">
+            <option value="Culturales">Culturales</option>
+            <option value="Solidarios">Solidarios</option>
+            <option value="Deportivos">Deportivos</option>
+            <option value="Participación Comunitaria">Participación Comunitaria</option>
+          </select>
+        </div>
+        <div>
+          <button type="button" class="btn" id="bot-creditos-generar-btn" style="width:100%;">✨ Generar formato con IA</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="bot-creditos-resultado">Formato redactado (listo para copiar y pegar)</label>
+        <textarea id="bot-creditos-resultado" rows="13" placeholder="Selecciona el tipo de crédito y presiona Generar..."></textarea>
+      </div>
+      <div style="display:flex; gap:0.6rem; justify-content:flex-end; flex-wrap:wrap;">
+        <button type="button" class="btn outline small" id="bot-creditos-copiar-btn">Copiar texto</button>
+      </div>
+      <p id="bot-creditos-status" class="status-msg"></p>
+    </div>
+  </div>
   <div id="registrations-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header"><h2 class="display-title" style="font-size:1.35rem; color:var(--musa-deep-purple);" id="reg-modal-title">INSCRITOS AL EVENTO</h2><button type="button" class="modal-close" id="close-reg-modal">✕</button></div>
