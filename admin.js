@@ -2147,6 +2147,18 @@ function cargarPropuestas() {
               <button type="button" class="btn danger small" onclick="rechazarPropuesta('${p.id}')">No aprobar</button>
               <button type="button" class="btn outline small" onclick="abrirBotCreditos('${p.id}')">✨ Formato Créditos (IA)</button>
             </div>` : ""}
+            ${puedeGestionar && p.estado === "aprobada" ? `
+            <div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0; background:#ffffff;">
+              <strong>Publicación en cartelera</strong>
+              ${p.flyerEstado === "subido"
+                ? `<div style="margin-bottom:0.5rem;">✓ El proponente subió su flyer (IG 3:4).</div>${p.flyerPropuesta ? `<img src="${escHtml(p.flyerPropuesta)}" alt="Flyer" style="max-height:140px; border-radius:10px; border:1px solid var(--musa-lilac); margin-bottom:0.55rem; display:block;" />` : ""}`
+                : p.flyerEstado === "ayuda_liderazgo"
+                  ? `<div style="margin-bottom:0.5rem;">🎨 El proponente solicitó apoyo a liderazgo para diseñar el flyer (3:4).</div>`
+                  : `<div style="color:var(--text-muted);">⏳ Esperando a que el proponente suba su flyer (IG 3:4) o solicite apoyo.</div>`}
+              ${(p.flyerEstado === "subido" || p.flyerEstado === "ayuda_liderazgo")
+                ? `<button type="button" class="btn success small" onclick="publicarDesdePropuesta('${p.id}')">🚀 Publicar actividad</button>`
+                : ""}
+            </div>` : ""}
         </div>`).join("") : `<p style="color:var(--text-muted);">No hay propuestas enviadas.</p>`;
     }
 
@@ -2158,6 +2170,21 @@ function cargarPropuestas() {
           <button type="button" class="btn outline small" onclick="verDetallePropuesta('${p.id}')">Ver detalle</button></div>
           ${renderStepperProp(p.estado || "recibida", p.motivoRechazo)}
           ${p.observacionesResponsables ? `<div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0;"><strong>Observaciones (no editable)</strong>${escHtml(p.observacionesResponsables)}</div>` : ""}
+        ${p.estado === "aprobada" ? `
+            <div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0; background:#ffffff;">
+              <strong>¡Propuesta aprobada! Paso final: Flyer (Instagram 3:4)</strong>
+              ${p.flyerEstado === "subido"
+                ? `<div style="color:var(--success); font-weight:700; margin-bottom:0.4rem;">✓ Flyer enviado correctamente. Liderazgo ya puede publicar tu actividad.</div>
+                   ${p.flyerPropuesta ? `<img src="${escHtml(p.flyerPropuesta)}" alt="Tu flyer" style="max-height:130px; border-radius:10px; border:1px solid var(--musa-lilac); margin-bottom:0.45rem; display:block;" />` : ""}
+                   <label class="btn outline small" style="cursor:pointer;">Cambiar flyer (3:4)<input type="file" accept="image/*" style="display:none;" onchange="subirFlyerPropuesta(event, '${p.id}')" /></label>`
+                : p.flyerEstado === "ayuda_liderazgo"
+                  ? `<div style="color:var(--musa-deep-purple); font-weight:700;">✓ Solicitaste apoyo a liderazgo para el diseño del flyer. Pronto se pondrán en contacto contigo.</div>`
+                  : `<p style="margin-bottom:0.6rem;">Para publicar tu evento, sube tu flyer en formato vertical para Instagram (proporción <strong>3:4</strong>) o solicita ayuda al equipo de liderazgo:</p>
+                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                       <label class="btn small" style="cursor:pointer; margin:0;">Subir mi flyer (3:4)<input type="file" accept="image/*" style="display:none;" onchange="subirFlyerPropuesta(event, '${p.id}')" /></label>
+                       <button type="button" class="btn outline small" onclick="pedirFlyerLiderazgo('${p.id}')">Pedir ayuda a liderazgo</button>
+                     </div>`}
+            </div>` : ""}
         </div>`).join("") : `<p style="color:var(--text-muted);">Aún no has enviado propuestas.</p>`;
     }
   });
@@ -2240,8 +2267,102 @@ window.cambiarEstadoPropuesta = async (id, estado) => { if (!esAdminOLider()) re
 window.rechazarPropuesta = async (id) => {
   if (!esAdminOLider()) return;
   const motivo = prompt("Motivo por el que no se aprueba:"); if (motivo === null) return;
+  const motivoLimpio = motivo.trim() || "Sin motivo especificado.";
   const obs = document.getElementById(`obs-${id}`)?.value.trim() || "";
-  await updateDoc(doc(db, "propuestas", id), { estado: "rechazada", motivoRechazo: motivo.trim(), observacionesResponsables: obs || motivo.trim(), actualizadoEn: Date.now() });
+  const now = Date.now();
+  await updateDoc(doc(db, "propuestas", id), {
+    estado: "rechazada",
+    motivoRechazo: motivoLimpio,
+    observacionesResponsables: obs || motivoLimpio,
+    actualizadoEn: now
+  });
+
+  // Enviar mensaje automático en el chat desde MUSA - Admin al proponente
+  const p = (window.__propuestasCache || []).find((x) => x.id === id);
+  const otherMail = (p?.proponenteCorreo || "").toLowerCase();
+  if (otherMail) {
+    try {
+      const dmId = "dm_" + [MASTER_EMAIL, otherMail].sort().join("__").replace(/[^a-z0-9_]/gi, "_");
+      const textoMsg = `Hola, te informamos que tu propuesta "${p.nombreActividad || "Sin título"}" no fue aprobada.\n\nMotivo: ${motivoLimpio}`;
+      const participants = otherMail === MASTER_EMAIL ? [MASTER_EMAIL] : [MASTER_EMAIL, otherMail];
+      await addDoc(collection(db, "chats", dmId, "messages"), {
+        autor: "MUSA - Admin",
+        correo: MASTER_EMAIL,
+        texto: textoMsg,
+        creadoEn: now
+      });
+      await setDoc(doc(db, "chats", dmId), {
+        participants,
+        lastSender: "MUSA - Admin",
+        lastSenderEmail: MASTER_EMAIL,
+        lastMsg: textoMsg,
+        lastAt: now
+      }, { merge: true });
+    } catch (err) {
+      console.warn("No se pudo enviar el aviso de rechazo por chat:", err);
+    }
+  }
+};
+
+window.subirFlyerPropuesta = (e, propId) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  leerImagenComprimida(file, 900, 0.82, async (dataUrl) => {
+    try {
+      await updateDoc(doc(db, "propuestas", propId), {
+        flyerEstado: "subido",
+        flyerPropuesta: dataUrl,
+        actualizadoEn: Date.now()
+      });
+    } catch (err) {
+      alert("No se pudo guardar el flyer. Intenta de nuevo.");
+    }
+  });
+  e.target.value = "";
+};
+
+window.pedirFlyerLiderazgo = async (propId) => {
+  if (!confirm("¿Confirmas que deseas solicitar apoyo al equipo de liderazgo para diseñar el flyer (3:4)?")) return;
+  try {
+    await updateDoc(doc(db, "propuestas", propId), {
+      flyerEstado: "ayuda_liderazgo",
+      actualizadoEn: Date.now()
+    });
+  } catch (err) {
+    alert("No se pudo enviar tu solicitud. Intenta de nuevo.");
+  }
+};
+
+window.publicarDesdePropuesta = (propId) => {
+  if (!esAdminOLider()) return;
+  const p = (window.__propuestasCache || []).find((x) => x.id === propId);
+  if (!p) return;
+
+  limpiarFormEvento();
+  document.getElementById("ev-titulo").value = p.nombreActividad || "";
+  document.getElementById("ev-fecha").value = p.fechasTentativas || "";
+  document.getElementById("ev-lugar").value = p.lugarTentativo || "";
+  document.getElementById("ev-desc-rapida").value = p.objetivoGeneral || "";
+  document.getElementById("ev-info-completa").value = [
+    p.descripcionDetallada || "",
+    p.justificacion ? `\n\n**Justificación:**\n${p.justificacion}` : ""
+  ].join("").trim();
+
+  if (p.flyerPropuesta) {
+    evFlyerBase64 = p.flyerPropuesta;
+    renderEvFlyerPreview();
+  }
+
+  if (Array.isArray(p.creditos) && p.creditos.length) {
+    const chk = document.getElementById("ev-otorga-creditos");
+    const inp = document.getElementById("ev-tipo-creditos");
+    const wrap = document.getElementById("ev-creditos-wrap");
+    if (chk) chk.checked = true;
+    if (inp) inp.value = p.creditos.join(", ");
+    if (wrap) wrap.style.display = "block";
+  }
+
+  abrirModal("evento-modal");
 };
 
 document.getElementById("prop-form")?.addEventListener("submit", async (e) => {
