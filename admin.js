@@ -119,7 +119,7 @@ function leerImagenComprimida(file, maxDim = 850, quality = 0.8, cb) {
       c.width = Math.round(img.width * s);
       c.height = Math.round(img.height * s);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      cb(c.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", quality));
+      cb(c.toDataURL(maxDim <= 500 && file.type === "image/png" ? "image/png" : "image/jpeg", quality));
     };
     img.src = ev.target.result;
   };
@@ -1565,7 +1565,7 @@ document.getElementById("ev-form")?.addEventListener("submit", async (e) => {
       publishingPropId = null;
     }
     cerrarModal("evento-modal"); cargarEventosAdmin();
-  } catch (err) { st.textContent = "Error al guardar actividad."; st.className = "status-msg error"; }
+  } catch (err) { console.error(err); st.textContent = "Error: " + (err.message || "No se pudo guardar."); st.className = "status-msg error"; }
   finally { btn.disabled = false; }
 });
 
