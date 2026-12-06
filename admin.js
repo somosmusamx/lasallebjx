@@ -22,6 +22,7 @@ const MUSA_BOT_API_URL = "https://script.google.com/macros/s/AKfycbyGmiSfl-Zutz8
 const BOT_CHAT_ROOM_ID = "bot_musa_ia";
 let botChatHistory = [];
 let activePropForBotId = null;
+let publishingPropId = null;
 
 let currentUserDocId = null, currentUserData = null, currentUserRole = "miembro";
 let allUsersCache = [], allEventsCache = [], allAvisosLocalesCache = [], allAdsCache = [], allPostsInicioCache = [];
@@ -1445,6 +1446,7 @@ document.getElementById("ev-otorga-creditos")?.addEventListener("change", (e) =>
 
 function limpiarFormEvento() {
   document.getElementById("ev-form").reset(); document.getElementById("ev-id").value = "";
+  publishingPropId = null;
   if (document.getElementById("ev-cupo")) document.getElementById("ev-cupo").value = 0;
   if (document.getElementById("ev-otorga-creditos")) document.getElementById("ev-otorga-creditos").checked = false;
   if (document.getElementById("ev-tipo-creditos")) document.getElementById("ev-tipo-creditos").value = "";
@@ -1488,6 +1490,10 @@ document.getElementById("ev-form")?.addEventListener("submit", async (e) => {
     const editId = document.getElementById("ev-id").value;
     if (editId) await updateDoc(doc(db, "eventos", editId), payload);
     else await addDoc(collection(db, "eventos"), { ...payload, creadoEn: Date.now() });
+    if (!editId && publishingPropId) {
+      await updateDoc(doc(db, "propuestas", publishingPropId), { estado: "publicada", actualizadoEn: Date.now() }).catch(() => {});
+      publishingPropId = null;
+    }
     cerrarModal("evento-modal"); cargarEventosAdmin();
   } catch (err) { st.textContent = "Error al guardar actividad."; st.className = "status-msg error"; }
   finally { btn.disabled = false; }
@@ -2104,10 +2110,10 @@ function renderMetricasVista() {
 }
 
 // ================= PROPUESTAS =================
-const PASOS_PROP = ["Recibida", "Revisión liderazgo", "Jefatura Grupos Estudiantiles", "Aprobada"];
+const PASOS_PROP = ["Recibida", "Revisión MUSA", "Jefatura Grupos", "Aprobada", "Publicada"];
 function renderStepperProp(estado, motivoRechazo) {
   if (estado === "rechazada") return `<div class="prop-rejected-wrap"><div class="prop-rejected-circle">✕</div><div class="prop-rejected-title">Propuesta no aprobada</div><div class="prop-rejected-box"><div class="prop-rejected-motivo">${escHtml(motivoRechazo || "Sin motivo especificado.")}</div></div></div>`;
-  const idx = { recibida: 0, revision_lideres: 1, jefatura: 2, aprobada: 3 }[estado] ?? 0;
+  const idx = { recibida: 0, revision_lideres: 1, jefatura: 2, aprobada: 3, publicada: 4 }[estado] ?? 0;
   return `<div class="prop-stepper">${PASOS_PROP.map((lbl, i) => `<div class="prop-step ${i <= idx ? "is-done" : ""}"><div class="prop-circle">${i <= idx ? "✓" : i + 1}</div><div class="prop-step-label">${lbl}</div></div>`).join("")}</div>`;
 }
 
@@ -2141,12 +2147,16 @@ function cargarPropuestas() {
           ${puedeGestionar ? `
             <div class="form-group" style="margin-top:0.75rem; margin-bottom:0.65rem;"><label for="obs-${p.id}">Observaciones</label><input type="text" id="obs-${p.id}" value="${escHtml(p.observacionesResponsables || "")}" placeholder="Escribe observaciones o acuerdos..." /></div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-              <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'revision_lideres')">Revisión liderazgo</button>
-              <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'jefatura')">Jefatura Grupos Estudiantiles</button>
-              <button type="button" class="btn success small" onclick="cambiarEstadoPropuesta('${p.id}', 'aprobada')">Aprobar</button>
-              <button type="button" class="btn danger small" onclick="rechazarPropuesta('${p.id}')">No aprobar</button>
+              ${(!p.estado || p.estado === "recibida") ? `<button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'revision_lideres')">Confirmar de recibido</button>` : ""}
+              ${p.estado === "revision_lideres" ? `<button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'jefatura')">Aprobar por MUSA</button>` : ""}
+              ${p.estado === "jefatura" ? `<button type="button" class="btn success small" onclick="cambiarEstadoPropuesta('${p.id}', 'aprobada')">Aprobada por Jefatura</button>` : ""}
+              ${(p.estado !== "aprobada" && p.estado !== "publicada" && p.estado !== "rechazada") ? `<button type="button" class="btn danger small" onclick="rechazarPropuesta('${p.id}')">No aprobar</button>` : ""}
               <button type="button" class="btn outline small" onclick="abrirBotCreditos('${p.id}')">✨ Formato Créditos (IA)</button>
               <button type="button" class="btn danger small" onclick="eliminarPropuesta('${p.id}')">Eliminar</button>
+            </div>` : ""}
+          ${p.estado === "publicada" ? `
+            <div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0; background:#ecfdf3; border-color:var(--success); color:var(--success); font-weight:700;">
+              🎉 Publicada — Pronto la podrás ver en Próximas Actividades.
             </div>` : ""}
             ${puedeGestionar && p.estado === "aprobada" ? `
             <div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0; background:#ffffff;">
@@ -2185,6 +2195,10 @@ function cargarPropuestas() {
                        <label class="btn small" style="cursor:pointer; margin:0;">Subir mi flyer (3:4)<input type="file" accept="image/*" style="display:none;" onchange="subirFlyerPropuesta(event, '${p.id}')" /></label>
                        <button type="button" class="btn outline small" onclick="pedirFlyerLiderazgo('${p.id}')">Pedir ayuda a liderazgo</button>
                      </div>`}
+            </div>` : ""}
+            ${p.estado === "publicada" ? `
+            <div class="prop-detail-block" style="margin-top:0.75rem; margin-bottom:0; background:#ecfdf3; border-color:var(--success); color:var(--success); font-weight:700;">
+              🎉 Publicada — Pronto la podrás ver en Próximas Actividades.
             </div>` : ""}
         </div>`).join("") : `<p style="color:var(--text-muted);">Aún no has enviado propuestas.</p>`;
     }
@@ -2349,6 +2363,7 @@ window.publicarDesdePropuesta = (propId) => {
   if (!p) return;
 
   limpiarFormEvento();
+  publishingPropId = propId;
   document.getElementById("ev-titulo").value = p.nombreActividad || "";
   document.getElementById("ev-fecha").value = p.fechasTentativas || "";
   document.getElementById("ev-lugar").value = p.lugarTentativo || "";
