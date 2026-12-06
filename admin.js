@@ -1587,33 +1587,57 @@ async function cargarEventosAdmin() {
   evSnap.forEach((d) => allEventsCache.push({ id: d.id, ...d.data(), _ocupados: conteoPorEvento[d.id] || 0 }));
   allEventsCache.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
 
-  const eventosVisibles = currentUserRole === "master" ? allEventsCache : allEventsCache.filter((ev) => !ev.archivado);
+ const eventosVisibles = currentUserRole === "master" ? allEventsCache : allEventsCache.filter((ev) => !ev.archivado);
   const puedeGestionar = esAdminOLider();
+  const hoyStr = new Date().toISOString().slice(0, 10);
 
-  contAct.innerHTML = eventosVisibles.length ? eventosVisibles.map((ev) => {
+  const proximas = eventosVisibles
+    .filter((ev) => !ev.fechaOrden || ev.fechaOrden >= hoyStr)
+    .sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
+
+  const concluidas = eventosVisibles
+    .filter((ev) => ev.fechaOrden && ev.fechaOrden < hoyStr)
+    .sort((a, b) => (b.fechaOrden || "").localeCompare(a.fechaOrden || ""));
+
+  const renderEvAdminCard = (ev, esPasada) => {
     const cupoInfo = obtenerEstadoCupo(ev.cupo, ev._ocupados);
     return `
       <div class="post-item">
         <div class="post-item-info">
           <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.hora || "")} · ${escHtml(ev.lugar || "")} · Inscritos: ${ev._ocupados}${ev.cupo > 0 ? ` / ${ev.cupo}` : ""}</div>
           <h3>${escHtml(ev.titulo)}
-            ${cupoInfo.limitado ? `<span class="cupo-tag ${cupoInfo.clase}">${cupoInfo.etiqueta}</span>` : ""}
+            ${!esPasada && cupoInfo.limitado ? `<span class="cupo-tag ${cupoInfo.clase}">${cupoInfo.etiqueta}</span>` : ""}
             ${ev.archivado ? `<span class="pill-tag warn">ARCHIVADO</span>` : ""}
             ${ev.destacar ? `<span class="pill-tag">DESTACADO</span>` : ""}
-            ${ev.fechaOrden && ev.fechaOrden < new Date().toISOString().slice(0, 10) ? `<span class="pill-tag warn">CONCLUIDA</span>` : ""}
+            ${esPasada ? `<span class="pill-tag warn">CONCLUIDA</span>` : ""}
             ${ev.encuestaActiva ? `<span class="pill-tag qr">ENCUESTA ACTIVA</span>` : ""}
           </h3>
           <p style="font-size:0.86rem; color:var(--text-muted);">${escHtml(ev.descripcionRapida || "")}</p>
         </div>
         <div class="post-item-actions">
           <a href="evento.html?id=${encodeURIComponent(ev.id)}" target="_blank" rel="noopener" class="btn outline small">Ver página</a>
-          ${!esSoloLectura() ? `<button type="button" class="btn small" ${cupoInfo.lleno ? "disabled" : ""} onclick="abrirRegistroManualEvento('${ev.id}', '${escHtml(ev.titulo)}')">+ Registrar participante</button>` : ""}
+          ${!esPasada && !esSoloLectura() ? `<button type="button" class="btn small" ${cupoInfo.lleno ? "disabled" : ""} onclick="abrirRegistroManualEvento('${ev.id}', '${escHtml(ev.titulo)}')">+ Registrar participante</button>` : ""}
           ${puedeGestionar ? `<button type="button" class="btn outline small" onclick="editarEventoAdmin('${ev.id}')">Editar</button>` : ""}
           ${currentUserRole === "master" ? (ev.archivado ? `<button type="button" class="btn outline small" onclick="restaurarEventoAdmin('${ev.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarEventoAdmin('${ev.id}')">Archivar</button>`) : ""}
           ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="borrarEventoPermanentemente('${ev.id}')">Borrar</button>` : currentUserRole === "lider" ? `<button type="button" class="btn danger small" onclick="eliminarEventoAdmin('${ev.id}')">Eliminar</button>` : ""}
         </div>
       </div>`;
-  }).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades registradas.</p>`;
+  };
+
+  if (!eventosVisibles.length) {
+    contAct.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades registradas.</p>`;
+  } else {
+    let htmlAct = "";
+    if (proximas.length) {
+      htmlAct += `<h4 style="color:var(--musa-deep-purple); margin:0.4rem 0 0.75rem; font-size:0.95rem; text-transform:uppercase;">Próximas actividades (${proximas.length})</h4>` +
+        proximas.map((ev) => renderEvAdminCard(ev, false)).join("");
+    }
+    if (concluidas.length) {
+      htmlAct += `<h4 style="color:var(--text-muted); margin:1.35rem 0 0.75rem; padding-top:1rem; border-top:1.5px dashed var(--musa-lilac); font-size:0.95rem; text-transform:uppercase;">Actividades concluidas (${concluidas.length})</h4>` +
+        concluidas.map((ev) => renderEvAdminCard(ev, true)).join("");
+    }
+    contAct.innerHTML = htmlAct;
+  }
 
   if (contPase) {
     contPase.innerHTML = eventosVisibles.length ? eventosVisibles.map((ev) => `
