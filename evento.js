@@ -214,28 +214,6 @@ function actualizarEstadoCupoUI() {
     }
   }
 }
-    
-    if (tieneCupo) {
-      if (lleno) basePills.push(`<span class="ev-pill cupo-full">CUPO LLENO</span>`);
-      else if (pocos) basePills.push(`<span class="ev-pill" style="background:#fffaeb; color:#b54708; border:1.5px solid #b54708;">POCOS LUGARES (${disponibles})</span>`);
-      else basePills.push(`<span class="ev-pill cupo-ok">CUPO LIMITADO (${disponibles} disp.)</span>`);
-    }
-    pillsEl.innerHTML = basePills.join("");
-  }
-
-  if (currentEvent?.habilitarRegistro !== false && ctaWrap) {
-    ctaWrap.style.display = "flex";
-    if (lleno) {
-      openBtn.disabled = true;
-      openBtn.textContent = "CUPO LLENO";
-      if (fullNote) fullNote.style.display = "inline";
-    } else {
-      openBtn.disabled = false;
-      openBtn.textContent = "REGISTRARME";
-      if (fullNote) fullNote.style.display = "none";
-    }
-  }
-}
 
 function abrirModalRegistro() {
   const cupoMax = parseInt(currentEvent?.cupo || currentEvent?.cupoMaximo || "0", 10) || 0;
