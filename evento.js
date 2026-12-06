@@ -1,10 +1,10 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, doc, getDoc, collection, addDoc, getDocs, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ORG_CONFIG } from "./config.js";
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const MAIL_API_URL = ORG_CONFIG.mailApiUrl;
 
@@ -23,35 +23,11 @@ const normalizarTexto = (txt) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/\s+/g, " ");
 
-const comunidadDropdown = document.getElementById("comunidad-dropdown");
-document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
-  e.stopPropagation();
-  comunidadDropdown.classList.toggle("open");
-});
-document.addEventListener("click", (e) => {
-  if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
-});
-
-getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
-  if (!snap.exists()) return;
-  const fsImages = snap.data() || {};
-  const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
-  const logoGrupos = fsImages.logoGrupos || "";
-  let hasAnyLogo = false;
-  if (logoMusa) {
-    const imgM = document.getElementById("header-logo-musa");
-    imgM.src = logoMusa;
-    imgM.style.display = "block";
-    hasAnyLogo = true;
-  }
-  if (logoGrupos) {
-    const imgG = document.getElementById("header-logo-grupos");
-    imgG.src = logoGrupos;
-    imgG.style.display = "block";
-    hasAnyLogo = true;
-  }
-  if (hasAnyLogo) document.getElementById("header-brand-fallback").style.display = "none";
-}).catch(() => {});
+function esFechaPasada(fechaOrden) {
+  if (!fechaOrden) return false;
+  const hoyStr = new Date().toISOString().slice(0, 10);
+  return String(fechaOrden) < hoyStr;
+}
 
 let currentEvent = null;
 let currentEventId = "";
@@ -194,14 +170,16 @@ function actualizarEstadoCupoUI() {
   const openBtn = document.getElementById("open-reg-modal-btn");
   const fullNote = document.getElementById("ev-full-note");
 
+  const esPasada = esFechaPasada(currentEvent?.fechaOrden);
   const cupoMax = parseInt(currentEvent?.cupo || currentEvent?.cupoMaximo || "0", 10) || 0;
-  const tieneCupo = cupoMax > 0;
+  const tieneCupo = !esPasada && cupoMax > 0;
   const disponibles = tieneCupo ? Math.max(0, cupoMax - currentOcupadosReal) : null;
   const lleno = tieneCupo && disponibles <= 0;
   const pocos = tieneCupo && !lleno && (disponibles <= 5 || disponibles / cupoMax <= 0.25);
 
   if (currentEvent && pillsEl) {
     const basePills = [];
+    if (esPasada) basePills.push(`<span class="ev-pill" style="background:#fde68a; color:#78350f; border:1.5px solid #ca8a04;">Actividad concluida</span>`);
     if (currentEvent.fecha) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.fecha)}</span>`);
     if (currentEvent.hora) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.hora)}</span>`);
     if (currentEvent.lugar) basePills.push(`<span class="ev-pill">${escHtml(currentEvent.lugar)}</span>`);
@@ -209,6 +187,33 @@ function actualizarEstadoCupoUI() {
       const textoCred = currentEvent.tipoCreditos ? `⭐ ${escHtml(currentEvent.tipoCreditos)}` : "⭐ Otorga créditos";
       basePills.push(`<span class="ev-pill" style="background:#fef9c3; color:#854d0e; border:1.5px solid #ca8a04;">${textoCred}</span>`);
     }
+
+    if (tieneCupo) {
+      if (lleno) basePills.push(`<span class="ev-pill cupo-full">CUPO LLENO</span>`);
+      else if (pocos) basePills.push(`<span class="ev-pill" style="background:#fffaeb; color:#b54708; border:1.5px solid #b54708;">POCOS LUGARES (${disponibles})</span>`);
+      else basePills.push(`<span class="ev-pill cupo-ok">CUPO LIMITADO (${disponibles} disp.)</span>`);
+    }
+    pillsEl.innerHTML = basePills.join("");
+  }
+
+  if (esPasada || currentEvent?.habilitarRegistro === false) {
+    if (ctaWrap) ctaWrap.style.display = "none";
+    return;
+  }
+
+  if (ctaWrap) {
+    ctaWrap.style.display = "flex";
+    if (lleno) {
+      openBtn.disabled = true;
+      openBtn.textContent = "CUPO LLENO";
+      if (fullNote) fullNote.style.display = "inline";
+    } else {
+      openBtn.disabled = false;
+      openBtn.textContent = "REGISTRARME";
+      if (fullNote) fullNote.style.display = "none";
+    }
+  }
+}
     
     if (tieneCupo) {
       if (lleno) basePills.push(`<span class="ev-pill cupo-full">CUPO LLENO</span>`);
