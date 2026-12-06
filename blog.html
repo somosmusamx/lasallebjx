@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog | MUSA La Salle Bajío</title>
+  <link rel="icon" type="image/png" href="./favicon-musa.png" />
+  <link rel="apple-touch-icon" href="./favicon-musa.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="musa-visual.css">
+  <style>
+    :root {
+      --musa-deep-purple: #4a145c;
+      --musa-purple-mid: #732d88;
+      --musa-lilac: #c59cd9;
+      --musa-lilac-soft: #efe5f5;
+      --musa-blue: #7d93c8;
+      --musa-blue-light: #a8c7ee;
+      --musa-cream: #fcfbf5;
+      --text-dark: #1f1627;
+      --text-muted: #4b3f54;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--musa-cream);
+      color: var(--text-dark);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ================= CARRUSEL DESTACADOS (10s) ================= */
+    .blog-hero {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      background-color: #cdd6df;
+      border-bottom: 3px solid var(--musa-deep-purple);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .blog-hero-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.45s ease;
+    }
+    .blog-hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(31, 22, 39, 0.72) 0%, rgba(31, 22, 39, 0.15) 55%, transparent 100%);
+      z-index: 2;
+    }
+    .blog-hero-placeholder {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      padding: 2rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+    .blog-hero-title {
+      position: absolute;
+      bottom: 1.35rem;
+      left: 1.5rem;
+      right: 1.5rem;
+      max-width: 1040px;
+      margin: 0 auto;
+      z-index: 5;
+      text-decoration: none;
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: clamp(1.85rem, 4.5vw, 3rem);
+      color: #ffffff;
+      text-transform: uppercase;
+      line-height: 1.05;
+      -webkit-text-stroke: 1.5px #1f1627;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .blog-hero-title:hover {
+      text-decoration: underline;
+    }
+    .blog-hero-dots {
+      position: absolute;
+      top: 1rem;
+      right: 1.25rem;
+      z-index: 6;
+      display: flex;
+      gap: 0.4rem;
+    }
+    .blog-hero-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid #ffffff;
+      background: rgba(31, 22, 39, 0.4);
+      cursor: pointer;
+      padding: 0;
+    }
+    .blog-hero-dot.is-active {
+      background: #ffffff;
+    }
+
+    /* ================= FRANJA BLOG MUSA ================= */
+    .blog-strip {
+      background-color: var(--musa-purple-mid);
+      border-bottom: 3px solid var(--musa-deep-purple);
+      text-align: center;
+      padding: 0.9rem 1rem;
+    }
+    .blog-strip h1 {
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: clamp(1.65rem, 4vw, 2.3rem);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #d8b4e8;
+    }
+    .blog-strip h1 span {
+      color: var(--musa-blue-light);
+    }
+
+    /* ================= LISTADO DE PUBLICACIONES ================= */
+    .blog-list-wrap {
+      max-width: 920px;
+      width: 100%;
+      margin: 2.25rem auto 2.5rem;
+      padding: 0 1.25rem;
+      flex: 1;
+    }
+    .blog-cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.65rem;
+    }
+    .blog-card {
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 1.75rem 2rem;
+      display: grid;
+      grid-template-columns: 1fr 205px;
+      gap: 1.5rem;
+      align-items: center;
+      border: 3px solid var(--musa-purple-mid);
+      box-shadow: 0 6px 0 var(--musa-purple-mid);
+    }
+    .blog-card.color-blue {
+      border-color: var(--musa-blue);
+      box-shadow: 0 6px 0 var(--musa-blue);
+    }
+    .blog-card.color-lilac {
+      border-color: var(--musa-lilac);
+      box-shadow: 0 6px 0 var(--musa-lilac);
+    }
+    .blog-card-title {
+      display: inline-block;
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: clamp(1.45rem, 3.2vw, 1.95rem);
+      color: var(--musa-deep-purple);
+      text-transform: uppercase;
+      text-decoration: none;
+      line-height: 1.1;
+      margin-bottom: 0.45rem;
+    }
+    .blog-card.color-blue .blog-card-title { color: var(--musa-blue); }
+    .blog-card.color-lilac .blog-card-title { color: #9c6ade; }
+    .blog-card-title:hover { text-decoration: underline; }
+
+    .blog-card-meta {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+    }
+    .blog-card-tag {
+      display: inline-block;
+      background: var(--musa-lilac-soft);
+      color: var(--musa-deep-purple);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      margin-right: 0.3rem;
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+    }
+    .blog-card-body {
+      font-size: 0.94rem;
+      color: var(--text-dark);
+      margin-bottom: 1rem;
+    }
+    .blog-read-btn {
+      display: inline-block;
+      background-color: var(--musa-deep-purple);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.84rem;
+      padding: 0.5rem 1.25rem;
+      border-radius: 999px;
+    }
+    .blog-card.color-blue .blog-read-btn { background-color: var(--musa-blue); }
+    .blog-card.color-lilac .blog-read-btn { background-color: #9c6ade; }
+    .blog-read-btn:hover { opacity: 0.9; }
+
+    .blog-circle-img {
+      width: 195px;
+      height: 195px;
+      border-radius: 50%;
+      background-color: #d6dee6;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      font-weight: 800;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border: 4px solid var(--musa-lilac-soft);
+    }
+    .blog-circle-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* ================= PAGINACIÓN ================= */
+    .blog-pagination {
+      margin-top: 2rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--musa-blue);
+    }
+    .blog-page-btn {
+      background: transparent;
+      border: 2px solid var(--musa-blue);
+      color: var(--musa-blue);
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .blog-page-btn:hover:not(:disabled) {
+      background: var(--musa-blue);
+      color: #ffffff;
+    }
+    .blog-page-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 720px) {
+      .blog-hero { min-height: 270px; }
+      .blog-card {
+        grid-template-columns: 1fr;
+        padding: 1.4rem;
+      }
+      .blog-circle-img {
+        width: 165px;
+        height: 165px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER UNIFICADO -->
+  <div id="musa-header-slot"></div>
+
+  <main>
+    <!-- CARRUSEL DE POSTS DESTACADOS -->
+    <section class="blog-hero">
+      <div id="blog-hero-placeholder" class="blog-hero-placeholder">Cargando publicaciones destacadas...</div>
+      <img id="blog-hero-img" class="blog-hero-img" alt="Publicación destacada" style="display:none;" />
+      <div class="blog-hero-overlay" id="blog-hero-overlay" style="display:none;"></div>
+      <a id="blog-hero-title" class="blog-hero-title" href="#" style="display:none;"></a>
+      <div id="blog-hero-dots" class="blog-hero-dots"></div>
+    </section>
+
+    <!-- FRANJA BLOG MUSA -->
+    <section class="blog-strip">
+      <h1><span>BLOG</span> MUSA</h1>
+    </section>
+
+    <!-- LISTADO DE TODAS LAS PUBLICACIONES -->
+    <section class="blog-list-wrap">
+      <div id="blog-cards-stack" class="blog-cards-stack">
+        <p style="text-align:center; color:var(--text-muted);">Cargando entradas del blog...</p>
+      </div>
+      <div id="blog-pagination" class="blog-pagination" style="display:none;"></div>
+    </section>
+  </main>
+
+  <!-- FOOTER UNIFICADO -->
+  <div id="musa-footer-slot"></div>
+
+  <script type="module" src="./musa-layout.js"></script>
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig } from "./config.js";
+
+    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const escHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    const POSTS_PER_PAGE = 5;
+    const CARD_COLORS = ["", "color-blue", "color-lilac"];
+    let allPosts = [];
+    let currentPage = 1;
+    let featuredSlides = [];
+    let featuredIdx = 0;
+    let featuredTimer = null;
+
+    function getFirstImg(p) {
+      if (Array.isArray(p.imagenes) && p.imagenes.length) return p.imagenes[0];
+      return p.imagen || "";
+    }
+
+    function renderFeaturedSlide() {
+      const ph = document.getElementById("blog-hero-placeholder");
+      const img = document.getElementById("blog-hero-img");
+      const ov = document.getElementById("blog-hero-overlay");
+      const tit = document.getElementById("blog-hero-title");
+      const dots = document.getElementById("blog-hero-dots");
+
+      if (!featuredSlides.length) {
+        ph.textContent = "Próximamente publicaciones destacadas";
+        ph.style.display = "block";
+        img.style.display = "none";
+        ov.style.display = "none";
+        tit.style.display = "none";
+        dots.innerHTML = "";
+        return;
+      }
+
+      const item = featuredSlides[featuredIdx];
+      ph.style.display = "none";
+      img.src = item.imagen;
+      img.style.display = "block";
+      ov.style.display = "block";
+      tit.textContent = item.titulo || "Ver publicación";
+      tit.href = `post.html?id=${encodeURIComponent(item.id)}`;
+      tit.style.display = "block";
+
+      dots.innerHTML = featuredSlides.length > 1
+        ? featuredSlides.map((_, i) => `<button type="button" class="blog-hero-dot ${i === featuredIdx ? "is-active" : ""}" data-bdot="${i}" aria-label="Destacado ${i + 1}"></button>`).join("")
+        : "";
+      dots.querySelectorAll("[data-bdot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          featuredIdx = Number(btn.dataset.bdot);
+          renderFeaturedSlide();
+          startFeaturedTimer();
+        });
+      });
+    }
+
+    function startFeaturedTimer() {
+      if (featuredTimer) clearInterval(featuredTimer);
+      if (featuredSlides.length > 1) {
+        featuredTimer = setInterval(() => {
+          featuredIdx = (featuredIdx + 1) % featuredSlides.length;
+          renderFeaturedSlide();
+        }, 10000);
+      }
+    }
+
+    function renderPage() {
+      const stack = document.getElementById("blog-cards-stack");
+      const pag = document.getElementById("blog-pagination");
+
+      if (!allPosts.length) {
+        stack.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:2rem 0;">Aún no hay publicaciones disponibles.</p>`;
+        pag.style.display = "none";
+        return;
+      }
+
+      const totalPages = Math.ceil(allPosts.length / POSTS_PER_PAGE);
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * POSTS_PER_PAGE;
+      const slice = allPosts.slice(start, start + POSTS_PER_PAGE);
+
+      stack.innerHTML = slice.map((p, idx) => {
+        const globalIdx = start + idx;
+        const colorCls = CARD_COLORS[globalIdx % 3];
+        const imgUrl = getFirstImg(p);
+        const tagsHtml = (p.tags || []).map((t) => `<span class="blog-card-tag">${escHtml(t)}</span>`).join("");
+
+        return `
+          <article class="blog-card ${colorCls}">
+            <div>
+              <a href="post.html?id=${encodeURIComponent(p.id)}" class="blog-card-title">${escHtml(p.titulo || "Sin título")}</a>
+              <div class="blog-card-meta">${escHtml(p.fecha || p.fechaOrden || "")}</div>
+              ${tagsHtml ? `<div style="margin-bottom:0.45rem;">${tagsHtml}</div>` : ""}
+              <p class="blog-card-body">${escHtml(p.resumen || "")}</p>
+              <a href="post.html?id=${encodeURIComponent(p.id)}" class="blog-read-btn">Leer más...</a>
+            </div>
+            <div class="blog-circle-img">
+              ${imgUrl ? `<img src="${escHtml(imgUrl)}" alt="${escHtml(p.titulo || "")}" />` : "IMAGEN"}
+            </div>
+          </article>`;
+      }).join("");
+
+      if (totalPages > 1) {
+        pag.style.display = "flex";
+        pag.innerHTML = `
+          <button type="button" class="blog-page-btn" id="blog-prev-page" ${currentPage <= 1 ? "disabled" : ""}>‹ Anterior</button>
+          <span>Página ${currentPage} de ${totalPages}</span>
+          <button type="button" class="blog-page-btn" id="blog-next-page" ${currentPage >= totalPages ? "disabled" : ""}>Siguiente ›</button>
+        `;
+        document.getElementById("blog-prev-page").addEventListener("click", () => {
+          if (currentPage > 1) { currentPage--; renderPage(); window.scrollTo({ top: 320, behavior: "smooth" }); }
+        });
+        document.getElementById("blog-next-page").addEventListener("click", () => {
+          if (currentPage < totalPages) { currentPage++; renderPage(); window.scrollTo({ top: 320, behavior: "smooth" }); }
+        });
+      } else {
+        pag.style.display = "none";
+      }
+    }
+
+    async function loadBlog() {
+      try {
+        const snap = await getDocs(collection(db, "sitio"));
+        const lista = [];
+        snap.forEach((d) => {
+          const data = d.data() || {};
+          if ((d.id.startsWith("post_") || data.tipo === "post") && !data.archivado) {
+            lista.push({ id: d.id, ...data });
+          }
+        });
+
+        // Más nuevo siempre arriba
+        lista.sort((a, b) => {
+          const fa = a.fechaOrden || "";
+          const fb = b.fechaOrden || "";
+          if (fa !== fb) return fb.localeCompare(fa);
+          return (b.creadoEn || 0) - (a.creadoEn || 0);
+        });
+
+        allPosts = lista;
+
+        // Carrusel: posts marcados como destacados (o los 3 más recientes con imagen como respaldo)
+        const destacados = allPosts.filter((p) => p.destacado && getFirstImg(p));
+        const fuenteCarrusel = destacados.length ? destacados : allPosts.filter((p) => getFirstImg(p)).slice(0, 3);
+        featuredSlides = fuenteCarrusel.map((p) => ({
+          id: p.id,
+          titulo: p.titulo || "",
+          imagen: getFirstImg(p)
+        }));
+
+        renderFeaturedSlide();
+        startFeaturedTimer();
+        renderPage();
+      } catch (err) {
+        console.error("Error cargando blog:", err);
+        document.getElementById("blog-cards-stack").innerHTML = `<p style="text-align:center; color:var(--text-muted);">No se pudieron cargar las publicaciones.</p>`;
+      }
+    }
+
+    loadBlog();
+  </script>
+</body>
+</html>
