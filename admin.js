@@ -18,6 +18,10 @@ const secondaryAuth = getAuth(secondaryApp);
 const MASTER_EMAIL = (ORG_CONFIG?.masterEmail || "lasallebjx@somosmusa.com.mx").toLowerCase();
 const CREDENTIALS_API_URL = ORG_CONFIG?.credentialsApiUrl || "https://api.somosmusa.com.mx/enviar_credenciales.php";
 const WA_GROUP_LINK = ORG_CONFIG?.whatsappGroupUrl || "https://chat.whatsapp.com/BfCqKdq1b1C5liTS6GgRO0";
+const MUSA_BOT_API_URL = "https://script.google.com/macros/s/AKfycbyGmiSfl-Zutz8ytQ_6kCvgzaIBPGd7xBisn44uZS0vB3B0JujpZ0-1cbibG8RrJEW9HA/exec";
+const BOT_CHAT_ROOM_ID = "bot_musa_ia";
+let botChatHistory = [];
+let activePropForBotId = null;
 
 let currentUserDocId = null, currentUserData = null, currentUserRole = "miembro";
 let allUsersCache = [], allEventsCache = [], allAvisosLocalesCache = [], allAdsCache = [], allPostsInicioCache = [];
@@ -1307,13 +1311,19 @@ function renderChatSidebar(filtro = "") {
     return;
   }
 
-  // Sin búsqueda: mostrar ÚNICAMENTE las conversaciones ya iniciadas
+  // Sin búsqueda: mostrar Asistente MUSA IA fijo arriba + conversaciones ya iniciadas
+  const botBtnHtml = `
+    <button type="button" class="chat-contact-btn ${activeChatRoomId === BOT_CHAT_ROOM_ID ? "is-active" : ""}" onclick="abrirChatDirecto('${BOT_CHAT_ROOM_ID}', 'Asistente MUSA (IA)', '')">
+      <span class="user-avatar-sm" style="background:linear-gradient(135deg,#4a145c,#7d93c8);">✨</span>
+      <div style="min-width:0;"><div class="chat-contact-name">Asistente MUSA (IA)</div><div class="chat-contact-role">Ideas, créditos y dudas</div></div>
+    </button>`;
+
   if (!activeChatsCache.length) {
-    box.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.6rem;">Aún no tienes conversaciones. Usa el buscador de arriba para encontrar a un integrante.</p>`;
+    box.innerHTML = botBtnHtml + `<p style="font-size:0.84rem; color:var(--text-muted); padding:0.6rem;">Usa el buscador de arriba para chatear con otros integrantes.</p>`;
     return;
   }
 
-  box.innerHTML = activeChatsCache.map((chat) => {
+  box.innerHTML = botBtnHtml + activeChatsCache.map((chat) => {
     const participants = Array.isArray(chat.participants) ? chat.participants : [];
     const otherMail = (participants.find((p) => p.toLowerCase() !== myEmail) || "").toLowerCase();
     const otherUser = allUsersCache.find((u) => (u.correo || "").toLowerCase() === otherMail);
@@ -1327,13 +1337,32 @@ function renderChatSidebar(filtro = "") {
   }).join("");
 }
 
+function renderBotChatMessages() {
+  const msgBox = document.getElementById("chat-messages-box");
+  if (!msgBox) return;
+  const welcomeHtml = `<div class="chat-bubble"><div class="chat-bubble-meta">Asistente MUSA (IA)</div><div>¡Hola! Soy el Asistente de MUSA La Salle Bajío. Puedo ayudarte a aterrizar ideas en formato de arteterapia, resolver dudas sobre créditos de permanencia, requisitos para ser líder o cómo usar el portal. ¿En qué te ayudo hoy?</div></div>`;
+  const histHtml = botChatHistory.map((m) => `
+    <div class="chat-bubble ${m.role === "user" ? "mine" : ""}">
+      <div class="chat-bubble-meta">${m.role === "user" ? "Tú" : "Asistente MUSA (IA)"}</div>
+      <div>${escHtml(m.text)}</div>
+    </div>`).join("");
+  msgBox.innerHTML = welcomeHtml + histHtml;
+  msgBox.scrollTop = msgBox.scrollHeight;
+}
+
 window.abrirChatDirecto = (roomId, nombre, otherEmail = "") => {
   activeChatRoomId = roomId; activeChatOtherEmail = (otherEmail || "").toLowerCase();
-  markNotifSeen(`chat_${roomId}`, Date.now());
-  document.getElementById("chat-active-header").textContent = `Chat con ${nombre}`;
+  document.getElementById("chat-active-header").textContent = roomId === BOT_CHAT_ROOM_ID ? "✨ Asistente MUSA (IA)" : `Chat con ${nombre}`;
   document.getElementById("chat-send-form").style.display = "flex";
   renderChatSidebar((document.getElementById("chat-search-input")?.value || "").trim().toLowerCase());
-  if (unsubscribeChat) unsubscribeChat();
+  if (unsubscribeChat) { unsubscribeChat(); unsubscribeChat = null; }
+
+  if (roomId === BOT_CHAT_ROOM_ID) {
+    renderBotChatMessages();
+    return;
+  }
+
+  markNotifSeen(`chat_${roomId}`, Date.now());
   const msgBox = document.getElementById("chat-messages-box");
   msgBox.innerHTML = `<p style="font-size:0.84rem; color:var(--text-muted); margin:auto;">Cargando conversación...</p>`;
   unsubscribeChat = onSnapshot(query(collection(db, "chats", roomId, "messages"), orderBy("creadoEn", "asc")), (snap) => {
@@ -1351,6 +1380,28 @@ document.getElementById("chat-send-form")?.addEventListener("submit", async (e) 
   e.preventDefault(); if (!activeChatRoomId) return;
   const inp = document.getElementById("chat-message-input"), texto = inp.value.trim(); if (!texto) return;
   inp.value = "";
+
+  if (activeChatRoomId === BOT_CHAT_ROOM_ID) {
+    botChatHistory.push({ role: "user", text: texto });
+    botChatHistory.push({ role: "bot", text: "Pensando..." });
+    renderBotChatMessages();
+    try {
+      const res = await fetch(MUSA_BOT_API_URL, {
+        method: "POST",
+        body: JSON.stringify({ mode: "chat", message: texto, history: botChatHistory.slice(0, -1).slice(-6) })
+      });
+      const data = await res.json();
+      botChatHistory[botChatHistory.length - 1] = {
+        role: "bot",
+        text: data.ok ? data.reply : (data.error || "No pude responder en este momento.")
+      };
+    } catch (err) {
+      botChatHistory[botChatHistory.length - 1] = { role: "bot", text: "Hubo un error de conexión con el asistente. Intenta de nuevo." };
+    }
+    renderBotChatMessages();
+    return;
+  }
+
   const myEmail = (auth.currentUser?.email || "").toLowerCase();
   const myName = currentUserData?.apodo || currentUserData?.nombre || myEmail || "Integrante";
   const now = Date.now();
