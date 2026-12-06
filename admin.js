@@ -943,10 +943,11 @@ function cargarInicioCombinado() {
       const comentarios = Array.isArray(av.comentarios) ? av.comentarios : [];
       const fechaTxt = formatearHoraFecha(av.creadoEn);
       const esEventoInterno = !av._esNacional && av.tipo === "evento_interno";
+      const esEventoAbierto = !av._esNacional && av.tipo === "evento_abierto";
       const participantes = Array.isArray(av.participantes) ? av.participantes : [];
       const yaParticipa = participantes.some((p) => (p.correo || "").toLowerCase() === myEmail);
       const asistieronCount = participantes.filter((p) => p.asistio).length;
-      const infoCupo = esEventoInterno ? obtenerEstadoCupo(av.cupo, participantes.length) : { limitado: false, lleno: false };
+      const infoCupo = (esEventoInterno || esEventoAbierto) ? obtenerEstadoCupo(av.cupo, participantes.length) : { limitado: false, lleno: false };
 
       // Si es aviso automático de encuesta interna, solo mostrarlo a quienes se registraron o a liderazgo/maestros
       if (av.esAvisoEncuestaInterna && Array.isArray(av.correosPermitidos)) {
@@ -959,8 +960,10 @@ function cargarInicioCombinado() {
       const yaRespondioForm = respsForm.some((r) => (r.correo || "").toLowerCase() === myEmail);
 
       const cardClass = av.tipo === "importante" ? "is-importante" : (esEventoInterno ? "is-evento-interno" : "");
+      const cardInlineStyle = esEventoAbierto ? `style="background:#fef9c3; border-color:#ca8a04;"` : "";
       const badgeClass = av._esNacional ? "nacional" : (av.tipo === "importante" ? "importante" : (esEventoInterno ? "interno" : ""));
-      const badgeText = av._esNacional ? "RED NACIONAL" : (esEventoInterno ? "ACTIVIDAD" : (av.tipo === "importante" ? "IMPORTANTE" : "AVISO"));
+      const badgeInlineStyle = esEventoAbierto ? `style="background:#ca8a04; color:#ffffff; border-color:#854d0e;"` : "";
+      const badgeText = av._esNacional ? "RED NACIONAL" : (esEventoAbierto ? "EVENTO" : (esEventoInterno ? "ACTIVIDAD" : (av.tipo === "importante" ? "IMPORTANTE" : "AVISO")));
       const autorNombre = av.autor || (av._esNacional ? "Dirección Nacional MUSA" : "Liderazgo MUSA");
       const autorFoto = obtenerFotoPorCorreo(av.autorCorreo);
 
@@ -970,24 +973,28 @@ function cargarInicioCombinado() {
           ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="eliminarAvisoPermanentemente('${av.id}')">Borrar</button>` : `<button type="button" class="btn danger small" onclick="eliminarAviso('${av.id}')">Eliminar</button>`}
         </div>` : "";
 
-      const botonPrincipalHtml = !av._esNacional && !esSoloLectura()
-        ? (esEventoInterno
-            ? `<button type="button" class="aviso-action-pill ${yaParticipa ? "is-checked" : ""}" ${infoCupo.lleno && !yaParticipa ? "disabled" : ""} onclick="confirmarParticipacionInterna('${av.id}', ${yaParticipa})">
-                 ${yaParticipa ? "✓ REGISTRADO" : (infoCupo.lleno ? "CUPO LLENO" : "REGISTRO")}
+    const botonPrincipalHtml = !av._esNacional && !esSoloLectura()
+        ? (esEventoAbierto
+            ? `<button type="button" class="aviso-action-pill ${yaParticipa ? "is-checked" : ""}" ${yaParticipa || infoCupo.lleno ? "disabled" : ""} onclick="registrarMiembroEnEventoAbierto('${av.id}', '${escHtml(av.eventoId || "")}')">
+                 ${yaParticipa ? "✓ REGISTRADO" : (infoCupo.lleno ? "CUPO LLENO" : "REGISTRARME")}
                </button>`
-            : `<button type="button" class="aviso-action-pill ${yaEnterado ? "is-checked" : ""}" onclick="toggleEnterado('${av.id}', ${yaEnterado})">
-                 ${yaEnterado ? "✓ Enterado" : "Enterado"} (${enterados.length})
-               </button>`)
+            : esEventoInterno
+              ? `<button type="button" class="aviso-action-pill ${yaParticipa ? "is-checked" : ""}" ${infoCupo.lleno && !yaParticipa ? "disabled" : ""} onclick="confirmarParticipacionInterna('${av.id}', ${yaParticipa})">
+                   ${yaParticipa ? "✓ REGISTRADO" : (infoCupo.lleno ? "CUPO LLENO" : "REGISTRO")}
+                 </button>`
+              : `<button type="button" class="aviso-action-pill ${yaEnterado ? "is-checked" : ""}" onclick="toggleEnterado('${av.id}', ${yaEnterado})">
+                   ${yaEnterado ? "✓ Enterado" : "Enterado"} (${enterados.length})
+                 </button>`)
         : "";
 
       return `
-        <div class="aviso-card ${cardClass}">
-          <span class="aviso-floating-badge ${badgeClass}">${badgeText}</span>
+        <div class="aviso-card ${cardClass}" ${cardInlineStyle}>
+          <span class="aviso-floating-badge ${badgeClass}" ${badgeInlineStyle}>${badgeText}</span>
 
           <div class="aviso-head">
             <div>
               <h3 class="aviso-title">${escHtml(av.titulo)} ${infoCupo.limitado ? `<span class="cupo-tag ${infoCupo.clase}">${infoCupo.etiqueta}</span>` : ""}</h3>
-              ${esEventoInterno && (av.fechaEvento || av.lugarEvento) ? `<div class="post-meta" style="margin-top:0.25rem;">📅 ${escHtml(av.fechaEvento || "")} · 📍 ${escHtml(av.lugarEvento || "")}</div>` : ""}
+            ${(esEventoInterno || esEventoAbierto) && (av.fechaEvento || av.lugarEvento) ? `<div class="post-meta" style="margin-top:0.25rem;">📅 ${escHtml(av.fechaEvento || "")} · 📍 ${escHtml(av.lugarEvento || "")} ${av.otorgaCreditos ? `· ⭐ ${escHtml(av.tipoCreditos || "Otorga créditos")}` : ""}</div>` : ""}
             </div>
             ${accionesModeracion}
           </div>
@@ -1163,6 +1170,50 @@ document.getElementById("aviso-form")?.addEventListener("submit", async (e) => {
   finally { btn.disabled = false; }
 });
 
+window.registrarMiembroEnEventoAbierto = async (avisoId, eventoId) => {
+  if (esSoloLectura() || !eventoId) return;
+  const myEmail = (auth.currentUser?.email || "").toLowerCase();
+  const myNombre = currentUserData?.nombre || currentUserData?.apodo || myEmail;
+  try {
+    const qExist = query(collection(db, "registros_eventos"), where("eventoId", "==", eventoId));
+    const snapExist = await getDocs(qExist);
+    let yaExiste = false;
+    snapExist.forEach((d) => {
+      if ((d.data().correo || "").toLowerCase() === myEmail) yaExiste = true;
+    });
+
+    const avRef = doc(db, "avisos", avisoId);
+    const avSnap = await getDoc(avRef);
+    const avData = avSnap.exists() ? avSnap.data() : {};
+
+    if (!yaExiste) {
+      await addDoc(collection(db, "registros_eventos"), {
+        eventoId,
+        eventoTitulo: avData.titulo || "",
+        nombre: myNombre,
+        correo: myEmail,
+        matricula: currentUserData?.matricula || "-",
+        programa: currentUserData?.programa || currentUserData?.carrera || "-",
+        semestre: currentUserData?.semestre || "-",
+        asistio: false,
+        registradoEn: Date.now()
+      });
+    }
+
+    if (avSnap.exists()) {
+      const parts = Array.isArray(avData.participantes) ? [...avData.participantes] : [];
+      if (!parts.some((p) => (p.correo || "").toLowerCase() === myEmail)) {
+        parts.push({ correo: myEmail, nombre: myNombre, matricula: currentUserData?.matricula || "-", asistio: false, confirmadoEn: Date.now() });
+        await updateDoc(avRef, { participantes: parts });
+      }
+    }
+    alert("¡Listo! Quedaste registrado(a) en el evento con tus datos de MUSA.");
+    cargarEventosAdmin();
+  } catch (err) {
+    console.error(err);
+    alert("No se pudo completar tu registro. Intenta de nuevo.");
+  }
+};
 window.confirmarParticipacionInterna = async (avisoId, yaParticipa) => {
   if (esSoloLectura()) return;
   const ref = doc(db, "avisos", avisoId), snap = await getDoc(ref); if (!snap.exists()) return;
@@ -1488,8 +1539,31 @@ document.getElementById("ev-form")?.addEventListener("submit", async (e) => {
   };
   try {
     const editId = document.getElementById("ev-id").value;
-    if (editId) await updateDoc(doc(db, "eventos", editId), payload);
-    else await addDoc(collection(db, "eventos"), { ...payload, creadoEn: Date.now() });
+   if (editId) {
+      await updateDoc(doc(db, "eventos", editId), payload);
+    } else {
+      const evRef = await addDoc(collection(db, "eventos"), { ...payload, creadoEn: Date.now() });
+      // Publicar automáticamente el aviso del evento en el Inicio
+      await addDoc(collection(db, "avisos"), {
+        titulo: payload.titulo,
+        tipo: "evento_abierto",
+        eventoId: evRef.id,
+        fechaEvento: `${payload.fecha || ""} · ${payload.hora || ""}`.trim(),
+        lugarEvento: payload.lugar || "",
+        cupo: payload.cupo || 0,
+        otorgaCreditos: payload.otorgaCreditos || false,
+        tipoCreditos: payload.tipoCreditos || "",
+        mensaje: payload.descripcionRapida || payload.infoCompleta || "",
+        imagen: payload.flyer || "",
+        autor: currentUserData?.apodo || currentUserData?.nombre || "Liderazgo MUSA",
+        autorCorreo: (auth.currentUser?.email || "").toLowerCase(),
+        enterados: [],
+        participantes: [],
+        comentarios: [],
+        respuestasFormulario: [],
+        creadoEn: Date.now()
+      });
+    }
     if (!editId && publishingPropId) {
       await updateDoc(doc(db, "propuestas", publishingPropId), { estado: "publicada", actualizadoEn: Date.now() }).catch(() => {});
       publishingPropId = null;
@@ -1537,7 +1611,7 @@ async function cargarEventosAdmin() {
         </div>
         <div class="post-item-actions">
           <a href="evento.html?id=${encodeURIComponent(ev.id)}" target="_blank" rel="noopener" class="btn outline small">Ver página</a>
-          ${!esSoloLectura() ? `<button type="button" class="btn small" ${cupoInfo.lleno ? "disabled" : ""} onclick="abrirRegistroManualEvento('${ev.id}', '${escHtml(ev.titulo)}')">+ Registrar participante</button>` : ""}
+         ? `<button type="button" class="btn small" onclick="abrirPaseListaMiembro('${ev.id}', '${escHtml(ev.titulo)}', ${Boolean(ev.requiereQR)})">${ev.requiereQR ? "Pasar asistencia (QR)" : "Pasar lista manual"}</button>`
           ${puedeGestionar ? `<button type="button" class="btn outline small" onclick="editarEventoAdmin('${ev.id}')">Editar</button>` : ""}
           ${currentUserRole === "master" ? (ev.archivado ? `<button type="button" class="btn outline small" onclick="restaurarEventoAdmin('${ev.id}')">Restaurar</button>` : `<button type="button" class="btn outline small" onclick="archivarEventoAdmin('${ev.id}')">Archivar</button>`) : ""}
           ${currentUserRole === "master" ? `<button type="button" class="btn danger small" onclick="borrarEventoPermanentemente('${ev.id}')">Borrar</button>` : currentUserRole === "lider" ? `<button type="button" class="btn danger small" onclick="eliminarEventoAdmin('${ev.id}')">Eliminar</button>` : ""}
@@ -1669,13 +1743,19 @@ document.getElementById("manual-reg-form")?.addEventListener("submit", async (e)
 document.getElementById("close-reg-modal")?.addEventListener("click", () => cerrarModal("registrations-modal"));
 document.getElementById("registrations-modal")?.addEventListener("click", (e) => { if (e.target.id === "registrations-modal") cerrarModal("registrations-modal"); });
 
-window.abrirPaseListaMiembro = async (eventId, titulo) => {
+window.abrirPaseListaMiembro = async (eventId, titulo, requiereQR = false) => {
   currentRegistradosEventId = eventId;
   currentRegistradosEventTitle = titulo;
   const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", eventId)));
   currentRegistradosList = [];
   snap.forEach((d) => currentRegistradosList.push({ id: d.id, ...d.data() }));
-  window.abrirEscanerQR();
+  if (requiereQR) {
+    window.abrirEscanerQR();
+  } else {
+    document.getElementById("reg-modal-title").textContent = titulo;
+    abrirModal("registrations-modal");
+    renderInscritosModalBody();
+  }
 };
 
 window.abrirInscritosEvento = async (eventId, titulo) => {
@@ -1687,6 +1767,36 @@ window.abrirInscritosEvento = async (eventId, titulo) => {
   const snap = await getDocs(query(collection(db, "registros_eventos"), where("eventoId", "==", eventId)));
   currentRegistradosList = []; snap.forEach((d) => currentRegistradosList.push({ id: d.id, ...d.data() }));
   renderInscritosModalBody();
+};
+
+function renderInscritosModalBody() {
+  const ev = allEventsCache.find((x) => x.id === currentRegistradosEventId);
+  const infoCupo = obtenerEstadoCupo(ev?.cupo, currentRegistradosList.length);
+  const soloQR = Boolean(ev?.requiereQR);
+  const puedeGestionar = esAdminOLider();
+
+  document.getElementById("reg-modal-body").innerHTML = `
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin-bottom:1rem;">
+      <button type="button" class="btn small" onclick="abrirEscanerQR()">${soloQR ? "Escanear QR (Asistencia / Staff)" : "Escanear QR (Registrar Staff)"}</button>
+      ${puedeGestionar ? `<button type="button" class="btn outline small" onclick="descargarCsvInscritos()">Exportar Excel (.csv)</button>` : ""}
+      ${infoCupo.limitado ? `<span class="cupo-tag ${infoCupo.clase}">${infoCupo.etiqueta}</span>` : ""}
+    </div>
+    ${soloQR ? `<p style="font-size:0.82rem; color:var(--musa-deep-purple); font-weight:700; margin-bottom:0.75rem;">Este evento requiere QR: la asistencia se registra únicamente escaneando el código.</p>` : ""}
+    ${!currentRegistradosList.length ? `<p style="color:var(--text-muted);">Sin inscritos registrados.</p>` : `
+      <div class="table-wrap"><table class="musa-table">
+        <thead><tr><th>Nombre</th><th>Matrícula</th><th>Carrera / Sem.</th><th>Correo</th><th>Asistencia</th>${puedeGestionar ? "<th>Acción</th>" : ""}</tr></thead>
+        <tbody>${currentRegistradosList.map((r) => `<tr>
+          <td><strong>${escHtml(r.nombre)}</strong> ${r.esStaff ? `<span class="pill-tag" style="background:#ca8a04;">STAFF</span>` : ""}</td>
+          <td>${escHtml(r.matricula || "-")}</td>
+          <td>${escHtml(r.programa || "-")} (${escHtml(r.semestre || "-")}°)</td>
+          <td>${escHtml(r.correo || "-")}</td>
+          <td>${soloQR
+            ? (r.asistio ? `<strong style="color:var(--success);">✓ Asistió</strong>` : `<span style="color:var(--text-muted);">Pendiente</span>`)
+            : `<input type="checkbox" class="att-checkbox" ${r.asistio ? "checked" : ""} onchange="marcarAsistenciaManual('${r.id}', this.checked)" />`}</td>
+          ${puedeGestionar ? `<td><button type="button" class="btn danger small" onclick="darBajaInscritoEvento('${r.id}')">Dar de baja</button></td>` : ""}
+        </tr>`).join("")}</tbody>
+      </table></div>`}`;
+}
 };
 
 function renderInscritosModalBody() {
@@ -1733,6 +1843,48 @@ window.descargarCsvInscritos = () => {
   a.download = `inscritos-${currentRegistradosEventTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`; a.click();
 };
 
+// Escaneo de credencial MUSA en evento abierto -> Registrar automáticamente como STAFF
+    const cleanText = decodedText.trim();
+    if (cleanText.startsWith("MUSA_CRED:")) {
+      const staffEmail = cleanText.replace("MUSA_CRED:", "").toLowerCase();
+      const userObj = allUsersCache.find((u) => (u.correo || "").toLowerCase() === staffEmail);
+      const staffNombre = userObj?.nombre || userObj?.apodo || staffEmail;
+      const staffMat = userObj?.matricula || "-";
+      const staffProg = userObj?.programa || userObj?.carrera || "-";
+      const staffSem = userObj?.semestre || "-";
+
+      const existing = currentRegistradosList.find((r) => (r.correo || "").toLowerCase() === staffEmail);
+      if (existing) {
+        await updateDoc(doc(db, "registros_eventos", existing.id), { asistio: true, esStaff: true });
+        existing.asistio = true;
+        existing.esStaff = true;
+        lastScannedInfo = existing.id;
+      } else {
+        const newStaffDoc = {
+          eventoId: currentRegistradosEventId,
+          eventoTitulo: currentRegistradosEventTitle,
+          nombre: staffNombre,
+          correo: staffEmail,
+          matricula: staffMat,
+          programa: staffProg,
+          semestre: staffSem,
+          asistio: true,
+          esStaff: true,
+          registradoEn: Date.now()
+        };
+        const refNew = await addDoc(collection(db, "registros_eventos"), newStaffDoc);
+        currentRegistradosList.push({ id: refNew.id, ...newStaffDoc });
+        lastScannedInfo = refNew.id;
+      }
+
+      resCard.className = "scan-result-card";
+      resCard.style.display = "block";
+      document.getElementById("scan-result-title").textContent = "✓ Asistencia registrada como STAFF";
+      document.getElementById("scan-result-info").innerHTML = `<div><strong>Nombre:</strong> ${escHtml(staffNombre)}</div><div><strong>Matrícula:</strong> ${escHtml(staffMat)}</div>`;
+      document.getElementById("scan-undo-btn").style.display = "inline-flex";
+      renderInscritosModalBody();
+      return;
+    }
 function iniciarCamaraQR() {
   document.getElementById("scan-result-card").style.display = "none";
   qrScanner = new Html5Qrcode("qr-reader");
