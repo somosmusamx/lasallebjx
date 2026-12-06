@@ -302,32 +302,12 @@
   <script type="module" src="./musa-layout.js"></script>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+   import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import { firebaseConfig, ORG_CONFIG } from "./config.js";
-    
-    const app = initializeApp(firebaseConfig);
+    import { firebaseConfig } from "./config.js";
+
+    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
     const db = getFirestore(app);
-
-    const comunidadDropdown = document.getElementById("comunidad-dropdown");
-    document.getElementById("comunidad-trigger").addEventListener("click", (e) => {
-      e.stopPropagation();
-      comunidadDropdown.classList.toggle("open");
-    });
-    document.addEventListener("click", (e) => {
-      if (!comunidadDropdown.contains(e.target)) comunidadDropdown.classList.remove("open");
-    });
-
-    getDoc(doc(db, "sitio", "imagenes")).then((snap) => {
-      if (!snap.exists()) return;
-      const fsImages = snap.data() || {};
-      const logoMusa = fsImages.logoHeaderMusa || fsImages.logo || "";
-      const logoGrupos = fsImages.logoGrupos || "";
-      let hasAnyLogo = false;
-      if (logoMusa) { const imgM = document.getElementById("header-logo-musa"); imgM.src = logoMusa; imgM.style.display = "block"; hasAnyLogo = true; }
-      if (logoGrupos) { const imgG = document.getElementById("header-logo-grupos"); imgG.src = logoGrupos; imgG.style.display = "block"; hasAnyLogo = true; }
-      if (hasAnyLogo) document.getElementById("header-brand-fallback").style.display = "none";
-    }).catch(() => {});
 
     let carouselImgs = [];
     let carouselIdx = 0;
