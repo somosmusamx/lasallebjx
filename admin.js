@@ -1438,10 +1438,17 @@ function renderEvFlyerPreview() {
 document.getElementById("ev-flyer-file")?.addEventListener("change", (e) => leerImagenComprimida(e.target.files[0], 900, 0.8, (d) => { evFlyerBase64 = d; renderEvFlyerPreview(); }));
 document.getElementById("ev-flyer-url")?.addEventListener("input", renderEvFlyerPreview);
 document.getElementById("ev-flyer-clear")?.addEventListener("click", () => { evFlyerBase64 = ""; document.getElementById("ev-flyer-url").value = ""; renderEvFlyerPreview(); });
+document.getElementById("ev-otorga-creditos")?.addEventListener("change", (e) => {
+  const wrap = document.getElementById("ev-creditos-wrap");
+  if (wrap) wrap.style.display = e.target.checked ? "block" : "none";
+});
 
 function limpiarFormEvento() {
   document.getElementById("ev-form").reset(); document.getElementById("ev-id").value = "";
   if (document.getElementById("ev-cupo")) document.getElementById("ev-cupo").value = 0;
+  if (document.getElementById("ev-otorga-creditos")) document.getElementById("ev-otorga-creditos").checked = false;
+  if (document.getElementById("ev-tipo-creditos")) document.getElementById("ev-tipo-creditos").value = "";
+  if (document.getElementById("ev-creditos-wrap")) document.getElementById("ev-creditos-wrap").style.display = "none";
   evFlyerBase64 = ""; renderEvFlyerPreview();
   document.getElementById("ev-paneles-list").innerHTML = ""; document.getElementById("ev-programa-list").innerHTML = "";
   document.getElementById("ev-paneles-empty").style.display = "block"; document.getElementById("ev-programa-empty").style.display = "block";
@@ -1466,6 +1473,8 @@ document.getElementById("ev-form")?.addEventListener("submit", async (e) => {
 
   const payload = {
     destacar: document.getElementById("ev-destacar").checked, requiereQR: document.getElementById("ev-requiere-qr").checked,
+    otorgaCreditos: Boolean(document.getElementById("ev-otorga-creditos")?.checked),
+    tipoCreditos: document.getElementById("ev-otorga-creditos")?.checked ? (document.getElementById("ev-tipo-creditos")?.value.trim() || "") : "",
     titulo: document.getElementById("ev-titulo").value.trim(), fechaOrden: document.getElementById("ev-fecha-orden").value,
     fecha: document.getElementById("ev-fecha").value.trim(), hora: document.getElementById("ev-hora").value.trim(),
     lugar: document.getElementById("ev-lugar").value.trim(), colorFondo: document.getElementById("ev-color-fondo").value,
@@ -1773,6 +1782,10 @@ window.editarEventoAdmin = (id) => {
   document.getElementById("ev-id").value = ev.id;
   document.getElementById("ev-destacar").checked = Boolean(ev.destacar);
   document.getElementById("ev-requiere-qr").checked = Boolean(ev.requiereQR);
+  const daCred = Boolean(ev.otorgaCreditos);
+  if (document.getElementById("ev-otorga-creditos")) document.getElementById("ev-otorga-creditos").checked = daCred;
+  if (document.getElementById("ev-tipo-creditos")) document.getElementById("ev-tipo-creditos").value = ev.tipoCreditos || "";
+  if (document.getElementById("ev-creditos-wrap")) document.getElementById("ev-creditos-wrap").style.display = daCred ? "block" : "none";
   document.getElementById("ev-titulo").value = ev.titulo || "";
   document.getElementById("ev-fecha-orden").value = ev.fechaOrden || "";
   document.getElementById("ev-fecha").value = ev.fecha || "";
@@ -2132,6 +2145,7 @@ function cargarPropuestas() {
               <button type="button" class="btn small" onclick="cambiarEstadoPropuesta('${p.id}', 'jefatura')">Jefatura Grupos Estudiantiles</button>
               <button type="button" class="btn success small" onclick="cambiarEstadoPropuesta('${p.id}', 'aprobada')">Aprobar</button>
               <button type="button" class="btn danger small" onclick="rechazarPropuesta('${p.id}')">No aprobar</button>
+              <button type="button" class="btn outline small" onclick="abrirBotCreditos('${p.id}')">✨ Formato Créditos (IA)</button>
             </div>` : ""}
         </div>`).join("") : `<p style="color:var(--text-muted);">No hay propuestas enviadas.</p>`;
     }
@@ -2164,6 +2178,64 @@ window.verDetallePropuesta = (id) => {
   abrirModal("prop-detail-modal");
 };
 document.getElementById("close-prop-modal")?.addEventListener("click", () => cerrarModal("prop-detail-modal"));
+document.getElementById("close-bot-creditos-modal")?.addEventListener("click", () => cerrarModal("bot-creditos-modal"));
+document.getElementById("bot-creditos-modal")?.addEventListener("click", (e) => { if (e.target.id === "bot-creditos-modal") cerrarModal("bot-creditos-modal"); });
+
+window.abrirBotCreditos = (propId) => {
+  const p = (window.__propuestasCache || []).find((x) => x.id === propId);
+  if (!p) return;
+  activePropForBotId = propId;
+  document.getElementById("bot-creditos-prop-name").textContent = `Propuesta: ${p.nombreActividad || ""}`;
+  const sel = document.getElementById("bot-creditos-tipo");
+  if (Array.isArray(p.creditos) && p.creditos.length && sel) sel.value = p.creditos[0];
+  document.getElementById("bot-creditos-resultado").value = "";
+  document.getElementById("bot-creditos-status").textContent = "";
+  abrirModal("bot-creditos-modal");
+};
+
+document.getElementById("bot-creditos-generar-btn")?.addEventListener("click", async () => {
+  const p = (window.__propuestasCache || []).find((x) => x.id === activePropForBotId);
+  if (!p) return;
+  const btn = document.getElementById("bot-creditos-generar-btn");
+  const st = document.getElementById("bot-creditos-status");
+  const out = document.getElementById("bot-creditos-resultado");
+  const tipoCredito = document.getElementById("bot-creditos-tipo").value;
+
+  btn.disabled = true;
+  st.textContent = "Redactando formato oficial con Gemini...";
+  st.className = "status-msg";
+  out.value = "";
+
+  try {
+    const res = await fetch(MUSA_BOT_API_URL, {
+      method: "POST",
+      body: JSON.stringify({ mode: "creditos", tipoCredito, propuesta: p })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      out.value = data.reply;
+      st.textContent = "¡Formato generado! Revísalo y cópialo a tu documento.";
+      st.className = "status-msg success";
+    } else {
+      st.textContent = data.error || "No se pudo generar el formato.";
+      st.className = "status-msg error";
+    }
+  } catch (err) {
+    st.textContent = "Error de conexión con el asistente.";
+    st.className = "status-msg error";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("bot-creditos-copiar-btn")?.addEventListener("click", async () => {
+  const txt = document.getElementById("bot-creditos-resultado").value;
+  if (!txt) return;
+  await navigator.clipboard.writeText(txt).catch(() => {});
+  const st = document.getElementById("bot-creditos-status");
+  st.textContent = "✓ Texto copiado al portapapeles.";
+  st.className = "status-msg success";
+});
 window.cambiarEstadoPropuesta = async (id, estado) => { if (!esAdminOLider()) return; await updateDoc(doc(db, "propuestas", id), { estado, observacionesResponsables: document.getElementById(`obs-${id}`)?.value.trim() || "", actualizadoEn: Date.now() }); };
 window.rechazarPropuesta = async (id) => {
   if (!esAdminOLider()) return;
@@ -2458,8 +2530,13 @@ window.toggleVerPassword = (id, btn) => {
 
 window.eliminarBajaHistorial = async (id) => {
   if (!esAdminOLider() || !confirm("¿Eliminar este registro del historial de bajas permanentemente?")) return;
-  await deleteDoc(doc(db, "bajas_musa", id));
-  cargarEquipoYBajas();
+  try {
+    await deleteDoc(doc(db, "bajas_musa", id));
+    cargarEquipoYBajas();
+  } catch (err) {
+    console.error("Error al eliminar baja:", err);
+    alert("No se pudo eliminar: " + (err.message || "Verifica los permisos de bajas_musa en Firestore."));
+  }
 };
 
 window.editarMiembroMaster = (userId) => {
@@ -2548,8 +2625,14 @@ document.getElementById("team-form")?.addEventListener("submit", async (e) => {
 
 document.getElementById("download-team-csv-btn")?.addEventListener("click", () => {
   if (!esAdminOLider() || !allUsersCache.length) return;
-  const rows = [["Nombre", "Apodo", "Matricula", "Carrera", "Semestre", "Semestres en MUSA", "Rol", "WhatsApp", "Correo"],
-    ...allUsersCache.map((u) => [u.nombre || "", u.apodo || "", u.matricula || "", u.programa || u.carrera || "", u.semestre || "", u.semestresEnMusa ?? 1, u.rol || "", u.whatsapp || u.telefono || "", u.correo || ""])];
+  const rows = [
+    ["Grupo Estudiantil", "Nombre del Estudiante", "Matrícula", "Carrera", "Semestre", "Correo personal", "Tiempo en el Grupo"],
+    ...allUsersCache.map((u) => {
+      const sems = u.semestresEnMusa ?? 1;
+      const tiempoTxt = `${sems} ${Number(sems) === 1 ? "semestre" : "semestres"}`;
+      return ["MUSA", u.nombre || "", u.matricula || "", u.programa || u.carrera || "", u.semestre || "", u.correo || "", tiempoTxt];
+    })
+  ];
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })); a.download = "padron-musa-lasallebjx.csv"; a.click();
 });
