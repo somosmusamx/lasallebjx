@@ -238,6 +238,7 @@ async function cargarDatos() {
                     ${ev.hora ? `<div><strong>Hora:</strong> ${ev.hora}</div>` : ""}
                     ${ev.lugar ? `<div><strong>Lugar:</strong> ${ev.lugar}</div>` : ""}
                     ${renderCupoBadge(ev, conteoRealMap)}
+                    ${ev.otorgaCreditos ? `<div class="cupo-badge" style="background:#fef9c3; color:#854d0e; border:1px solid #ca8a04; margin-top:0.35rem;">⭐ Otorga créditos</div>` : ""}
                   </div>
                   <p class="event-desc">${ev.descripcionRapida || ""}</p>
                 </div>
