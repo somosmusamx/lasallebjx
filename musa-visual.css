@@ -468,3 +468,45 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     text-align: left;
   }
 }
+
+/* ================= TARJETAS ESTILO MUSA EN ACTIVIDADES Y EVENTO ================= */
+.event-card,
+.empty-card {
+  background-color: #ffffff !important;
+  border-radius: 26px !important;
+  border: 3px solid #732d88 !important;
+  box-shadow: 0 6px 0 #732d88 !important;
+}
+
+/* Alternar los 3 colores de MUSA en la lista de actividades */
+.event-card:nth-of-type(3n + 2) {
+  border-color: #7d93c8 !important;
+  box-shadow: 0 6px 0 #7d93c8 !important;
+}
+.event-card:nth-of-type(3n + 2) .event-title {
+  color: #5b74b0;
+}
+
+.event-card:nth-of-type(3n + 3) {
+  border-color: #c59cd9 !important;
+  box-shadow: 0 6px 0 #c59cd9 !important;
+}
+.event-card:nth-of-type(3n + 3) .event-title {
+  color: #9c6ade;
+}
+
+.event-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Tarjetas dentro de evento.html (respetando el color de acento de cada evento) */
+.ev-card {
+  background-color: #ffffff !important;
+  border-radius: 26px !important;
+  border: 3px solid var(--ev-accent, #732d88) !important;
+  box-shadow: 0 6px 0 var(--ev-accent, #732d88) !important;
+}
+.ev-card:hover {
+  transform: none !important;
+  box-shadow: 0 6px 0 var(--ev-accent, #732d88) !important;
+}
