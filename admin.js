@@ -553,7 +553,7 @@ document.getElementById("login-form")?.addEventListener("submit", async (e) => {
   const st = document.getElementById("login-status"), btn = document.getElementById("login-btn");
   btn.disabled = true; st.textContent = "Verificando acceso..."; st.className = "status-msg";
   try { await signInWithEmailAndPassword(auth, document.getElementById("login-email").value.trim(), document.getElementById("login-password").value); }
-  catch (err) { st.textContent = "Correo o contraseña incorrectos."; st.className = "status-msg error"; }
+  catch (err) { st.textContent = `Error (${err.code || "desconocido"}): verifica tus datos.`; st.className = "status-msg error"; }
   finally { btn.disabled = false; }
 });
 
