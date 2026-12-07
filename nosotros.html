@@ -328,7 +328,7 @@
         html += `<h2 class="lideres-section-title">LÍDERES MUSA</h2><div class="lideres-stack">` +
           lideres.map((p) => `
             <article class="lider-card">
-              <div class="lider-avatar">${p.foto ? `<img src="${escHtml(p.foto)}" alt="${escHtml(p.nombre)}" />` : escHtml(obtenerIniciales(p.nombre))}</div>
+              <div class="lider-avatar">${p.foto ? `<img src="${escHtml(p.foto)}" alt="${escHtml(p.nombre)}" loading="lazy" decoding="async" />` : escHtml(obtenerIniciales(p.nombre))}</div>
               <div class="lider-info">
                 <div class="lider-name">${escHtml(p.nombre)}</div>
                 <div class="lider-meta">${p.puesto ? `<div>${escHtml(p.puesto)}</div>` : ""}${p.carrera ? `<div>Estudiante de ${escHtml(p.carrera)}</div>` : ""}</div>
@@ -340,7 +340,7 @@
         html += `<h2 class="lideres-section-title sub">SUB-LÍDERES</h2><div class="sublideres-box">` +
           sublideres.map((p) => `
             <div class="sublider-item">
-              <div class="lider-avatar">${p.foto ? `<img src="${escHtml(p.foto)}" alt="${escHtml(p.nombre)}" />` : escHtml(obtenerIniciales(p.nombre))}</div>
+              <div class="lider-avatar">${p.foto ? `<img src="${escHtml(p.foto)}" alt="${escHtml(p.nombre)}" loading="lazy" decoding="async" />` : escHtml(obtenerIniciales(p.nombre))}</div>
               <div class="lider-name">${escHtml(p.nombre)}</div>
               <div class="lider-meta">${p.puesto ? `<div>${escHtml(p.puesto)}</div>` : ""}${p.carrera ? `<div>Estudiante de ${escHtml(p.carrera)}</div>` : ""}</div>
               ${renderRedesLider(p)}
