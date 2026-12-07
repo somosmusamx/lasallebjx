@@ -3129,7 +3129,10 @@ async function cargarContenidoSitioMaster() {
       setVal("sn-vision", n.visionTexto);
       setVal("sn-responsabilidad", n.responsabilidadTexto);
       setVal("sn-alianzas", n.alianzasTexto);
+      lideresSiteState = Array.isArray(n.lideres) ? n.lideres.slice(0, 5).map((x) => ({ ...x })) : [];
+      sublideresSiteState = Array.isArray(n.sublideres) ? n.sublideres.slice(0, 3).map((x) => ({ ...x })) : [];
     }
+    renderLideresBuilders();
   } catch (err) { console.warn("Error cargando contenido editable:", err); }
 }
 
@@ -3213,3 +3216,95 @@ window.eliminarColaboracion = async (id) => {
   await deleteDoc(doc(db, "colaboraciones", id));
   cargarColaboracionesAdmin();
 };
+// ================= EDITOR DE LÍDERES (MÁX 5) Y SUB-LÍDERES (MÁX 3) =================
+let lideresSiteState = [];
+let sublideresSiteState = [];
+
+function renderLideresBuilders() {
+  const renderGrupo = (lista, tipo, containerId, countId, addBtnId, max) => {
+    const cont = document.getElementById(containerId);
+    const countEl = document.getElementById(countId);
+    const addBtn = document.getElementById(addBtnId);
+    if (countEl) countEl.textContent = lista.length;
+    if (addBtn) addBtn.disabled = lista.length >= max;
+    if (!cont) return;
+
+    if (!lista.length) {
+      cont.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0;">Sin registros agregados.</p>`;
+      return;
+    }
+
+    cont.innerHTML = lista.map((p, idx) => `
+      <div class="builder-item">
+        <div class="builder-item-top">
+          <span>${tipo === "lider" ? "Líder" : "Sub-líder"} #${idx + 1}</span>
+          <button type="button" class="btn danger small" onclick="quitarPersonaLiderazgo('${tipo}', ${idx})">Quitar</button>
+        </div>
+        ${p.foto ? `<div style="margin-bottom:0.5rem;"><img src="${escHtml(p.foto)}" alt="" style="width:68px; height:68px; border-radius:50%; object-fit:cover; border:2px solid var(--musa-deep-purple);" /></div>` : ""}
+        <div class="img-slot-actions" style="margin-bottom:0.6rem;">
+          <label class="btn outline small" style="cursor:pointer;">Subir foto<input type="file" accept="image/*" style="display:none;" onchange="subirFotoLiderazgo(event, '${tipo}', ${idx})" /></label>
+          ${p.foto ? `<button type="button" class="btn danger small" onclick="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'foto', '', true)">Quitar foto</button>` : ""}
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Nombre completo</label><input type="text" value="${escHtml(p.nombre || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'nombre', this.value)" placeholder="Ej. Alex Daniel Castillo" /></div>
+          <div class="form-group"><label>Puesto</label><input type="text" value="${escHtml(p.puesto || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'puesto', this.value)" placeholder="Ej. Relaciones Públicas" /></div>
+        </div>
+        <div class="form-group"><label>Carrera</label><input type="text" value="${escHtml(p.carrera || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'carrera', this.value)" placeholder="Ej. Enfermería" /></div>
+        <div class="form-row-3" style="margin-bottom:0;">
+          <div class="form-group" style="margin-bottom:0;"><label>Instagram (URL)</label><input type="url" value="${escHtml(p.instagram || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'instagram', this.value)" placeholder="https://instagram.com/..." /></div>
+          <div class="form-group" style="margin-bottom:0;"><label>Correo</label><input type="email" value="${escHtml(p.correo || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'correo', this.value)" placeholder="correo@ejemplo.com" /></div>
+          <div class="form-group" style="margin-bottom:0;"><label>LinkedIn / Otra red (URL)</label><input type="url" value="${escHtml(p.otraRed || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'otraRed', this.value)" placeholder="https://..." /></div>
+        </div>
+      </div>`).join("");
+  };
+
+  renderGrupo(lideresSiteState, "lider", "lideres-builder-list", "count-lideres-lbl", "add-lider-btn", 5);
+  renderGrupo(sublideresSiteState, "sublider", "sublideres-builder-list", "count-sublideres-lbl", "add-sublider-btn", 3);
+}
+
+document.getElementById("add-lider-btn")?.addEventListener("click", () => {
+  if (lideresSiteState.length >= 5) return;
+  lideresSiteState.push({ nombre: "", puesto: "", carrera: "Enfermería", foto: "", instagram: "", correo: "", otraRed: "" });
+  renderLideresBuilders();
+});
+
+document.getElementById("add-sublider-btn")?.addEventListener("click", () => {
+  if (sublideresSiteState.length >= 3) return;
+  sublideresSiteState.push({ nombre: "", puesto: "", carrera: "Enfermería", foto: "", instagram: "", correo: "", otraRed: "" });
+  renderLideresBuilders();
+});
+
+window.quitarPersonaLiderazgo = (tipo, idx) => {
+  if (tipo === "lider") lideresSiteState.splice(idx, 1);
+  else sublideresSiteState.splice(idx, 1);
+  renderLideresBuilders();
+};
+
+window.actualizarPersonaLiderazgo = (tipo, idx, field, val, rerender = false) => {
+  const arr = tipo === "lider" ? lideresSiteState : sublideresSiteState;
+  if (arr[idx]) arr[idx][field] = val.trim();
+  if (rerender) renderLideresBuilders();
+};
+
+window.subirFotoLiderazgo = (e, tipo, idx) => {
+  leerImagenComprimida(e.target.files?.[0], 400, 0.8, (d) => {
+    const arr = tipo === "lider" ? lideresSiteState : sublideresSiteState;
+    if (arr[idx]) { arr[idx].foto = d; renderLideresBuilders(); }
+  });
+  e.target.value = "";
+};
+
+document.getElementById("save-lideres-btn")?.addEventListener("click", async () => {
+  if (currentUserRole !== "master") return;
+  const st = document.getElementById("lideres-status");
+  st.textContent = "Guardando equipo de liderazgo..."; st.className = "status-msg";
+  try {
+    await setDoc(doc(db, "sitio", "nosotros"), {
+      lideres: lideresSiteState.filter((p) => p.nombre).slice(0, 5),
+      sublideres: sublideresSiteState.filter((p) => p.nombre).slice(0, 3)
+    }, { merge: true });
+    st.textContent = "¡Líderes y sub-líderes guardados correctamente!"; st.className = "status-msg success";
+  } catch (err) {
+    st.textContent = "Error al guardar líderes."; st.className = "status-msg error";
+  }
+});
