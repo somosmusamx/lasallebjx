@@ -108,18 +108,50 @@ function generarPassword(len = 10) {
   return p;
 }
 
-function leerImagenComprimida(file, maxDim = 850, quality = 0.8, cb) {
+function leerImagenComprimida(file, maxDim = 850, quality = 0.85, cb, maxKB = 150) {
   if (!file) return;
   const r = new FileReader();
   r.onload = (ev) => {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas");
-      const s = Math.min(maxDim / img.width, maxDim / img.height, 1);
+      const ctx = c.getContext("2d");
+      let s = Math.min(maxDim / img.width, maxDim / img.height, 1);
       c.width = Math.round(img.width * s);
       c.height = Math.round(img.height * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      cb(c.toDataURL(maxDim <= 500 && file.type === "image/png" ? "image/png" : "image/jpeg", quality));
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+
+      const getBytes = (dataUrl) => {
+        const base64 = dataUrl.split(",")[1] || "";
+        return Math.ceil((base64.length * 3) / 4);
+      };
+
+      // Verificar soporte de WebP en el navegador; si no, usar JPEG
+      let mime = "image/webp";
+      let q = Math.min(Math.max(quality, 0.5), 0.9);
+      let out = c.toDataURL(mime, q);
+      if (!out.startsWith("data:image/webp")) {
+        mime = "image/jpeg";
+        out = c.toDataURL(mime, q);
+      }
+
+      const maxBytes = maxKB * 1024;
+
+      // 1. Bajar calidad gradualmente sin perder nitidez innecesaria
+      while (getBytes(out) > maxBytes && q > 0.45) {
+        q = Number((q - 0.07).toFixed(2));
+        out = c.toDataURL(mime, q);
+      }
+
+      // 2. Si aún supera el límite (fotos muy complejas), reducir ligeramente dimensiones
+      if (getBytes(out) > maxBytes) {
+        c.width = Math.round(c.width * 0.82);
+        c.height = Math.round(c.height * 0.82);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL(mime, 0.72);
+      }
+
+      cb(out);
     };
     img.src = ev.target.result;
   };
