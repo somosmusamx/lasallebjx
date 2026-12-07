@@ -1639,8 +1639,8 @@ async function cargarEventosAdmin() {
     contAct.innerHTML = htmlAct;
   }
 
-  if (contPase) {
-    contPase.innerHTML = eventosVisibles.length ? eventosVisibles.map((ev) => `
+ if (contPase) {
+    let htmlPase = proximas.length ? proximas.map((ev) => `
       <div class="post-item">
         <div class="post-item-info">
           <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.lugar || "")} · Registrados: ${ev._ocupados}</div>
@@ -1653,9 +1653,32 @@ async function cargarEventosAdmin() {
                 ? `<button type="button" class="btn small" onclick="abrirPaseListaMiembro('${ev.id}', '${escHtml(ev.titulo)}', ${Boolean(ev.requiereQR)})">${ev.requiereQR ? "Pasar asistencia (QR)" : "Pasar lista manual"}</button>`
                 : `<span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">Solo lectura</span>`)}
         </div>
-      </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades disponibles para pase de lista.</p>`;
+      </div>`).join("") : `<p style="color:var(--text-muted); font-size:0.9rem;">No hay actividades próximas disponibles para pase de lista.</p>`;
+
+    if (puedeGestionar && concluidas.length) {
+      htmlPase += `
+        <details style="margin-top:1.25rem; border:1.5px dashed var(--musa-lilac); border-radius:16px; padding:0.8rem 1rem; background:var(--musa-cream);">
+          <summary style="cursor:pointer; font-weight:800; font-size:0.88rem; color:var(--musa-deep-purple); user-select:none;">
+            Historial de actividades concluidas (${concluidas.length}) · Ver lista / Excel
+          </summary>
+          <div style="margin-top:0.85rem;">
+            ${concluidas.map((ev) => `
+              <div class="post-item" style="background:#ffffff;">
+                <div class="post-item-info">
+                  <div class="post-meta">${escHtml(ev.fecha || "")} · ${escHtml(ev.lugar || "")} · Registrados: ${ev._ocupados}</div>
+                  <h3>${escHtml(ev.titulo)} <span class="pill-tag warn">CONCLUIDA</span></h3>
+                </div>
+                <div class="post-item-actions">
+                  <button type="button" class="btn outline small" onclick="abrirInscritosEvento('${ev.id}', '${escHtml(ev.titulo)}')">Ver lista / Excel</button>
+                </div>
+              </div>`).join("")}
+          </div>
+        </details>`;
+    }
+
+    contPase.innerHTML = htmlPase;
   }
-}
+  
 function renderPaseListaInternas() {
   const cont = document.getElementById("pase-lista-internas-list");
   if (!cont) return;
