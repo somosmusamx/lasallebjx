@@ -1029,7 +1029,7 @@ function cargarInicioCombinado() {
           </div>
 
           <div class="aviso-inner-box">
-            ${av.imagen ? `<img src="${escHtml(av.imagen)}" alt="Imagen del aviso" class="aviso-img" />` : ""}
+            ${av.imagen ? `<img src="${escHtml(av.imagen)}" alt="Imagen del aviso" class="aviso-img" loading="lazy" decoding="async" />` : ""}
             <div class="aviso-body">${escHtml(av.mensaje)}</div>
             ${av.encuestaLink ? `<div style="margin-bottom:0.9rem;"><a href="${escHtml(av.encuestaLink)}" target="_blank" rel="noopener" class="btn small">INICIAR ENCUESTA DE SATISFACCIÓN</a></div>` : ""}
             <div class="aviso-inner-footer">
