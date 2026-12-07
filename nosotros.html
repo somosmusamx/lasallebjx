@@ -175,6 +175,7 @@
       <button type="button" class="nosotros-tab-btn is-active" data-view="historia">Sobre Nosotros</button>
       <button type="button" class="nosotros-tab-btn" data-view="mision">Misión y Visión</button>
       <button type="button" class="nosotros-tab-btn" data-view="responsabilidad">Responsabilidad Social</button>
+      <button type="button" class="nosotros-tab-btn" data-view="lideres">Líderes</button>
     </div>
   </section>
 
@@ -243,11 +244,16 @@
         </div>
       </article>
     </div>
+    <!-- VISTA 4: LÍDERES Y SUB-LÍDERES -->
+    <div class="nosotros-view" id="view-lideres">
+      <div id="lideres-public-container">
+        <p style="text-align:center; color:var(--text-muted);">Cargando equipo de liderazgo...</p>
+      </div>
+    </div>
   </main>
 
   <div id="musa-footer-slot"></div>
 
-  <script type="module" src="./musa-layout.js"></script>
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -260,7 +266,8 @@
     const VIEW_META = {
       historia: { heading: 'SOBRE <span>NOSOTROS</span>', title: "Nosotros | MUSA La Salle Bajío", query: "" },
       mision: { heading: 'MISIÓN Y <span>VISIÓN</span>', title: "Misión y Visión | MUSA La Salle Bajío", query: "?Mision-Vision" },
-      responsabilidad: { heading: 'RESPONSABILIDAD <span>SOCIAL</span>', title: "Responsabilidad Social | MUSA La Salle Bajío", query: "?responsabilidad" }
+      responsabilidad: { heading: 'RESPONSABILIDAD <span>SOCIAL</span>', title: "Responsabilidad Social | MUSA La Salle Bajío", query: "?responsabilidad" },
+      lideres: { heading: 'LÍDERES <span>MUSA</span>', title: "Líderes | MUSA La Salle Bajío", query: "?lideres" }
     };
 
     function activarVista(viewKey, updateUrl = false) {
@@ -281,21 +288,67 @@
       btn.addEventListener("click", () => activarVista(btn.dataset.view, true));
     });
 
-    // Detectar parámetro en la URL (?Mision-Vision o ?responsabilidad)
     const searchLower = window.location.search.toLowerCase();
     if (searchLower.includes("mision")) activarVista("mision", false);
     else if (searchLower.includes("responsabilidad")) activarVista("responsabilidad", false);
+    else if (searchLower.includes("lideres")) activarVista("lideres", false);
     else activarVista("historia", false);
 
-    // Cargar textos editables desde Firestore (sitio/nosotros)
     function setParrafos(id, texto) {
       if (!texto) return;
       const el = document.getElementById(id);
       if (el) el.innerHTML = `<p>${escHtml(texto).replace(/\n/g, "</p><p>")}</p>`;
     }
 
+    function obtenerIniciales(nombre) {
+      return String(nombre || "M").trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || "").join("") || "M";
+    }
+
+    function renderRedesLider(p) {
+      const links = [];
+      if (p.instagram) links.push(`<a href="${escHtml(p.instagram)}" target="_blank" rel="noopener" class="lider-red-btn" title="Instagram">IG</a>`);
+      if (p.correo) links.push(`<a href="mailto:${escHtml(p.correo)}" class="lider-red-btn" title="Correo">@</a>`);
+      if (p.otraRed) links.push(`<a href="${escHtml(p.otraRed)}" target="_blank" rel="noopener" class="lider-red-btn" title="Red social">in</a>`);
+      return links.length ? `<div class="lider-redes-label">Redes:</div><div class="lider-redes-row">${links.join("")}</div>` : "";
+    }
+
+    function renderSeccionLideres(data) {
+      const cont = document.getElementById("lideres-public-container");
+      if (!cont) return;
+      const lideres = Array.isArray(data?.lideres) ? data.lideres.slice(0, 5) : [];
+      const sublideres = Array.isArray(data?.sublideres) ? data.sublideres.slice(0, 3) : [];
+      if (!lideres.length && !sublideres.length) {
+        cont.innerHTML = `<p style="text-align:center; color:var(--text-muted);">Próximamente conocerás al equipo de liderazgo de MUSA.</p>`;
+        return;
+      }
+      let html = "";
+      if (lideres.length) {
+        html += `<h2 class="lideres-section-title">LÍDERES MUSA</h2><div class="lideres-stack">` +
+          lideres.map((p) => `
+            <article class="lider-card">
+              <div class="lider-avatar">${p.foto ? `<img src="${escHtml(p.foto)}" alt="${escHtml(p.nombre)}" />` : escHtml(obtenerIniciales(p.nombre))}</div>
+              <div class="lider-info">
+                <div class="lider-name">${escHtml(p.nombre)}</div>
+                <div class="lider-meta">${p.puesto ? `<div>${escHtml(p.puesto)}</div>` : ""}${p.carrera ? `<div>Estudiante de ${escHtml(p.carrera)}</div>` : ""}</div>
+                ${renderRedesLider(p)}
+              </div>
+            </article>`).join("") + `</div>`;
+      }
+      if (sublideres.length) {
+        html += `<h2 class="lideres-section-title sub">SUB-LÍDERES</h2><div class="sublideres-box">` +
+          sublideres.map((p) => `
+            <div class="sublider-item">
+              <div class="lider-avatar">${p.foto ? `<img src="${escHtml(p.foto)}" alt="${escHtml(p.nombre)}" />` : escHtml(obtenerIniciales(p.nombre))}</div>
+              <div class="lider-name">${escHtml(p.nombre)}</div>
+              <div class="lider-meta">${p.puesto ? `<div>${escHtml(p.puesto)}</div>` : ""}${p.carrera ? `<div>Estudiante de ${escHtml(p.carrera)}</div>` : ""}</div>
+              ${renderRedesLider(p)}
+            </div>`).join("") + `</div>`;
+      }
+      cont.innerHTML = html;
+    }
+
     getDoc(doc(db, "sitio", "nosotros")).then((snap) => {
-      if (!snap.exists()) return;
+      if (!snap.exists()) { renderSeccionLideres({}); return; }
       const d = snap.data() || {};
       setParrafos("nos-hist-texto", d.historiaTexto);
       setParrafos("nos-enf-texto", d.enfermeriaTexto);
@@ -303,6 +356,7 @@
       setParrafos("nos-vision-texto", d.visionTexto);
       setParrafos("nos-resp-texto", d.responsabilidadTexto);
       setParrafos("nos-alianzas-texto", d.alianzasTexto);
+      renderSeccionLideres(d);
     }).catch(() => {});
   </script>
 </body>
