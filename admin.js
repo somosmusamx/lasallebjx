@@ -935,7 +935,7 @@ function cargarInicioCombinado() {
               ${puedeBorrar ? `<button type="button" class="comment-mini-btn del" onclick="borrarPostSocial('${item.id}')">Eliminar</button>` : ""}
             </div>
             ${item.texto ? `<div class="social-post-body">${escHtml(item.texto)}</div>` : ""}
-            ${item.imagen ? `<img src="${escHtml(item.imagen)}" alt="Imagen de publicación" class="social-post-img" />` : ""}
+            ${item.imagen ? `<img src="${escHtml(item.imagen)}" alt="Imagen de publicación" class="social-post-img" loading="lazy" decoding="async" />` : ""}
             <div class="social-post-footer">
               <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">${comentarios.length} comentario(s)</span>
               <button type="button" class="star-like-btn ${yaLike ? "is-liked" : ""}" onclick="toggleLikePostSocial('${item.id}', ${yaLike})" aria-label="Me gusta">
