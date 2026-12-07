@@ -1516,6 +1516,34 @@
               </form>
             </div>
           </details>
+          <details class="card-collapsible">
+            <summary class="card-section-heading">
+              <span class="summary-title">LÍDERES Y SUB-LÍDERES MUSA (MASTER)</span>
+              <span class="collapse-indicator">Abrir / Cerrar</span>
+            </summary>
+            <div class="card-body">
+              <p class="card-desc">Administra quién aparece en la pestaña <strong>Líderes</strong> de Sobre Nosotros. Puedes dejar los que necesites (máximo <strong>5 líderes</strong> y <strong>3 sub-líderes</strong>).</p>
+
+              <div class="sub-builder">
+                <div class="sub-builder-head">
+                  <span class="sub-builder-title">Líderes MUSA (<span id="count-lideres-lbl">0</span>/5)</span>
+                  <button type="button" class="btn outline small" id="add-lider-btn">+ Agregar líder</button>
+                </div>
+                <div id="lideres-builder-list"></div>
+              </div>
+
+              <div class="sub-builder">
+                <div class="sub-builder-head">
+                  <span class="sub-builder-title">Sub-líderes (<span id="count-sublideres-lbl">0</span>/3)</span>
+                  <button type="button" class="btn outline small" id="add-sublider-btn">+ Agregar sub-líder</button>
+                </div>
+                <div id="sublideres-builder-list"></div>
+              </div>
+
+              <button type="button" class="btn" id="save-lideres-btn">Guardar Líderes y Sub-líderes</button>
+              <p id="lideres-status" class="status-msg"></p>
+            </div>
+          </details>
         </div>
       </section>
 
