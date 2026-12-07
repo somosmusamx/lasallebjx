@@ -32,7 +32,7 @@ let currentRegistradosEventId = null, currentRegistradosEventTitle = "", current
 let manualRegEventCache = [];
 let qrScanner = null, qrScannerMode = "evento", activeInternoAvisoId = null, lastScannedInfo = null;
 let perfilFotoBase64 = "", composerImgBase64 = "", avisoImgBase64 = "", postImagenesLista = [], evFlyerBase64 = "", anuncioImgBase64 = "";
-let imgsEditState = { logoHeaderMusa: "", logoGrupos: "", fotoPortada: "", fotoQuienes: "", fotoEnfermeria: "", fotoEje1: "", fotoEje2: "", fotoEje3: "" };
+let imgsEditState = { logoHeaderMusa: "", logoGrupos: "", logoPortada: "", fotoPortada: "", fotoQuienes: "", fotoEnfermeria: "", fotoEje1: "", fotoEje2: "", fotoEje3: "" };
 let metricsChartInstance = null;
 
 const replyStateByAviso = {};
@@ -715,7 +715,10 @@ onAuthStateChanged(auth, async (user) => {
   if (puedeVerMetricas) iniciarListenerMetricas();
   if (puedeVerEquipo) cargarEquipoYBajas();
   if (puedeEditar) { renderImagesGrid(); await cargarImagenesSitio(); cargarAnunciosAdmin(); cargarColaboracionesAdmin(); }
-  if (currentUserRole === "master") { const wrap = document.getElementById("master-site-editor-wrap"); if (wrap) wrap.style.display = "block"; await cargarContenidoSitioMaster(); }
+  if (currentUserRole === "master") {
+    document.querySelectorAll(".master-only-block").forEach((el) => { el.style.display = "block"; });
+    await cargarContenidoSitioMaster();
+  }
 
   activarPestana("avisos");
 });
@@ -2617,27 +2620,30 @@ document.getElementById("prop-form")?.addEventListener("submit", async (e) => {
 
 // ================= IMÁGENES DEL SITIO =================
 const SITIO_IMG_SLOTS = [
-  { key: "logoHeaderMusa", label: "Logo MUSA (Header)", isLogo: true },
-  { key: "logoGrupos", label: "Logo Grupos Estudiantiles (Header)", isLogo: true },
-  { key: "fotoPortada", label: "Foto principal de portada", isLogo: false },
-  { key: "fotoQuienes", label: "Foto ¿Quiénes somos?", isLogo: false },
-  { key: "fotoEnfermeria", label: "Foto Núcleo de Enfermería", isLogo: false },
-  { key: "fotoEje1", label: "Foto Eje 1", isLogo: false },
-  { key: "fotoEje2", label: "Foto Eje 2", isLogo: false },
-  { key: "fotoEje3", label: "Foto Eje 3", isLogo: false }
+  { key: "logoHeaderMusa", label: "Logo MUSA (Header · 600×200)", isLogo: true },
+  { key: "logoGrupos", label: "Logo Grupos Estudiantiles (Header · 600×200)", isLogo: true },
+  { key: "logoPortada", label: "Logo Principal Portada (Cuadrado manos · 600×600)", isLogo: true },
+  { key: "fotoPortada", label: "Foto respaldo Carrusel Portada (1600×900)", isLogo: false },
+  { key: "fotoQuienes", label: "Foto ¿Quiénes somos? (600×600)", isLogo: false },
+  { key: "fotoEnfermeria", label: "Foto Liderazgo desde el cuidado (600×600)", isLogo: false },
+  { key: "fotoEje1", label: "Foto Eje 1 · Intervenciones Creativas", isLogo: false },
+  { key: "fotoEje2", label: "Foto Eje 2 · Educación para la Salud", isLogo: false },
+  { key: "fotoEje3", label: "Foto Eje 3 · Brigadas de Arteterapia", isLogo: false }
 ];
 
 function renderImagesGrid() {
-  document.getElementById("images-grid").innerHTML = SITIO_IMG_SLOTS.map((s) => {
+  SITIO_IMG_SLOTS.forEach((s) => {
+    const host = document.getElementById(`slot-${s.key}`);
+    if (!host) return;
     const val = imgsEditState[s.key] || "";
-    return `<div class="img-slot"><div class="img-slot-title">${escHtml(s.label)}</div>
+    host.innerHTML = `<div class="img-slot"><div class="img-slot-title">${escHtml(s.label)}</div>
       <div class="img-preview-box ${s.isLogo ? "is-logo" : ""}">${val ? `<img src="${escHtml(val)}" alt="" />` : "Sin imagen"}</div>
       <div class="img-slot-actions"><label class="btn outline small" style="cursor:pointer;">Subir archivo<input type="file" accept="image/*" style="display:none;" onchange="onSlotImgFileChange(event, '${s.key}')" /></label>
       <button type="button" class="btn danger small" onclick="limpiarSlotImg('${s.key}')">Quitar</button></div>
       <input type="url" value="${val.startsWith("data:") ? "" : escHtml(val)}" placeholder="O URL directa (https://...)" oninput="onSlotImgUrlChange(event, '${s.key}')" /></div>`;
-  }).join("");
+  });
 }
-window.onSlotImgFileChange = (e, k) => leerImagenComprimida(e.target.files[0], k.startsWith("logo") ? 500 : 900, 0.8, (d) => { imgsEditState[k] = d; renderImagesGrid(); });
+window.onSlotImgFileChange = (e, k) => leerImagenComprimida(e.target.files[0], k.startsWith("logo") ? 650 : 1000, 0.85, (d) => { imgsEditState[k] = d; renderImagesGrid(); });
 window.onSlotImgUrlChange = (e, k) => { imgsEditState[k] = e.target.value.trim(); };
 window.limpiarSlotImg = (k) => { imgsEditState[k] = ""; renderImagesGrid(); };
 
@@ -2646,20 +2652,19 @@ async function cargarImagenesSitio() {
     const snap = await getDoc(doc(db, "sitio", "imagenes"));
     if (snap.exists()) {
       const d = snap.data() || {};
-      SITIO_IMG_SLOTS.forEach((s) => { imgsEditState[s.key] = s.key === "logoHeaderMusa" ? (d.logoHeaderMusa || d.logo || "") : (d[s.key] || ""); });
+      SITIO_IMG_SLOTS.forEach((s) => {
+        if (s.key === "logoHeaderMusa") imgsEditState[s.key] = d.logoHeaderMusa || d.logo || "";
+        else imgsEditState[s.key] = d[s.key] || "";
+      });
     }
     renderImagesGrid();
   } catch (e) {}
 }
 
-document.getElementById("save-images-btn")?.addEventListener("click", async () => {
-  if (!esAdminOLider()) return;
-  const st = document.getElementById("images-status"); st.textContent = "Guardando imágenes..."; st.className = "status-msg";
-  try {
-    await setDoc(doc(db, "sitio", "imagenes"), { ...imgsEditState, logo: imgsEditState.logoHeaderMusa || "" }, { merge: true });
-    st.textContent = "¡Imágenes guardadas correctamente!"; st.className = "status-msg success"; cargarLogosHeaderAdmin();
-  } catch (err) { st.textContent = "Error al guardar imágenes."; st.className = "status-msg error"; }
-});
+async function persistirImagenesSitio() {
+  await setDoc(doc(db, "sitio", "imagenes"), { ...imgsEditState, logo: imgsEditState.logoHeaderMusa || "" }, { merge: true });
+  cargarLogosHeaderAdmin();
+}
 
 // ================= BLOG =================
 function renderPostGallery() {
@@ -3080,7 +3085,7 @@ document.getElementById("print-cred-btn")?.addEventListener("click", () => {
   win.document.close();
 });
 
-// ================= FASE 6: EDITOR TOTAL DEL SITIO (MASTER) Y BUZÓN ¡COLABOREMOS! =================
+// ================= EDITOR TOTAL DEL SITIO (MASTER) Y BUZÓN ¡COLABOREMOS! =================
 let heroSlidesState = [];
 
 function renderHeroSlidesBuilder() {
@@ -3094,7 +3099,11 @@ function renderHeroSlidesBuilder() {
     <div class="builder-item">
       <div class="builder-item-top">
         <span>Diapositiva #${idx + 1}</span>
-        <button type="button" class="btn danger small" onclick="quitarHeroSlide(${idx})">Quitar</button>
+        <div style="display:flex; gap:0.35rem;">
+          <button type="button" class="btn outline small" onclick="moverHeroSlide(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" class="btn outline small" onclick="moverHeroSlide(${idx}, 1)" ${idx === heroSlidesState.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" class="btn danger small" onclick="quitarHeroSlide(${idx})">Quitar</button>
+        </div>
       </div>
       ${s.imagen ? `<div style="margin-bottom:0.5rem;"><img src="${escHtml(s.imagen)}" alt="" style="max-height:110px; border-radius:10px; border:1px solid var(--musa-lilac);" /></div>` : ""}
       <div class="img-slot-actions" style="margin-bottom:0.5rem;">
@@ -3112,10 +3121,16 @@ document.getElementById("add-hero-slide-btn")?.addEventListener("click", () => {
   heroSlidesState.push({ imagen: "", titulo: "", link: "" });
   renderHeroSlidesBuilder();
 });
+window.moverHeroSlide = (idx, dir) => {
+  const target = idx + dir;
+  if (target < 0 || target >= heroSlidesState.length) return;
+  [heroSlidesState[idx], heroSlidesState[target]] = [heroSlidesState[target], heroSlidesState[idx]];
+  renderHeroSlidesBuilder();
+};
 window.quitarHeroSlide = (idx) => { heroSlidesState.splice(idx, 1); renderHeroSlidesBuilder(); };
 window.actualizarHeroSlide = (idx, field, val) => { if (heroSlidesState[idx]) heroSlidesState[idx][field] = val.trim(); };
 window.subirImgHeroSlide = (e, idx) => {
-  leerImagenComprimida(e.target.files?.[0], 1100, 0.82, (d) => {
+  leerImagenComprimida(e.target.files?.[0], 1100, 0.85, (d) => {
     if (heroSlidesState[idx]) { heroSlidesState[idx].imagen = d; renderHeroSlidesBuilder(); }
   });
   e.target.value = "";
@@ -3161,43 +3176,59 @@ async function cargarContenidoSitioMaster() {
       setVal("sn-vision", n.visionTexto);
       setVal("sn-responsabilidad", n.responsabilidadTexto);
       setVal("sn-alianzas", n.alianzasTexto);
-      lideresSiteState = Array.isArray(n.lideres) ? n.lideres.slice(0, 5).map((x) => ({ ...x })) : [];
-      sublideresSiteState = Array.isArray(n.sublideres) ? n.sublideres.slice(0, 3).map((x) => ({ ...x })) : [];
+      lideresSiteState = Array.isArray(n.lideres) ? n.lideres.slice(0, 5).map((x) => ({ ...x, _open: false })) : [];
+      sublideresSiteState = Array.isArray(n.sublideres) ? n.sublideres.slice(0, 3).map((x) => ({ ...x, _open: false })) : [];
     }
     renderLideresBuilders();
   } catch (err) { console.warn("Error cargando contenido editable:", err); }
 }
 
-document.getElementById("site-content-form")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (currentUserRole !== "master") return;
-  const st = document.getElementById("site-content-status");
-  st.textContent = "Guardando cambios..."; st.className = "status-msg";
+document.getElementById("save-global-site-btn")?.addEventListener("click", async () => {
+  if (!esAdminOLider()) return;
+  const st = document.getElementById("global-site-status");
+  st.textContent = "Guardando sección Global..."; st.className = "status-msg";
   const getVal = (id) => document.getElementById(id)?.value.trim() || "";
-  const footer = {};
-  if (getVal("sc-ft-titulo")) footer.titulo = getVal("sc-ft-titulo");
-  if (getVal("sc-ft-desc")) footer.descripcion = getVal("sc-ft-desc");
-  if (getVal("sc-ft-dir")) footer.direccion = getVal("sc-ft-dir");
-  if (getVal("sc-ft-ig-txt")) footer.instagramTexto = getVal("sc-ft-ig-txt");
-  if (getVal("sc-ft-ig-url")) footer.instagramUrl = getVal("sc-ft-ig-url");
-  if (getVal("sc-ft-mail")) footer.correo = getVal("sc-ft-mail");
-
   try {
-    await setDoc(doc(db, "sitio", "contenido"), {
-      heroSubtitulo: getVal("sc-hero-sub"),
-      heroCampus: getVal("sc-hero-campus"),
-      lemaFranja: getVal("sc-lema"),
-      quienesTitulo: getVal("sc-quienes-tit"),
-      quienesTexto: getVal("sc-quienes-txt"),
-      liderazgoTitulo: getVal("sc-lider-tit"),
-      liderazgoTexto: getVal("sc-lider-txt"),
-      ejesIntro: getVal("sc-ejes-intro"),
-      avisoPrivacidad: getVal("sc-privacidad"),
-      heroSlides: heroSlidesState.filter((s) => s.imagen),
-      ...(Object.keys(footer).length ? { footer } : {})
-    }, { merge: true });
-    st.textContent = "¡Cambios guardados y publicados en el sitio!"; st.className = "status-msg success";
-  } catch (err) { st.textContent = "Error al guardar los textos."; st.className = "status-msg error"; }
+    await persistirImagenesSitio();
+    if (currentUserRole === "master") {
+      const footer = {};
+      if (getVal("sc-ft-titulo")) footer.titulo = getVal("sc-ft-titulo");
+      if (getVal("sc-ft-desc")) footer.descripcion = getVal("sc-ft-desc");
+      if (getVal("sc-ft-dir")) footer.direccion = getVal("sc-ft-dir");
+      if (getVal("sc-ft-ig-txt")) footer.instagramTexto = getVal("sc-ft-ig-txt");
+      if (getVal("sc-ft-ig-url")) footer.instagramUrl = getVal("sc-ft-ig-url");
+      if (getVal("sc-ft-mail")) footer.correo = getVal("sc-ft-mail");
+      await setDoc(doc(db, "sitio", "contenido"), {
+        avisoPrivacidad: getVal("sc-privacidad"),
+        ...(Object.keys(footer).length ? { footer } : {})
+      }, { merge: true });
+    }
+    st.textContent = "¡Sección Global guardada correctamente!"; st.className = "status-msg success";
+  } catch (err) { st.textContent = "Error al guardar Global."; st.className = "status-msg error"; }
+});
+
+document.getElementById("save-inicio-site-btn")?.addEventListener("click", async () => {
+  if (!esAdminOLider()) return;
+  const st = document.getElementById("inicio-site-status");
+  st.textContent = "Guardando Página de Inicio..."; st.className = "status-msg";
+  const getVal = (id) => document.getElementById(id)?.value.trim() || "";
+  try {
+    await persistirImagenesSitio();
+    if (currentUserRole === "master") {
+      await setDoc(doc(db, "sitio", "contenido"), {
+        heroSubtitulo: getVal("sc-hero-sub"),
+        heroCampus: getVal("sc-hero-campus"),
+        lemaFranja: getVal("sc-lema"),
+        quienesTitulo: getVal("sc-quienes-tit"),
+        quienesTexto: getVal("sc-quienes-txt"),
+        liderazgoTitulo: getVal("sc-lider-tit"),
+        liderazgoTexto: getVal("sc-lider-txt"),
+        ejesIntro: getVal("sc-ejes-intro"),
+        heroSlides: heroSlidesState.filter((s) => s.imagen)
+      }, { merge: true });
+    }
+    st.textContent = "¡Página de Inicio actualizada correctamente!"; st.className = "status-msg success";
+  } catch (err) { st.textContent = "Error al guardar Página de Inicio."; st.className = "status-msg error"; }
 });
 
 document.getElementById("site-nosotros-form")?.addEventListener("submit", async (e) => {
@@ -3248,7 +3279,8 @@ window.eliminarColaboracion = async (id) => {
   await deleteDoc(doc(db, "colaboraciones", id));
   cargarColaboracionesAdmin();
 };
-// ================= EDITOR DE LÍDERES (MÁX 5) Y SUB-LÍDERES (MÁX 3) =================
+
+// ================= EDITOR DE LÍDERES (MÁX 5) Y SUB-LÍDERES (MÁX 3) COLAPSABLE =================
 let lideresSiteState = [];
 let sublideresSiteState = [];
 
@@ -3266,43 +3298,73 @@ function renderLideresBuilders() {
       return;
     }
 
-    cont.innerHTML = lista.map((p, idx) => `
-      <div class="builder-item">
-        <div class="builder-item-top">
-          <span>${tipo === "lider" ? "Líder" : "Sub-líder"} #${idx + 1}</span>
-          <button type="button" class="btn danger small" onclick="quitarPersonaLiderazgo('${tipo}', ${idx})">Quitar</button>
-        </div>
-        ${p.foto ? `<div style="margin-bottom:0.5rem;"><img src="${escHtml(p.foto)}" alt="" style="width:68px; height:68px; border-radius:50%; object-fit:cover; border:2px solid var(--musa-deep-purple);" /></div>` : ""}
-        <div class="img-slot-actions" style="margin-bottom:0.6rem;">
-          <label class="btn outline small" style="cursor:pointer;">Subir foto<input type="file" accept="image/*" style="display:none;" onchange="subirFotoLiderazgo(event, '${tipo}', ${idx})" /></label>
-          ${p.foto ? `<button type="button" class="btn danger small" onclick="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'foto', '', true)">Quitar foto</button>` : ""}
-        </div>
-        <div class="form-row">
-          <div class="form-group"><label>Nombre completo</label><input type="text" value="${escHtml(p.nombre || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'nombre', this.value)" placeholder="Ej. Alex Daniel Castillo" /></div>
-          <div class="form-group"><label>Puesto</label><input type="text" value="${escHtml(p.puesto || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'puesto', this.value)" placeholder="Ej. Relaciones Públicas" /></div>
-        </div>
-        <div class="form-group"><label>Carrera</label><input type="text" value="${escHtml(p.carrera || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'carrera', this.value)" placeholder="Ej. Enfermería" /></div>
-        <div class="form-row-3" style="margin-bottom:0;">
-          <div class="form-group" style="margin-bottom:0;"><label>Instagram (URL)</label><input type="url" value="${escHtml(p.instagram || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'instagram', this.value)" placeholder="https://instagram.com/..." /></div>
-          <div class="form-group" style="margin-bottom:0;"><label>Correo</label><input type="email" value="${escHtml(p.correo || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'correo', this.value)" placeholder="correo@ejemplo.com" /></div>
-          <div class="form-group" style="margin-bottom:0;"><label>LinkedIn / Otra red (URL)</label><input type="url" value="${escHtml(p.otraRed || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'otraRed', this.value)" placeholder="https://..." /></div>
-        </div>
-      </div>`).join("");
+    cont.innerHTML = lista.map((p, idx) => {
+      const inicial = (p.nombre || (tipo === "lider" ? "L" : "S")).trim().charAt(0).toUpperCase();
+      const tituloResumen = p.nombre ? `#${idx + 1} · ${p.nombre}` : `#${idx + 1} · Sin nombre aún`;
+      const subResumen = [p.puesto, p.carrera].filter(Boolean).join(" · ") || "Haz clic para editar ficha";
+      return `
+        <details class="leader-accordion" ${p._open ? "open" : ""} ontoggle="toggleAccordionLiderazgo('${tipo}', ${idx}, this.open)">
+          <summary>
+            <div class="leader-acc-left">
+              <span class="leader-acc-thumb">${p.foto ? `<img src="${escHtml(p.foto)}" alt="" />` : escHtml(inicial)}</span>
+              <div class="leader-acc-info">
+                <div class="leader-acc-name">${escHtml(tituloResumen)}</div>
+                <div class="leader-acc-role">${escHtml(subResumen)}</div>
+              </div>
+            </div>
+            <div class="leader-acc-actions">
+              <button type="button" class="btn outline small" style="padding:0.25rem 0.55rem; min-height:30px;" title="Subir posición" onclick="event.preventDefault(); event.stopPropagation(); moverPersonaLiderazgo('${tipo}', ${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+              <button type="button" class="btn outline small" style="padding:0.25rem 0.55rem; min-height:30px;" title="Bajar posición" onclick="event.preventDefault(); event.stopPropagation(); moverPersonaLiderazgo('${tipo}', ${idx}, 1)" ${idx === lista.length - 1 ? "disabled" : ""}>↓</button>
+              <button type="button" class="btn danger small" style="padding:0.25rem 0.6rem; min-height:30px;" onclick="event.preventDefault(); event.stopPropagation(); quitarPersonaLiderazgo('${tipo}', ${idx})">Quitar</button>
+            </div>
+          </summary>
+          <div class="leader-acc-body">
+            ${p.foto ? `<div style="margin-bottom:0.55rem;"><img src="${escHtml(p.foto)}" alt="" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:2px solid var(--musa-deep-purple);" /></div>` : ""}
+            <div class="img-slot-actions" style="margin-bottom:0.65rem;">
+              <label class="btn outline small" style="cursor:pointer;">Subir foto<input type="file" accept="image/*" style="display:none;" onchange="subirFotoLiderazgo(event, '${tipo}', ${idx})" /></label>
+              ${p.foto ? `<button type="button" class="btn danger small" onclick="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'foto', '', true)">Quitar foto</button>` : ""}
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Nombre completo</label><input type="text" value="${escHtml(p.nombre || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'nombre', this.value)" placeholder="Ej. Alex Daniel Castillo" /></div>
+              <div class="form-group"><label>Puesto</label><input type="text" value="${escHtml(p.puesto || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'puesto', this.value)" placeholder="Ej. Relaciones Públicas" /></div>
+            </div>
+            <div class="form-group"><label>Carrera</label><input type="text" value="${escHtml(p.carrera || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'carrera', this.value)" placeholder="Ej. Enfermería" /></div>
+            <div class="form-row-3" style="margin-bottom:0;">
+              <div class="form-group" style="margin-bottom:0;"><label>Instagram (URL)</label><input type="url" value="${escHtml(p.instagram || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'instagram', this.value)" placeholder="https://instagram.com/..." /></div>
+              <div class="form-group" style="margin-bottom:0;"><label>Correo</label><input type="email" value="${escHtml(p.correo || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'correo', this.value)" placeholder="correo@ejemplo.com" /></div>
+              <div class="form-group" style="margin-bottom:0;"><label>LinkedIn / Otra red (URL)</label><input type="url" value="${escHtml(p.otraRed || "")}" oninput="actualizarPersonaLiderazgo('${tipo}', ${idx}, 'otraRed', this.value)" placeholder="https://..." /></div>
+            </div>
+          </div>
+        </details>`;
+    }).join("");
   };
 
   renderGrupo(lideresSiteState, "lider", "lideres-builder-list", "count-lideres-lbl", "add-lider-btn", 5);
   renderGrupo(sublideresSiteState, "sublider", "sublideres-builder-list", "count-sublideres-lbl", "add-sublider-btn", 3);
 }
 
+window.toggleAccordionLiderazgo = (tipo, idx, isOpen) => {
+  const arr = tipo === "lider" ? lideresSiteState : sublideresSiteState;
+  if (arr[idx]) arr[idx]._open = isOpen;
+};
+
+window.moverPersonaLiderazgo = (tipo, idx, dir) => {
+  const arr = tipo === "lider" ? lideresSiteState : sublideresSiteState;
+  const target = idx + dir;
+  if (target < 0 || target >= arr.length) return;
+  [arr[idx], arr[target]] = [arr[target], arr[idx]];
+  renderLideresBuilders();
+};
+
 document.getElementById("add-lider-btn")?.addEventListener("click", () => {
   if (lideresSiteState.length >= 5) return;
-  lideresSiteState.push({ nombre: "", puesto: "", carrera: "Enfermería", foto: "", instagram: "", correo: "", otraRed: "" });
+  lideresSiteState.push({ nombre: "", puesto: "", carrera: "Enfermería", foto: "", instagram: "", correo: "", otraRed: "", _open: true });
   renderLideresBuilders();
 });
 
 document.getElementById("add-sublider-btn")?.addEventListener("click", () => {
   if (sublideresSiteState.length >= 3) return;
-  sublideresSiteState.push({ nombre: "", puesto: "", carrera: "Enfermería", foto: "", instagram: "", correo: "", otraRed: "" });
+  sublideresSiteState.push({ nombre: "", puesto: "", carrera: "Enfermería", foto: "", instagram: "", correo: "", otraRed: "", _open: true });
   renderLideresBuilders();
 });
 
@@ -3319,7 +3381,7 @@ window.actualizarPersonaLiderazgo = (tipo, idx, field, val, rerender = false) =>
 };
 
 window.subirFotoLiderazgo = (e, tipo, idx) => {
-  leerImagenComprimida(e.target.files?.[0], 400, 0.8, (d) => {
+  leerImagenComprimida(e.target.files?.[0], 500, 0.85, (d) => {
     const arr = tipo === "lider" ? lideresSiteState : sublideresSiteState;
     if (arr[idx]) { arr[idx].foto = d; renderLideresBuilders(); }
   });
@@ -3330,10 +3392,11 @@ document.getElementById("save-lideres-btn")?.addEventListener("click", async () 
   if (currentUserRole !== "master") return;
   const st = document.getElementById("lideres-status");
   st.textContent = "Guardando equipo de liderazgo..."; st.className = "status-msg";
+  const limpiar = (arr) => arr.filter((p) => p.nombre).map(({ _open, ...rest }) => rest);
   try {
     await setDoc(doc(db, "sitio", "nosotros"), {
-      lideres: lideresSiteState.filter((p) => p.nombre).slice(0, 5),
-      sublideres: sublideresSiteState.filter((p) => p.nombre).slice(0, 3)
+      lideres: limpiar(lideresSiteState).slice(0, 5),
+      sublideres: limpiar(sublideresSiteState).slice(0, 3)
     }, { merge: true });
     st.textContent = "¡Líderes y sub-líderes guardados correctamente!"; st.className = "status-msg success";
   } catch (err) {
