@@ -473,6 +473,20 @@
     .img-preview-box img { width: 100%; height: 100%; object-fit: cover; }
     .img-preview-box.is-logo img { object-fit: contain; padding: 0.4rem; }
     .img-slot-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .site-zone-box { background: var(--musa-cream); border: 1.5px solid var(--musa-lilac); border-radius: 16px; padding: 1rem; margin-bottom: 1.1rem; }
+.site-zone-title { font-size: 0.86rem; font-weight: 900; color: var(--musa-deep-purple); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.45rem; }
+details.leader-accordion { background: #ffffff; border: 1.5px solid var(--musa-lilac); border-radius: 14px; margin-bottom: 0.65rem; overflow: hidden; }
+details.leader-accordion > summary { list-style: none; cursor: pointer; padding: 0.65rem 0.85rem; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; user-select: none; }
+details.leader-accordion > summary::-webkit-details-marker { display: none; }
+details.leader-accordion[open] > summary { border-bottom: 1px solid var(--musa-lilac-soft); background: var(--musa-lilac-soft); }
+.leader-acc-left { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.leader-acc-thumb { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--musa-lilac-soft); border: 1.5px solid var(--musa-deep-purple); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: var(--musa-deep-purple); font-size: 0.85rem; overflow: hidden; }
+.leader-acc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.leader-acc-info { min-width: 0; }
+.leader-acc-name { font-weight: 800; font-size: 0.9rem; color: var(--musa-deep-purple); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leader-acc-role { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leader-acc-actions { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
+.leader-acc-body { padding: 0.9rem; }
     .post-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.6rem; margin-bottom: 0.7rem; }
     .post-thumb { position: relative; height: 88px; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--musa-lilac); background: #ffffff; }
     .post-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1433,120 +1447,181 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 7: IMÁGENES -->
-      <section id="tab-imagenes" class="panel-section">
-        <section class="card-collapsible">
-          <h2 class="card-section-heading"><span class="summary-title">IMÁGENES Y LOGOS DEL MICROSITIO</span></h2>
-          <div class="card-body">
-            <p class="card-desc">Sube los logos de los headers y las fotografías del sitio. Al finalizar, presiona <strong>Guardar imágenes</strong>.</p>
-            <div class="images-grid" id="images-grid"></div>
-            <button type="button" class="btn" id="save-images-btn">Guardar imágenes</button>
-            <p id="images-status" class="status-msg"></p>
+     <!-- PESTAÑA 7: IMÁGENES Y CONTENIDO DEL SITIO -->
+  <section id="tab-imagenes" class="panel-section">
+
+    <!-- 1. GLOBAL: HEADER, FOOTER Y PRIVACIDAD -->
+    <details class="card-collapsible" open>
+      <summary class="card-section-heading">
+        <span class="summary-title">1. GLOBAL · HEADER, FOOTER Y PRIVACIDAD</span>
+        <span class="collapse-indicator">Abrir / Cerrar</span>
+      </summary>
+      <div class="card-body">
+        <div class="site-zone-box">
+          <div class="site-zone-title">Logos de barra superior (Header)</div>
+          <div class="images-grid" style="margin-bottom:0;">
+            <div id="slot-logoHeaderMusa"></div>
+            <div id="slot-logoGrupos"></div>
           </div>
-        </section>
-        <!-- EDITOR TOTAL DEL SITIO (EXCLUSIVO MASTER) -->
-        <div id="master-site-editor-wrap" style="display:none;">
-          <details class="card-collapsible">
-            <summary class="card-section-heading">
-              <span class="summary-title">TEXTOS DE PORTADA, FOOTER Y CARRUSEL (MASTER)</span>
-              <span class="collapse-indicator">Abrir / Cerrar</span>
-            </summary>
-            <div class="card-body">
-              <form id="site-content-form">
-                <div class="form-section-title">Portada e Identidad (Index)</div>
-                <div class="form-row">
-                  <div class="form-group"><label for="sc-hero-sub">Subtítulo de portada</label><input type="text" id="sc-hero-sub" placeholder="Promoción y Educación en Salud a través de la Arteterapia" /></div>
-                  <div class="form-group"><label for="sc-hero-campus">Campus / Leyenda</label><input type="text" id="sc-hero-campus" placeholder="Grupo Estudiantil de la Universidad La Salle Bajío · Campus Campestre" /></div>
-                </div>
-                <div class="form-group"><label for="sc-lema">Franja de lema (acepta &lt;span&gt; para azul)</label><input type="text" id="sc-lema" placeholder="VIVIR LA FRATERNIDAD &lt;span&gt;A TRAVÉS DEL ARTE&lt;/span&gt;" /></div>
-                <div class="form-row">
-                  <div class="form-group"><label for="sc-quienes-tit">Título ¿Quiénes somos?</label><input type="text" id="sc-quienes-tit" /></div>
-                  <div class="form-group"><label for="sc-lider-tit">Título Liderazgo desde el cuidado</label><input type="text" id="sc-lider-tit" /></div>
-                </div>
-                <div class="form-group"><label for="sc-quienes-txt">Texto ¿Quiénes somos?</label><textarea id="sc-quienes-txt" rows="3"></textarea></div>
-                <div class="form-group"><label for="sc-lider-txt">Texto Liderazgo desde el cuidado</label><textarea id="sc-lider-txt" rows="3"></textarea></div>
-                <div class="form-group"><label for="sc-ejes-intro">Texto introductorio de los 3 Ejes</label><textarea id="sc-ejes-intro" rows="2"></textarea></div>
-
-                <div class="form-section-title">Carrusel automático de Portada (10 segundos)</div>
-                <p class="card-desc" style="margin-bottom:0.6rem;">Agrega imágenes fijas (opcionales con título y enlace). Los posts marcados como <strong>Destacados</strong> en el Blog también se suman automáticamente.</p>
-                <div id="hero-slides-builder" class="sub-builder">
-                  <div class="sub-builder-head">
-                    <span class="sub-builder-title">Diapositivas personalizadas</span>
-                    <button type="button" class="btn outline small" id="add-hero-slide-btn">+ Agregar imagen</button>
-                  </div>
-                  <div id="hero-slides-list"></div>
-                </div>
-
-                <div class="form-section-title">Footer y Contacto</div>
-                <div class="form-row">
-                  <div class="form-group"><label for="sc-ft-titulo">Título Footer</label><input type="text" id="sc-ft-titulo" placeholder="MUSA" /></div>
-                  <div class="form-group"><label for="sc-ft-dir">Dirección</label><input type="text" id="sc-ft-dir" placeholder="Universidad La Salle Bajío · Campus Campestre" /></div>
-                </div>
-                <div class="form-group"><label for="sc-ft-desc">Descripción corta del Footer</label><textarea id="sc-ft-desc" rows="2"></textarea></div>
-                <div class="form-row-3">
-                  <div class="form-group"><label for="sc-ft-ig-txt">Instagram (texto)</label><input type="text" id="sc-ft-ig-txt" placeholder="@musa.lasallebjx" /></div>
-                  <div class="form-group"><label for="sc-ft-ig-url">Instagram (enlace)</label><input type="url" id="sc-ft-ig-url" placeholder="https://www.instagram.com/musa.lasallebjx/" /></div>
-                  <div class="form-group"><label for="sc-ft-mail">Correo de contacto</label><input type="email" id="sc-ft-mail" placeholder="lasallebjx@somosmusa.com.mx" /></div>
-                </div>
-
-                <div class="form-section-title">Aviso de Privacidad (opcional)</div>
-                <div class="form-group"><label for="sc-privacidad">Texto personalizado (si lo dejas vacío se muestra el texto oficial por defecto)</label><textarea id="sc-privacidad" rows="4"></textarea></div>
-
-                <button type="submit" class="btn" id="save-site-content-btn">Guardar textos y portada</button>
-                <p id="site-content-status" class="status-msg"></p>
-              </form>
-            </div>
-          </details>
-
-          <details class="card-collapsible">
-            <summary class="card-section-heading">
-              <span class="summary-title">TEXTOS DE NOSOTROS, MISIÓN Y RESPONSABILIDAD (MASTER)</span>
-              <span class="collapse-indicator">Abrir / Cerrar</span>
-            </summary>
-            <div class="card-body">
-              <form id="site-nosotros-form">
-                <div class="form-group"><label for="sn-historia">Nuestra Historia</label><textarea id="sn-historia" rows="3"></textarea></div>
-                <div class="form-group"><label for="sn-enfermeria">Liderazgo desde el Cuidado</label><textarea id="sn-enfermeria" rows="3"></textarea></div>
-                <div class="form-group"><label for="sn-mision">Misión</label><textarea id="sn-mision" rows="3"></textarea></div>
-                <div class="form-group"><label for="sn-vision">Visión</label><textarea id="sn-vision" rows="3"></textarea></div>
-                <div class="form-group"><label for="sn-responsabilidad">Compromiso con la Comunidad (Responsabilidad Social)</label><textarea id="sn-responsabilidad" rows="3"></textarea></div>
-                <div class="form-group"><label for="sn-alianzas">Impacto y Alianzas</label><textarea id="sn-alianzas" rows="3"></textarea></div>
-                <button type="submit" class="btn" id="save-site-nosotros-btn">Guardar sección Nosotros</button>
-                <p id="site-nosotros-status" class="status-msg"></p>
-              </form>
-            </div>
-          </details>
-          <details class="card-collapsible">
-            <summary class="card-section-heading">
-              <span class="summary-title">LÍDERES Y SUB-LÍDERES MUSA (MASTER)</span>
-              <span class="collapse-indicator">Abrir / Cerrar</span>
-            </summary>
-            <div class="card-body">
-              <p class="card-desc">Administra quién aparece en la pestaña <strong>Líderes</strong> de Sobre Nosotros. Puedes dejar los que necesites (máximo <strong>5 líderes</strong> y <strong>3 sub-líderes</strong>).</p>
-
-              <div class="sub-builder">
-                <div class="sub-builder-head">
-                  <span class="sub-builder-title">Líderes MUSA (<span id="count-lideres-lbl">0</span>/5)</span>
-                  <button type="button" class="btn outline small" id="add-lider-btn">+ Agregar líder</button>
-                </div>
-                <div id="lideres-builder-list"></div>
-              </div>
-
-              <div class="sub-builder">
-                <div class="sub-builder-head">
-                  <span class="sub-builder-title">Sub-líderes (<span id="count-sublideres-lbl">0</span>/3)</span>
-                  <button type="button" class="btn outline small" id="add-sublider-btn">+ Agregar sub-líder</button>
-                </div>
-                <div id="sublideres-builder-list"></div>
-              </div>
-
-              <button type="button" class="btn" id="save-lideres-btn">Guardar Líderes y Sub-líderes</button>
-              <p id="lideres-status" class="status-msg"></p>
-            </div>
-          </details>
         </div>
-      </section>
 
+        <div class="master-only-block" style="display:none;">
+          <div class="site-zone-box">
+            <div class="site-zone-title">Pie de página (Footer) y Contacto</div>
+            <div class="form-row">
+              <div class="form-group"><label for="sc-ft-titulo">Título Footer</label><input type="text" id="sc-ft-titulo" placeholder="MUSA" /></div>
+              <div class="form-group"><label for="sc-ft-dir">Dirección</label><input type="text" id="sc-ft-dir" placeholder="Universidad La Salle Bajío · Campus Campestre" /></div>
+            </div>
+            <div class="form-group"><label for="sc-ft-desc">Descripción corta del Footer</label><textarea id="sc-ft-desc" rows="2"></textarea></div>
+            <div class="form-row-3" style="margin-bottom:0;">
+              <div class="form-group" style="margin-bottom:0;"><label for="sc-ft-ig-txt">Instagram (texto)</label><input type="text" id="sc-ft-ig-txt" placeholder="@musa.lasallebjx" /></div>
+              <div class="form-group" style="margin-bottom:0;"><label for="sc-ft-ig-url">Instagram (enlace)</label><input type="url" id="sc-ft-ig-url" placeholder="https://www.instagram.com/musa.lasallebjx/" /></div>
+              <div class="form-group" style="margin-bottom:0;"><label for="sc-ft-mail">Correo de contacto</label><input type="email" id="sc-ft-mail" placeholder="lasallebjx@somosmusa.com.mx" /></div>
+            </div>
+          </div>
+
+          <div class="site-zone-box">
+            <div class="site-zone-title">Aviso de Privacidad</div>
+            <div class="form-group" style="margin-bottom:0;"><label for="sc-privacidad">Texto personalizado (si queda vacío se usa el texto oficial por defecto)</label><textarea id="sc-privacidad" rows="3"></textarea></div>
+          </div>
+        </div>
+
+        <button type="button" class="btn" id="save-global-site-btn">Guardar Global (Header y Footer)</button>
+        <p id="global-site-status" class="status-msg"></p>
+      </div>
+    </details>
+
+    <!-- 2. PÁGINA DE INICIO (INDEX.HTML) -->
+    <details class="card-collapsible">
+      <summary class="card-section-heading">
+        <span class="summary-title">2. PÁGINA DE INICIO (PORTADA, IDENTIDAD Y 3 EJES)</span>
+        <span class="collapse-indicator">Abrir / Cerrar</span>
+      </summary>
+      <div class="card-body">
+        <!-- ZONA 1: PORTADA -->
+        <div class="site-zone-box">
+          <div class="site-zone-title">Zona 1 · Portada Principal (Hero)</div>
+          <div class="images-grid">
+            <div id="slot-logoPortada"></div>
+            <div id="slot-fotoPortada"></div>
+          </div>
+          <div class="master-only-block" style="display:none;">
+            <div class="form-row">
+              <div class="form-group"><label for="sc-hero-sub">Subtítulo de portada</label><input type="text" id="sc-hero-sub" placeholder="Promoción y Educación en Salud a través de la Arteterapia" /></div>
+              <div class="form-group"><label for="sc-hero-campus">Campus / Leyenda</label><input type="text" id="sc-hero-campus" placeholder="Grupo Estudiantil de la Universidad La Salle Bajío · Campus Campestre" /></div>
+            </div>
+            <div class="sub-builder" style="margin-bottom:0; background:#ffffff;">
+              <div class="sub-builder-head">
+                <span class="sub-builder-title">Carrusel derecho de Portada (10s)</span>
+                <button type="button" class="btn outline small" id="add-hero-slide-btn">+ Agregar diapositiva</button>
+              </div>
+              <div id="hero-slides-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZONA 2: LEMA E IDENTIDAD -->
+        <div class="site-zone-box">
+          <div class="site-zone-title">Zona 2 · Franja de Lema e Identidad</div>
+          <div class="images-grid">
+            <div id="slot-fotoQuienes"></div>
+            <div id="slot-fotoEnfermeria"></div>
+          </div>
+          <div class="master-only-block" style="display:none;">
+            <div class="form-group"><label for="sc-lema">Franja de lema (usa &lt;span&gt; para azul)</label><input type="text" id="sc-lema" placeholder="VIVIR LA FRATERNIDAD &lt;span&gt;A TRAVÉS DEL ARTE&lt;/span&gt;" /></div>
+            <div class="form-row">
+              <div class="form-group"><label for="sc-quienes-tit">Título ¿Quiénes somos?</label><input type="text" id="sc-quienes-tit" /></div>
+              <div class="form-group"><label for="sc-lider-tit">Título Liderazgo desde el cuidado</label><input type="text" id="sc-lider-tit" /></div>
+            </div>
+            <div class="form-group"><label for="sc-quienes-txt">Texto ¿Quiénes somos?</label><textarea id="sc-quienes-txt" rows="3"></textarea></div>
+            <div class="form-group" style="margin-bottom:0;"><label for="sc-lider-txt">Texto Liderazgo desde el cuidado</label><textarea id="sc-lider-txt" rows="3"></textarea></div>
+          </div>
+        </div>
+
+        <!-- ZONA 3: NUESTROS 3 EJES -->
+        <div class="site-zone-box">
+          <div class="site-zone-title">Zona 3 · Nuestros 3 Ejes</div>
+          <div class="images-grid" style="margin-bottom:0.75rem;">
+            <div id="slot-fotoEje1"></div>
+            <div id="slot-fotoEje2"></div>
+            <div id="slot-fotoEje3"></div>
+          </div>
+          <div class="master-only-block" style="display:none;">
+            <div class="form-group" style="margin-bottom:0;"><label for="sc-ejes-intro">Texto introductorio de los 3 Ejes</label><textarea id="sc-ejes-intro" rows="2"></textarea></div>
+          </div>
+        </div>
+
+        <button type="button" class="btn" id="save-inicio-site-btn">Guardar Página de Inicio</button>
+        <p id="inicio-site-status" class="status-msg"></p>
+      </div>
+    </details>
+
+    <!-- 3. PÁGINA SOBRE NOSOTROS -->
+    <details class="card-collapsible master-only-block" style="display:none;">
+      <summary class="card-section-heading">
+        <span class="summary-title">3. PÁGINA SOBRE NOSOTROS (HISTORIA, MISIÓN Y VISIÓN)</span>
+        <span class="collapse-indicator">Abrir / Cerrar</span>
+      </summary>
+      <div class="card-body">
+        <form id="site-nosotros-form">
+          <div class="form-group"><label for="sn-historia">Nuestra Historia</label><textarea id="sn-historia" rows="3"></textarea></div>
+          <div class="form-group"><label for="sn-enfermeria">Liderazgo desde el Cuidado</label><textarea id="sn-enfermeria" rows="3"></textarea></div>
+          <div class="form-row">
+            <div class="form-group"><label for="sn-mision">Misión</label><textarea id="sn-mision" rows="3"></textarea></div>
+            <div class="form-group"><label for="sn-vision">Visión</label><textarea id="sn-vision" rows="3"></textarea></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label for="sn-responsabilidad">Compromiso con la Comunidad</label><textarea id="sn-responsabilidad" rows="3"></textarea></div>
+            <div class="form-group"><label for="sn-alianzas">Impacto y Alianzas</label><textarea id="sn-alianzas" rows="3"></textarea></div>
+          </div>
+          <button type="submit" class="btn" id="save-site-nosotros-btn">Guardar Sección Nosotros</button>
+          <p id="site-nosotros-status" class="status-msg"></p>
+        </form>
+      </div>
+    </details>
+
+    <!-- 4. LÍDERES Y SUB-LÍDERES (COLAPSABLES Y REORDENABLES) -->
+    <details class="card-collapsible master-only-block" style="display:none;">
+      <summary class="card-section-heading">
+        <span class="summary-title">4. LÍDERES Y SUB-LÍDERES (ORDEN Y PERFILES)</span>
+        <span class="collapse-indicator">Abrir / Cerrar</span>
+      </summary>
+      <div class="card-body">
+        <p class="card-desc">Haz clic sobre cada persona para desplegar su ficha, o usa las flechas <strong>↑ / ↓</strong> para cambiar el orden en que aparecen en <strong>Sobre Nosotros</strong>.</p>
+
+        <div class="sub-builder">
+          <div class="sub-builder-head">
+            <span class="sub-builder-title">Líderes MUSA (<span id="count-lideres-lbl">0</span>/5)</span>
+            <button type="button" class="btn outline small" id="add-lider-btn">+ Agregar líder</button>
+          </div>
+          <div id="lideres-builder-list"></div>
+        </div>
+
+        <div class="sub-builder">
+          <div class="sub-builder-head">
+            <span class="sub-builder-title">Sub-líderes (<span id="count-sublideres-lbl">0</span>/3)</span>
+            <button type="button" class="btn outline small" id="add-sublider-btn">+ Agregar sub-líder</button>
+          </div>
+          <div id="sublideres-builder-list"></div>
+        </div>
+
+        <button type="button" class="btn" id="save-lideres-btn">Guardar Líderes y Sub-líderes</button>
+        <p id="lideres-status" class="status-msg"></p>
+      </div>
+    </details>
+
+    <!-- 5. ACCESO DIRECTO A BLOG Y ACTIVIDADES -->
+    <div class="site-zone-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+      <div style="font-size:0.86rem; color:var(--text-muted);">
+        <strong>¿Buscas cambiar fotos de Blog o Flyers de Actividades?</strong> Se editan directo en sus pestañas:
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="button" class="btn outline small" onclick="document.getElementById('tab-btn-blog').click()">Ir al Blog</button>
+        <button type="button" class="btn outline small" onclick="document.querySelector('[data-tab=actividades]').click()">Ir a Actividades</button>
+      </div>
+    </div>
+
+  </section>
       <!-- PESTAÑA 8: BLOG -->
       <section id="tab-blog" class="panel-section">
         <section class="card-collapsible">
