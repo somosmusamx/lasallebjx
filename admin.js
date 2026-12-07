@@ -1678,7 +1678,7 @@ async function cargarEventosAdmin() {
 
     contPase.innerHTML = htmlPase;
   }
-  
+}
 function renderPaseListaInternas() {
   const cont = document.getElementById("pase-lista-internas-list");
   if (!cont) return;
