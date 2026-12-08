@@ -694,11 +694,21 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById("admin-view").style.display = "block";
   actualizarTopbarUsuario();
   window.OneSignalDeferred = window.OneSignalDeferred || [];
+window.OneSignalDeferred = window.OneSignalDeferred || [];
   window.OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.login(email);
-    await OneSignal.User.addTags({
-      rol: currentUserRole,
-      es_liderazgo: (currentUserRole === "master" || currentUserRole === "lider") ? "si" : "no"
+    const vincularUsuarioOneSignal = async () => {
+      try {
+        await OneSignal.login(email);
+        await OneSignal.User.addTags({
+          correo: email,
+          rol: currentUserRole,
+          es_liderazgo: (currentUserRole === "master" || currentUserRole === "lider") ? "si" : "no"
+        });
+      } catch (e) {}
+    };
+    await vincularUsuarioOneSignal();
+    OneSignal.User.PushSubscription.addEventListener("change", (ev) => {
+      if (ev.current?.optedIn) vincularUsuarioOneSignal();
     });
   });
 
