@@ -402,6 +402,15 @@
         await addDoc(collection(db, "nuevos_miembros"), {
           nombre, apodo, matricula, programa, semestre, whatsapp, correo, rol: "miembro", creadoEn: Date.now()
         });
+        fetch("https://api.somosmusa.com.mx/enviar_push.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            destino: "liderazgo",
+            titulo: "👋 Nuevo registro en Quiero Unirme",
+            mensaje: "Un estudiante envió su solicitud para unirse a MUSA. Revísala en Equipo MUSA."
+          })
+        }).catch(() => {});
 
         const nombreCorto = extraerNombreApellido(nombre);
         generatedWaMessage = `¡Hola! Mi nombre es ${nombreCorto}, me gusta que me digan ${apodo}. Soy de ${semestre}° de ${programa} :)`;
