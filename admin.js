@@ -421,7 +421,6 @@ function enviarNotificacionPush({ destino = "todos", correo = "", titulo, mensaj
     body: JSON.stringify({ destino, correo, titulo, mensaje, url })
   }).catch(() => {});
 }
-
 // ================= NAVEGACIÓN: DRAWER IZQUIERDO + BARRA INFERIOR DINÁMICA =================
 const sideDrawer = document.getElementById("side-drawer");
 const drawerBackdrop = document.getElementById("drawer-backdrop");
@@ -1515,7 +1514,6 @@ document.getElementById("chat-send-form")?.addEventListener("submit", async (e) 
   await setDoc(doc(db, "chats", activeChatRoomId), { participants, lastSender: myName, lastSenderEmail: myEmail, lastMsg: texto, lastAt: now }, { merge: true });
   if (activeChatOtherEmail) enviarNotificacionPush({ destino: "usuario", correo: activeChatOtherEmail, titulo: `💬 Mensaje de ${myName}`, mensaje: texto.slice(0, 110) });
 });
-
 // ================= ACTIVIDADES Y PASE DE LISTA (SEPARADOS) =================
 function agregarPanelEv(titulo = "", contenido = "") {
   document.getElementById("ev-paneles-empty").style.display = "none";
@@ -1648,7 +1646,7 @@ async function cargarEventosAdmin() {
   evSnap.forEach((d) => allEventsCache.push({ id: d.id, ...d.data(), _ocupados: conteoPorEvento[d.id] || 0 }));
   allEventsCache.sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
 
- const eventosVisibles = currentUserRole === "master" ? allEventsCache : allEventsCache.filter((ev) => !ev.archivado);
+  const eventosVisibles = currentUserRole === "master" ? allEventsCache : allEventsCache.filter((ev) => !ev.archivado);
   const puedeGestionar = esAdminOLider();
   const hoyStr = new Date().toISOString().slice(0, 10);
 
@@ -1700,7 +1698,7 @@ async function cargarEventosAdmin() {
     contAct.innerHTML = htmlAct;
   }
 
- if (contPase) {
+  if (contPase) {
     let htmlPase = proximas.length ? proximas.map((ev) => `
       <div class="post-item">
         <div class="post-item-info">
@@ -1740,6 +1738,7 @@ async function cargarEventosAdmin() {
     contPase.innerHTML = htmlPase;
   }
 }
+
 function renderPaseListaInternas() {
   const cont = document.getElementById("pase-lista-internas-list");
   if (!cont) return;
@@ -2504,15 +2503,18 @@ document.getElementById("bot-creditos-copiar-btn")?.addEventListener("click", as
   st.className = "status-msg success";
 });
 
-window.cambiarEstadoPropuesta = async (id, estado) => { if (!esAdminOLider()) return; await updateDoc(doc(db, "propuestas", id), { estado, observacionesResponsables: document.getElementById(`obs-${id}`)?.value.trim() || "", actualizadoEn: Date.now() }); };
+window.cambiarEstadoPropuesta = async (id, estado) => {
+  if (!esAdminOLider()) return;
+  await updateDoc(doc(db, "propuestas", id), { estado, observacionesResponsables: document.getElementById(`obs-${id}`)?.value.trim() || "", actualizadoEn: Date.now() });
+  const propObj = (window.__propuestasCache || []).find((x) => x.id === id);
+  const textosEstado = { revision_lideres: "fue confirmada de recibido", jefatura: "fue aprobada por MUSA y pasó a Jefatura", aprobada: "fue aprobada por Jefatura. ¡Ya puedes subir tu flyer!" };
+  if (propObj?.proponenteCorreo && textosEstado[estado]) enviarNotificacionPush({ destino: "usuario", correo: propObj.proponenteCorreo, titulo: "📋 Actualización en tu propuesta", mensaje: `"${propObj.nombreActividad}" ${textosEstado[estado]}` });
+};
 
 window.eliminarPropuesta = async (id) => {
   if (!esAdminOLider() || !confirm("¿Eliminar esta propuesta permanentemente?")) return;
   try {
     await deleteDoc(doc(db, "propuestas", id));
-    const propObj = (window.__propuestasCache || []).find((x) => x.id === id);
-  const textosEstado = { revision_lideres: "fue confirmada de recibido", jefatura: "fue aprobada por MUSA y pasó a Jefatura", aprobada: "fue aprobada por Jefatura. ¡Ya puedes subir tu flyer!" };
-  if (propObj?.proponenteCorreo && textosEstado[estado]) enviarNotificacionPush({ destino: "usuario", correo: propObj.proponenteCorreo, titulo: "📋 Actualización en tu propuesta", mensaje: `"${propObj.nombreActividad}" ${textosEstado[estado]}` });
   } catch (err) {
     console.error("Error al eliminar propuesta:", err);
     alert("No se pudo eliminar la propuesta. Verifica los permisos de 'propuestas' en Firestore.");
@@ -2544,8 +2546,8 @@ window.rechazarPropuesta = async (id) => {
         correo: MASTER_EMAIL,
         texto: textoMsg,
         creadoEn: now
-        enviarNotificacionPush({ destino: "usuario", correo: otherMail, titulo: "📋 Actualización en tu propuesta", mensaje: `"${p.nombreActividad}" no fue aprobada. Revisa los detalles en el portal.` });
       });
+      enviarNotificacionPush({ destino: "usuario", correo: otherMail, titulo: "📋 Actualización en tu propuesta", mensaje: `"${p.nombreActividad}" no fue aprobada. Revisa los detalles en el portal.` });
       await setDoc(doc(db, "chats", dmId), {
         participants,
         lastSender: "MUSA - Admin",
@@ -2648,7 +2650,6 @@ document.getElementById("prop-form")?.addEventListener("submit", async (e) => {
   } catch (err) { st.textContent = "Error al enviar propuesta."; st.className = "status-msg error"; }
   finally { btn.disabled = false; }
 });
-
 // ================= IMÁGENES DEL SITIO =================
 const SITIO_IMG_SLOTS = [
   { key: "logoHeaderMusa", label: "Logo MUSA (Header · 600×200)", isLogo: true },
