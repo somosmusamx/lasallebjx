@@ -421,6 +421,7 @@ function enviarNotificacionPush({ destino = "todos", correo = "", titulo, mensaj
     body: JSON.stringify({ destino, correo, titulo, mensaje, url })
   }).catch(() => {});
 }
+
 // ================= NAVEGACIÓN: DRAWER IZQUIERDO + BARRA INFERIOR DINÁMICA =================
 const sideDrawer = document.getElementById("side-drawer");
 const drawerBackdrop = document.getElementById("drawer-backdrop");
@@ -1514,6 +1515,7 @@ document.getElementById("chat-send-form")?.addEventListener("submit", async (e) 
   await setDoc(doc(db, "chats", activeChatRoomId), { participants, lastSender: myName, lastSenderEmail: myEmail, lastMsg: texto, lastAt: now }, { merge: true });
   if (activeChatOtherEmail) enviarNotificacionPush({ destino: "usuario", correo: activeChatOtherEmail, titulo: `💬 Mensaje de ${myName}`, mensaje: texto.slice(0, 110) });
 });
+
 // ================= ACTIVIDADES Y PASE DE LISTA (SEPARADOS) =================
 function agregarPanelEv(titulo = "", contenido = "") {
   document.getElementById("ev-paneles-empty").style.display = "none";
@@ -2650,6 +2652,7 @@ document.getElementById("prop-form")?.addEventListener("submit", async (e) => {
   } catch (err) { st.textContent = "Error al enviar propuesta."; st.className = "status-msg error"; }
   finally { btn.disabled = false; }
 });
+
 // ================= IMÁGENES DEL SITIO =================
 const SITIO_IMG_SLOTS = [
   { key: "logoHeaderMusa", label: "Logo MUSA (Header · 600×200)", isLogo: true },
