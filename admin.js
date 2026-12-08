@@ -414,6 +414,14 @@ function collectDynamicFormAnswers(containerEl, questions = []) {
 const avisoFormBuilder = new MusaFormBuilder("aviso-form-builder");
 const evFormBuilder = new MusaFormBuilder("ev-form-builder");
 
+function enviarNotificacionPush({ destino = "todos", correo = "", titulo, mensaje, url = "https://somosmusa.com.mx/admin.html" }) {
+  fetch("https://api.somosmusa.com.mx/enviar_push.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ destino, correo, titulo, mensaje, url })
+  }).catch(() => {});
+}
+
 // ================= NAVEGACIÓN: DRAWER IZQUIERDO + BARRA INFERIOR DINÁMICA =================
 const sideDrawer = document.getElementById("side-drawer");
 const drawerBackdrop = document.getElementById("drawer-backdrop");
@@ -594,6 +602,10 @@ document.getElementById("logout-btn")?.addEventListener("click", () => {
   if (unsubNotifChats) unsubNotifChats();
   if (unsubNotifNuevos) unsubNotifNuevos();
   if (unsubNotifPwd) unsubNotifPwd();
+  window.OneSignalDeferred?.push(async function(OneSignal) {
+    await OneSignal.User.removeTag("es_liderazgo");
+    await OneSignal.logout();
+  });
   signOut(auth);
 });
 
@@ -681,6 +693,14 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById("login-view").style.display = "none";
   document.getElementById("admin-view").style.display = "block";
   actualizarTopbarUsuario();
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.login(email);
+    await OneSignal.User.addTags({
+      rol: currentUserRole,
+      es_liderazgo: (currentUserRole === "master" || currentUserRole === "lider") ? "si" : "no"
+    });
+  });
 
   const puedeEditar = esAdminOLider();
   const puedeVerMetricas = puedeEditar || currentUserRole === "maestro";
@@ -1196,6 +1216,8 @@ document.getElementById("aviso-form")?.addEventListener("submit", async (e) => {
         autorCorreo: (auth.currentUser?.email || "").toLowerCase(),
         enterados: [], participantes: [], comentarios: [], respuestasFormulario: [], creadoEn: Date.now()
       });
+      if (tipo === "importante") enviarNotificacionPush({ destino: "todos", titulo: "⚠️ Aviso importante · MUSA", mensaje: payload.titulo });
+      else if (tipo === "evento_interno") enviarNotificacionPush({ destino: "todos", titulo: "📅 Nueva actividad interna · MUSA", mensaje: payload.titulo });
     }
     e.target.reset(); avisoImgBase64 = ""; avisoFormBuilder.setQuestions([]); cerrarModal("aviso-modal");
   } catch (err) { st.textContent = "Error al publicar."; st.className = "status-msg error"; }
@@ -1491,6 +1513,7 @@ document.getElementById("chat-send-form")?.addEventListener("submit", async (e) 
   await addDoc(collection(db, "chats", activeChatRoomId, "messages"), { autor: myName, correo: myEmail, texto, creadoEn: now });
   const participants = activeChatOtherEmail ? [myEmail, activeChatOtherEmail] : [myEmail];
   await setDoc(doc(db, "chats", activeChatRoomId), { participants, lastSender: myName, lastSenderEmail: myEmail, lastMsg: texto, lastAt: now }, { merge: true });
+  if (activeChatOtherEmail) enviarNotificacionPush({ destino: "usuario", correo: activeChatOtherEmail, titulo: `💬 Mensaje de ${myName}`, mensaje: texto.slice(0, 110) });
 });
 
 // ================= ACTIVIDADES Y PASE DE LISTA (SEPARADOS) =================
@@ -1574,6 +1597,7 @@ document.getElementById("ev-form")?.addEventListener("submit", async (e) => {
       await updateDoc(doc(db, "eventos", editId), payload);
     } else {
       const evRef = await addDoc(collection(db, "eventos"), { ...payload, creadoEn: Date.now() });
+      enviarNotificacionPush({ destino: "todos", titulo: "🎉 Nueva actividad MUSA", mensaje: `${payload.titulo}${payload.fecha ? ` · ${payload.fecha}` : ""}` });
       const hoyStr = new Date().toISOString().slice(0, 10);
       if (!payload.fechaOrden || payload.fechaOrden >= hoyStr) await addDoc(collection(db, "avisos"), {
         titulo: payload.titulo,
@@ -1597,6 +1621,8 @@ document.getElementById("ev-form")?.addEventListener("submit", async (e) => {
     }
     if (!editId && publishingPropId) {
       await updateDoc(doc(db, "propuestas", publishingPropId), { estado: "publicada", actualizadoEn: Date.now() }).catch(() => {});
+      const propPub = (window.__propuestasCache || []).find((x) => x.id === publishingPropId);
+      if (propPub?.proponenteCorreo) enviarNotificacionPush({ destino: "usuario", correo: propPub.proponenteCorreo, titulo: "🚀 ¡Tu actividad ya fue publicada!", mensaje: `"${propPub.nombreActividad}" ya aparece en cartelera.` });
       publishingPropId = null;
     }
     cerrarModal("evento-modal"); cargarEventosAdmin();
@@ -2484,6 +2510,9 @@ window.eliminarPropuesta = async (id) => {
   if (!esAdminOLider() || !confirm("¿Eliminar esta propuesta permanentemente?")) return;
   try {
     await deleteDoc(doc(db, "propuestas", id));
+    const propObj = (window.__propuestasCache || []).find((x) => x.id === id);
+  const textosEstado = { revision_lideres: "fue confirmada de recibido", jefatura: "fue aprobada por MUSA y pasó a Jefatura", aprobada: "fue aprobada por Jefatura. ¡Ya puedes subir tu flyer!" };
+  if (propObj?.proponenteCorreo && textosEstado[estado]) enviarNotificacionPush({ destino: "usuario", correo: propObj.proponenteCorreo, titulo: "📋 Actualización en tu propuesta", mensaje: `"${propObj.nombreActividad}" ${textosEstado[estado]}` });
   } catch (err) {
     console.error("Error al eliminar propuesta:", err);
     alert("No se pudo eliminar la propuesta. Verifica los permisos de 'propuestas' en Firestore.");
@@ -2515,6 +2544,7 @@ window.rechazarPropuesta = async (id) => {
         correo: MASTER_EMAIL,
         texto: textoMsg,
         creadoEn: now
+        enviarNotificacionPush({ destino: "usuario", correo: otherMail, titulo: "📋 Actualización en tu propuesta", mensaje: `"${p.nombreActividad}" no fue aprobada. Revisa los detalles en el portal.` });
       });
       await setDoc(doc(db, "chats", dmId), {
         participants,
@@ -2610,6 +2640,7 @@ document.getElementById("prop-form")?.addEventListener("submit", async (e) => {
       indicadores: document.getElementById("prop-indicadores").value.trim(), anexos: document.getElementById("prop-anexos").value.trim(),
       observacionesResponsables: "", estado: "recibida", creadoEn: Date.now(), actualizadoEn: Date.now()
     });
+    enviarNotificacionPush({ destino: "liderazgo", titulo: "📝 Nueva propuesta recibida", mensaje: `${currentUserData?.apodo || currentUserData?.nombre || "Un integrante"} envió "${document.getElementById("prop-nombre").value.trim()}"` });
     e.target.reset();
     document.getElementById("prop-proponente-nombre").value = currentUserData?.nombre || "";
     document.getElementById("prop-proponente-correo").value = auth.currentUser?.email || "";
