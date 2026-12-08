@@ -1,7 +1,7 @@
 {
   "name": "Portal de Miembros | MUSA La Salle Bajío",
   "short_name": "Portal MUSA",
-  "description": "Portal de recursos, foro de dudas y programa PARES MUSA.",
+  "description": "Portal de recursos, actividades y gestión de MUSA La Salle Bajío.",
   "start_url": "./admin.html",
   "display": "standalone",
   "background_color": "#fcfbf5",
@@ -9,16 +9,16 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "img/icon-192.png",
+      "src": "./favicon-musa.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "img/icon-512.png",
+      "src": "./favicon-musa.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
