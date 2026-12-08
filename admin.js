@@ -672,6 +672,11 @@ onAuthStateChanged(auth, async (user) => {
     document.getElementById("admin-view").style.display = "none";
     return;
   }
+
+  // Se movieron aquí arriba para ocultar el login de inmediato:
+  document.getElementById("login-view").style.display = "none";
+  document.getElementById("admin-view").style.display = "block";
+
   const email = (user.email || "").toLowerCase();
   const usersSnap = await getDocs(collection(db, "usuarios"));
   allUsersCache = []; currentUserDocId = null; currentUserData = null;
@@ -690,15 +695,15 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   perfilFotoBase64 = currentUserData?.foto || "";
-  document.getElementById("login-view").style.display = "none";
-  document.getElementById("admin-view").style.display = "block";
   actualizarTopbarUsuario();
+
   window.OneSignalDeferred = window.OneSignalDeferred || [];
-window.OneSignalDeferred = window.OneSignalDeferred || [];
   window.OneSignalDeferred.push(async function(OneSignal) {
     const vincularUsuarioOneSignal = async () => {
       try {
-        await OneSignal.login(email);
+        if (OneSignal.User.externalId !== email) {
+          await OneSignal.login(email);
+        }
         await OneSignal.User.addTags({
           correo: email,
           rol: currentUserRole,
