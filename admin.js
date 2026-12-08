@@ -414,7 +414,7 @@ function collectDynamicFormAnswers(containerEl, questions = []) {
 const avisoFormBuilder = new MusaFormBuilder("aviso-form-builder");
 const evFormBuilder = new MusaFormBuilder("ev-form-builder");
 
-function enviarNotificacionPush({ destino = "todos", correo = "", titulo, mensaje, url = "https://somosmusa.com.mx/admin.html" }) {
+function enviarNotificacionPush({ destino = "todos", correo = "", titulo, mensaje, url = "https://lasallebjx.somosmusa.com.mx/admin.html" }) {
   fetch("https://api.somosmusa.com.mx/enviar_push.php", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
