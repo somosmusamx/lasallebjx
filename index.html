@@ -766,7 +766,7 @@
   <script type="module" src="./musa-layout.js"></script>
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, getDoc, collection, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, collection, getDocs, addDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { firebaseConfig } from "./config.js";
 
     const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
@@ -935,21 +935,21 @@
 
     // ================= CARGA DE DATOS DESDE FIRESTORE =================
     async function initIndexPage() {
-      try {
-        const [sitioSnap, evSnap] = await Promise.all([
-          getDocs(collection(db, "sitio")),
+     try {
+        const [imgsSnap, contSnap, destSnap, evSnap] = await Promise.all([
+          getDoc(doc(db, "sitio", "imagenes")),
+          getDoc(doc(db, "sitio", "contenido")),
+          getDocs(query(collection(db, "sitio"), where("destacado", "==", true))),
           getDocs(collection(db, "eventos"))
         ]);
 
-        let imgs = {};
-        let contenido = {};
-        let postsDestacados = [];
+        const imgs = imgsSnap.exists() ? (imgsSnap.data() || {}) : {};
+        const contenido = contSnap.exists() ? (contSnap.data() || {}) : {};
+        const postsDestacados = [];
 
-        sitioSnap.forEach((d) => {
+        destSnap.forEach((d) => {
           const data = d.data() || {};
-          if (d.id === "imagenes") imgs = data;
-          else if (d.id === "contenido") contenido = data;
-          else if ((d.id.startsWith("post_") || data.tipo === "post") && !data.archivado && data.destacado) {
+          if (!data.archivado) {
             const imgPost = (Array.isArray(data.imagenes) && data.imagenes[0]) || data.imagen || "";
             if (imgPost) {
               postsDestacados.push({
