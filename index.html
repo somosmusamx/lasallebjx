@@ -912,6 +912,15 @@
           mensaje: document.getElementById("collab-mensaje").value.trim(),
           creadoEn: Date.now()
         });
+        fetch("https://api.somosmusa.com.mx/enviar_push.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            destino: "liderazgo",
+            titulo: "🤝 Nueva solicitud en ¡Colaboremos!",
+            mensaje: `${document.getElementById("collab-nombre").value.trim()} (${document.getElementById("collab-inst").value.trim()}) quiere colaborar con MUSA.`
+          })
+        }).catch(() => {});
         st.textContent = "¡Gracias! Recibimos tu propuesta y nos pondremos en contacto pronto.";
         st.style.color = "#15803d";
         e.target.reset();
