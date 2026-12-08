@@ -13,6 +13,16 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="preview-mobile.css">
   <link rel="stylesheet" href="musa-visual.css">
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "TU_ONESIGNAL_APP_ID"
+      });
+    });
+  </script>
   <style>
     :root {
       --musa-deep-purple: #4a145c;
