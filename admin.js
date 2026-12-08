@@ -446,6 +446,8 @@ window.addEventListener("scroll", () => {
   lastScrollY = Math.max(0, currentY);
 }, { passive: true });
 
+const tabsCargadas = {};
+
 function activarPestana(tabName) {
   document.querySelectorAll(".panel-section").forEach((s) => s.classList.remove("is-active"));
   document.getElementById(`tab-${tabName}`)?.classList.add("is-active");
@@ -454,7 +456,43 @@ function activarPestana(tabName) {
   });
   cerrarDrawer();
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (tabName === "metricas") renderMetricasVista();
+
+  const puedeEditar = esAdminOLider();
+  const puedeVerMetricas = puedeEditar || currentUserRole === "maestro";
+  const puedeVerEquipo = puedeEditar || currentUserRole === "maestro";
+
+  if ((tabName === "actividades" || tabName === "pase-lista") && !tabsCargadas.eventos) {
+    tabsCargadas.eventos = true;
+    cargarEventosAdmin();
+    if (puedeEditar) cargarAnunciosAdmin();
+  }
+  if (tabName === "blog" && !tabsCargadas.blog) {
+    tabsCargadas.blog = true;
+    cargarPostsAdmin();
+  }
+  if (tabName === "equipo" && puedeVerEquipo && !tabsCargadas.equipo) {
+    tabsCargadas.equipo = true;
+    cargarEquipoYBajas();
+  }
+  if (tabName === "propuestas" && puedeEditar && !tabsCargadas.colab) {
+    tabsCargadas.colab = true;
+    cargarColaboracionesAdmin();
+  }
+  if (tabName === "imagenes" && puedeEditar && !tabsCargadas.imagenes) {
+    tabsCargadas.imagenes = true;
+    renderImagesGrid();
+    cargarImagenesSitio();
+    if (currentUserRole === "master") cargarContenidoSitioMaster();
+  }
+  if (tabName === "metricas" && puedeVerMetricas) {
+    if (!tabsCargadas.metricas) {
+      tabsCargadas.metricas = true;
+      if (!tabsCargadas.eventos) { tabsCargadas.eventos = true; cargarEventosAdmin(); }
+      iniciarListenerMetricas();
+    } else {
+      renderMetricasVista();
+    }
+  }
 }
 
 document.querySelectorAll(".menu-nav-btn[data-tab], .bottom-nav-btn[data-tab]").forEach((btn) => {
@@ -740,24 +778,18 @@ onAuthStateChanged(auth, async (user) => {
     allUsersCache.forEach((u) => sincronizarVerificacionMiembro(u.id, u));
   }
 
+ activarPestana("avisos");
+
   verificarRenovacionSemestralLaSalle();
   cargarLogosHeaderAdmin();
   cargarPerfilTab();
   cargarInicioCombinado();
   cargarPropuestas();
-  cargarEventosAdmin();
-  cargarPostsAdmin();
   iniciarListenersNotificaciones();
 
-  if (puedeVerMetricas) iniciarListenerMetricas();
-  if (puedeVerEquipo) cargarEquipoYBajas();
-  if (puedeEditar) { renderImagesGrid(); await cargarImagenesSitio(); cargarAnunciosAdmin(); cargarColaboracionesAdmin(); }
   if (currentUserRole === "master") {
     document.querySelectorAll(".master-only-block").forEach((el) => { el.style.display = "block"; });
-    await cargarContenidoSitioMaster();
   }
-
-  activarPestana("avisos");
 });
 
 async function cargarLogosHeaderAdmin() {
