@@ -667,13 +667,15 @@ function verificarRenovacionSemestralLaSalle() {
 
 // ================= AUTH Y PERMISOS (INCLUYENDO RANGO MAESTRO) =================
 onAuthStateChanged(auth, async (user) => {
+  const loader = document.getElementById("auth-loader");
+  if (loader) loader.style.display = "none";
+
   if (!user) {
     document.getElementById("login-view").style.display = "flex";
     document.getElementById("admin-view").style.display = "none";
     return;
   }
 
-  // Se movieron aquí arriba para ocultar el login de inmediato:
   document.getElementById("login-view").style.display = "none";
   document.getElementById("admin-view").style.display = "block";
 
