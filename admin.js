@@ -113,7 +113,7 @@ function leerImagenComprimida(file, maxDim = 850, quality = 0.85, cb, maxKB = 15
   const r = new FileReader();
   r.onload = (ev) => {
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       const c = document.createElement("canvas");
       const ctx = c.getContext("2d");
       let s = Math.min(maxDim / img.width, maxDim / img.height, 1);
@@ -126,7 +126,6 @@ function leerImagenComprimida(file, maxDim = 850, quality = 0.85, cb, maxKB = 15
         return Math.ceil((base64.length * 3) / 4);
       };
 
-      // Verificar soporte de WebP en el navegador; si no, usar JPEG
       let mime = "image/webp";
       let q = Math.min(Math.max(quality, 0.5), 0.9);
       let out = c.toDataURL(mime, q);
@@ -136,14 +135,11 @@ function leerImagenComprimida(file, maxDim = 850, quality = 0.85, cb, maxKB = 15
       }
 
       const maxBytes = maxKB * 1024;
-
-      // 1. Bajar calidad gradualmente sin perder nitidez innecesaria
       while (getBytes(out) > maxBytes && q > 0.45) {
         q = Number((q - 0.07).toFixed(2));
         out = c.toDataURL(mime, q);
       }
 
-      // 2. Si aún supera el límite (fotos muy complejas), reducir ligeramente dimensiones
       if (getBytes(out) > maxBytes) {
         c.width = Math.round(c.width * 0.82);
         c.height = Math.round(c.height * 0.82);
@@ -151,6 +147,26 @@ function leerImagenComprimida(file, maxDim = 850, quality = 0.85, cb, maxKB = 15
         out = c.toDataURL(mime, 0.72);
       }
 
+      // Enviar la imagen comprimida a Webuzo y devolver su enlace rápido
+      try {
+        const res = await fetch("https://api.somosmusa.com.mx/subir_imagen.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: "MuzzaImgUpl.08.24.25",
+            imagen: out
+          })
+        });
+        const data = await res.json();
+        if (data.ok && data.url) {
+          cb(data.url);
+          return;
+        }
+      } catch (err) {
+        console.warn("No se pudo subir a Webuzo, usando respaldo local:", err);
+      }
+
+      // Respaldo automático: si falla la red, guarda en Base64 para no perder la foto
       cb(out);
     };
     img.src = ev.target.result;
