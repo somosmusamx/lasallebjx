@@ -253,94 +253,64 @@
       color: var(--musa-deep-purple);
       margin-bottom: 1.35rem;
     }
-    .act-carousel-wrap {
+
+    .act-flyers-grid {
       display: grid;
-      grid-template-columns: 38px 1fr 38px;
-      align-items: center;
-      gap: 0.75rem;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
     }
-    .act-arrow {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border: 2px solid var(--musa-deep-purple);
-      background: #ffffff;
-      color: var(--musa-deep-purple);
-      font-size: 1.35rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .act-arrow:hover {
-      background: var(--musa-lilac-soft);
-    }
-    .act-preview-card {
-      display: grid;
-      grid-template-columns: 230px 1fr;
-      gap: 1.5rem;
-      align-items: center;
-    }
-    .act-preview-img {
-      width: 100%;
-      aspect-ratio: 4 / 5;
-      max-height: 280px;
+    .act-flyer-card {
+      display: block;
+      aspect-ratio: 3 / 4;
       border-radius: 22px;
-      background-color: var(--musa-purple-mid);
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 0.9rem;
+      border: 3px solid var(--musa-deep-purple);
+      background-color: var(--musa-purple-mid);
+      box-shadow: 0 6px 16px rgba(74, 20, 92, 0.1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      text-decoration: none;
+      position: relative;
     }
-    .act-preview-img img {
+    .act-flyer-card:nth-child(2) { border-color: var(--musa-blue); }
+    .act-flyer-card:nth-child(3) { border-color: var(--musa-lilac); }
+    .act-flyer-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(74, 20, 92, 0.18);
+    }
+    .act-flyer-card img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
-    .act-date-pill {
-      display: inline-block;
-      background-color: #d6dee6;
-      color: var(--text-dark);
-      font-weight: 800;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      padding: 0.3rem 0.9rem;
-      border-radius: 999px;
-      margin-bottom: 0.65rem;
-    }
-    .act-date-pill.is-concluded {
-      background-color: #fde68a;
-      color: #78350f;
-    }
-    .act-preview-title {
-      font-family: 'Anton', Impact, sans-serif;
-      font-size: clamp(1.65rem, 3.6vw, 2.35rem);
+    .act-flyer-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1rem;
       color: #ffffff;
-      -webkit-text-stroke: 1.5px var(--musa-deep-purple);
-      text-transform: uppercase;
-      line-height: 1.08;
-      margin-bottom: 0.65rem;
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: 1.25rem;
     }
-    .act-preview-desc {
-      font-size: 0.95rem;
-      color: var(--text-muted);
-      margin-bottom: 1rem;
+    .act-ver-mas-wrap {
+      text-align: center;
+      margin-top: 1.5rem;
     }
-    .act-more-link {
+    .act-ver-mas-btn {
       display: inline-block;
-      font-weight: 800;
-      color: var(--musa-deep-purple);
+      background-color: var(--musa-deep-purple);
+      color: #ffffff;
       text-decoration: none;
+      font-weight: 800;
       font-size: 0.95rem;
+      padding: 0.72rem 1.8rem;
+      border-radius: 999px;
+      transition: opacity 0.15s ease;
     }
-    .act-more-link:hover {
-      text-decoration: underline;
-    }
+    .act-ver-mas-btn:hover { opacity: 0.9; }
 
     /* ================= 3 EJES ================= */
     .axes-section {
@@ -579,12 +549,9 @@
         width: 175px;
         height: 175px;
       }
-      .act-preview-card {
+     .act-flyers-grid {
         grid-template-columns: 1fr;
-        text-align: center;
-      }
-      .act-preview-img {
-        max-width: 240px;
+        max-width: 300px;
         margin: 0 auto;
       }
       .axes-top {
@@ -654,16 +621,15 @@
       </article>
     </section>
 
-    <!-- SECCIÓN ACTIVIDADES -->
+  <!-- SECCIÓN ACTIVIDADES -->
     <section class="activities-band">
       <div class="activities-inner">
         <h2 class="display-title activities-heading">ACTIVIDADES</h2>
-        <div class="act-carousel-wrap">
-          <button type="button" class="act-arrow" id="act-prev-btn" aria-label="Actividad anterior">‹</button>
-          <div id="act-preview-container">
-            <p style="text-align:center; color:var(--text-muted);">Cargando actividades...</p>
-          </div>
-          <button type="button" class="act-arrow" id="act-next-btn" aria-label="Siguiente actividad">›</button>
+        <div id="act-preview-container">
+          <p style="text-align:center; color:var(--text-muted);">Cargando actividades...</p>
+        </div>
+        <div class="act-ver-mas-wrap">
+          <a href="actividades.html" class="act-ver-mas-btn">Ver más actividades</a>
         </div>
       </div>
     </section>
@@ -766,7 +732,7 @@
   <script type="module" src="./musa-layout.js"></script>
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, getDoc, collection, getDocs, addDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+   import { getFirestore, doc, getDoc, collection, getDocs, addDoc, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { firebaseConfig } from "./config.js";
 
     const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
@@ -829,59 +795,26 @@
       }
     }
 
-    // ================= ACTIVIDADES PREVIEW =================
-    let activitiesList = [];
-    let actIdx = 0;
+    // ================= ACTIVIDADES PREVIEW (ÚLTIMAS 3) =================
+ let activitiesList = [];
 
-    function esFechaPasada(fechaOrden) {
-      if (!fechaOrden) return false;
-      const hoyStr = new Date().toISOString().slice(0, 10);
-      return String(fechaOrden) < hoyStr;
-    }
+ function renderActivityPreview() {
+   const box = document.getElementById("act-preview-container");
+   if (!activitiesList.length) {
+     box.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:1rem 0;">Próximamente publicaremos nuestras siguientes actividades.</p>`;
+     return;
+   }
 
-    function renderActivityPreview() {
-      const box = document.getElementById("act-preview-container");
-      const prevBtn = document.getElementById("act-prev-btn");
-      const nextBtn = document.getElementById("act-next-btn");
-
-      if (!activitiesList.length) {
-        box.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:1rem 0;">Próximamente publicaremos nuestras siguientes actividades.</p>`;
-        prevBtn.style.visibility = "hidden";
-        nextBtn.style.visibility = "hidden";
-        return;
-      }
-
-      const ev = activitiesList[actIdx];
-      const concluida = esFechaPasada(ev.fechaOrden);
-      const pillTexto = concluida ? "Actividad concluida" : (ev.fecha || "Próximamente");
-
-      prevBtn.style.visibility = activitiesList.length > 1 ? "visible" : "hidden";
-      nextBtn.style.visibility = activitiesList.length > 1 ? "visible" : "hidden";
-
-      box.innerHTML = `
-        <div class="act-preview-card">
-          <div class="act-preview-img">
-            ${ev.flyer ? `<img src="${escHtml(ev.flyer)}" alt="${escHtml(ev.titulo)}" />` : "IMAGEN"}
-          </div>
-          <div>
-            <span class="act-date-pill ${concluida ? "is-concluded" : ""}">${escHtml(pillTexto)}</span>
-            <h3 class="act-preview-title">${escHtml(ev.titulo || "Actividad MUSA")}</h3>
-            <p class="act-preview-desc">${escHtml(ev.descripcionRapida || "")}</p>
-            <a href="evento.html?id=${encodeURIComponent(ev.id)}" class="act-more-link">Saber más...</a>
-          </div>
-        </div>`;
-    }
-
-    document.getElementById("act-prev-btn").addEventListener("click", () => {
-      if (activitiesList.length <= 1) return;
-      actIdx = (actIdx - 1 + activitiesList.length) % activitiesList.length;
-      renderActivityPreview();
-    });
-    document.getElementById("act-next-btn").addEventListener("click", () => {
-      if (activitiesList.length <= 1) return;
-      actIdx = (actIdx + 1) % activitiesList.length;
-      renderActivityPreview();
-    });
+   box.innerHTML = `
+     <div class="act-flyers-grid">
+       ${activitiesList.slice(0, 3).map((ev) => `
+         <a href="evento.html?id=${encodeURIComponent(ev.id)}" class="act-flyer-card" title="${escHtml(ev.titulo || "Actividad MUSA")}">
+           ${ev.flyer
+             ? `<img src="${escHtml(ev.flyer)}" alt="${escHtml(ev.titulo || "Actividad MUSA")}" loading="lazy" decoding="async" />`
+             : `<div class="act-flyer-fallback">${escHtml(ev.titulo || "Actividad MUSA")}</div>`}
+         </a>`).join("")}
+     </div>`;
+ }
 
     // ================= ¡COLABOREMOS! POP-UP =================
     const collabModal = document.getElementById("collab-modal");
@@ -936,12 +869,12 @@
     // ================= CARGA DE DATOS DESDE FIRESTORE =================
     async function initIndexPage() {
      try {
-        const [imgsSnap, contSnap, destSnap, evSnap] = await Promise.all([
-          getDoc(doc(db, "sitio", "imagenes")),
-          getDoc(doc(db, "sitio", "contenido")),
-          getDocs(query(collection(db, "sitio"), where("destacado", "==", true))),
-          getDocs(collection(db, "eventos"))
-        ]);
+       const [imgsSnap, contSnap, destSnap, evSnap] = await Promise.all([
+       getDoc(doc(db, "sitio", "imagenes")),
+       getDoc(doc(db, "sitio", "contenido")),
+       getDocs(query(collection(db, "sitio"), where("destacado", "==", true))),
+       getDocs(query(collection(db, "eventos"), orderBy("fechaOrden", "desc"), limit(6)))
+     ]);
 
         const imgs = imgsSnap.exists() ? (imgsSnap.data() || {}) : {};
         const contenido = contSnap.exists() ? (contSnap.data() || {}) : {};
@@ -996,15 +929,13 @@
         reiniciarHeroTimer();
 
         // Eventos (próximas primero; si no hay próximas, muestra concluidas)
-        const todosEv = [];
-        evSnap.forEach((d) => {
-          const data = d.data();
-          if (!data.archivado) todosEv.push({ id: d.id, ...data });
-        });
-        const proximas = todosEv.filter((e) => !esFechaPasada(e.fechaOrden)).sort((a, b) => (a.fechaOrden || "9999").localeCompare(b.fechaOrden || "9999"));
-        const pasadas = todosEv.filter((e) => esFechaPasada(e.fechaOrden)).sort((a, b) => (b.fechaOrden || "").localeCompare(a.fechaOrden || ""));
-        activitiesList = [...proximas, ...pasadas];
-        renderActivityPreview();
+       const todosEv = [];
+     evSnap.forEach((d) => {
+       const data = d.data();
+       if (!data.archivado) todosEv.push({ id: d.id, ...data });
+     });
+     activitiesList = todosEv;
+     renderActivityPreview();
       } catch (err) {
         console.error("Error cargando portada MUSA:", err);
       }
