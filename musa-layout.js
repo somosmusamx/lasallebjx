@@ -12,7 +12,7 @@ const DEFAULT_FOOTER = {
   instagramTexto: "@musa.lasallebjx",
   instagramUrl: "https://www.instagram.com/musa.lasallebjx/",
   correo: "lasallebjx@somosmusa.com.mx",
-  copyright: "© 2026 Red MUSA - Grupos Estudiantiles - La Salle Bajío - WebDesign: @alexctexeira"
+  copyright: "© 2026 Red MUSA - Grupos Estudiantiles - La Salle Bajío - WebDesign:"
 };
 
 const escHtml = (s) =>
@@ -90,7 +90,7 @@ function buildFooterHtml(f) {
       </div>
       <div class="musa-uni-footer-bottom">
         <span>${escHtml(f.copyright)}</span>
-        <a href="https://picneas.app" target="_blank" rel="noopener" class="musa-picneas-link">{PICNEAS}</a>
+        <a href="https://alexctexeira.com.mx" target="_blank" rel="noopener" class="musa-picneas-link">@alexctexeira</a>
       </div>
     </footer>
   `;
