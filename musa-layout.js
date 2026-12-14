@@ -84,7 +84,7 @@ function buildFooterHtml(f) {
             <li><a href="nosotros.html?responsabilidad">› Responsabilidad Social</a></li>
             <li><a href="aviso-privacidad.html">› Aviso de Privacidad</a></li>
             <li><a href="blog.html">› Blog</a></li>
-            <a href="[https://portal.somosmusa.com.mx/](https://portal.somosmusa.com.mx/)">› Plataforma MUSA</a>
+            <a href="https://portal.somosmusa.com.mx/">› Plataforma MUSA</a>
           </ul>
         </div>
       </div>
