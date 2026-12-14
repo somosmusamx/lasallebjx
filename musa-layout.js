@@ -38,7 +38,7 @@ function buildHeaderHtml() {
             <button type="button" class="musa-nav-pill pill-purple" id="musa-menu-trigger" aria-expanded="false">Menú ▾</button>
             <div class="musa-menu-panel" id="musa-menu-panel">
               <a href="nosotros.html" class="musa-menu-link">Nosotros</a>
-              <a href="[https://portal.somosmusa.com.mx/](https://portal.somosmusa.com.mx/)" class="musa-menu-link">PORTAL MUSA</a>
+              <a href="https://portal.somosmusa.com.mx/" class="musa-menu-link">PORTAL MUSA</a>
               <a href="registro.html" class="musa-menu-link is-highlight">QUIERO UNIRME</a>
             </div>
           </div>
