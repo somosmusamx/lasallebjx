@@ -12,7 +12,7 @@ const DEFAULT_FOOTER = {
   instagramTexto: "@musa.lasallebjx",
   instagramUrl: "https://www.instagram.com/musa.lasallebjx/",
   correo: "lasallebjx@somosmusa.com.mx",
-  copyright: "© 2026 Red MUSA - Grupos Estudiantiles - La Salle Bajío - WebDesign:"
+  copyright: "© 2026 Red MUSA - Grupos Estudiantiles - La Salle Bajío - WebDesign: @alexctexeira"
 };
 
 const escHtml = (s) =>
@@ -84,7 +84,7 @@ function buildFooterHtml(f) {
             <li><a href="nosotros.html?responsabilidad">› Responsabilidad Social</a></li>
             <li><a href="aviso-privacidad.html">› Aviso de Privacidad</a></li>
             <li><a href="blog.html">› Blog</a></li>
-            <a href="https://portal.somosmusa.com.mx/">› Plataforma MUSA</a>
+            <li><a href="https://portal.somosmusa.com.mx/">› Plataforma MUSA</a></li>
           </ul>
         </div>
       </div>
