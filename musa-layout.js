@@ -38,7 +38,7 @@ function buildHeaderHtml() {
             <button type="button" class="musa-nav-pill pill-purple" id="musa-menu-trigger" aria-expanded="false">Menú ▾</button>
             <div class="musa-menu-panel" id="musa-menu-panel">
               <a href="nosotros.html" class="musa-menu-link">Nosotros</a>
-              <a href="admin.html" class="musa-menu-link">PORTAL MUSA</a>
+              <a href="[https://portal.somosmusa.com.mx/](https://portal.somosmusa.com.mx/)" class="musa-menu-link">PORTAL MUSA</a>
               <a href="registro.html" class="musa-menu-link is-highlight">QUIERO UNIRME</a>
             </div>
           </div>
@@ -84,7 +84,7 @@ function buildFooterHtml(f) {
             <li><a href="nosotros.html?responsabilidad">› Responsabilidad Social</a></li>
             <li><a href="aviso-privacidad.html">› Aviso de Privacidad</a></li>
             <li><a href="blog.html">› Blog</a></li>
-            <li><a href="admin.html">› Plataforma MUSA</a></li>
+            <a href="[https://portal.somosmusa.com.mx/](https://portal.somosmusa.com.mx/)">› Plataforma MUSA</a>
           </ul>
         </div>
       </div>
